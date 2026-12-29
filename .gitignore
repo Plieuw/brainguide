@@ -1,0 +1,15 @@
+# Vendor firmware / dumps / local binary analysis
+*.bin
+*.fw
+*.syx
+*.hex
+*.elf
+*.uf2
+*.fwsc
+*.dump
+*.rom
+firmware/
+dumps/
+private/
+build/
+__pycache__/
