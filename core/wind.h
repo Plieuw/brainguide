@@ -33,10 +33,21 @@ typedef struct {
     int16_t previous, filtered;
 } bg_wind_bore;
 typedef struct {
+    uint32_t step, delay[2], tap;
+    int16_t gain[2];
+} bg_wind_tuning;
+typedef struct {
+    bg_wind_tuning next;
+    uint32_t start, target, total, elapsed, block_pitch;
+    int32_t delta[6];
+    uint8_t left;
+} bg_wind_glide_state;
+typedef struct {
     bg_wind_bore bore[2];
     bg_allpass spatial;
     uint32_t phase, step, rng, rate, pitch_millihz;
-    int32_t breath_q8;
+    int32_t breath_q8, color_q8;
+    bg_wind_glide_state glide;
     int32_t exc_x, exc_y;
     int32_t dc_x, dc_y;
     int16_t pressure, color, previous_out, jet;
@@ -50,7 +61,10 @@ typedef struct {
 const bg_wind_preset *bg_wind_info(unsigned model);
 int bg_wind_init(bg_wind *w, uint32_t rate);
 int bg_wind_select(bg_wind *w, unsigned model);
+/* Immediate pitch, or a phase-continuous legato ramp. Duration 0 is immediate.
+ * Maximum glide duration is 2000 ms; invalid requests leave state untouched. */
 int bg_wind_pitch(bg_wind *w, uint32_t millihz);
+int bg_wind_glide(bg_wind *w, uint32_t millihz, uint32_t duration_ms);
 void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);

@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -62,6 +62,13 @@ build/string_test: tests/string_test.c core/wind.c core/wind.h core/sine.c core/
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/string_test.c -lm -o $@
 
+expressive-test: build/expressive_test
+	./build/expressive_test
+
+build/expressive_test: tests/expressive_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/expressive_test.c -lm -o $@
+
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
@@ -79,10 +86,14 @@ firmware-sine:
 clean:
 	rm -rf build
 
-.PHONY: wind-demos
+.PHONY: wind-demos expressive-demos
 wind-demos: build/render_winds
 	mkdir -p build/wind-demos
 	./build/render_winds build/wind-demos
+
+expressive-demos: build/render_winds
+	mkdir -p build/expressive-demos
+	./build/render_winds build/expressive-demos expressive
 
 build/render_winds: tools/render_winds.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build

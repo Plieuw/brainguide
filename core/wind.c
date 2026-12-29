@@ -59,44 +59,101 @@ static void clear_bore(bg_wind_bore *b) {
 static uint32_t delay_for(uint32_t rate,uint32_t pitch,int closed,uint16_t ratio,int16_t loss){
     uint64_t period=((uint64_t)rate*1000u<<16)/(pitch*(closed?2u:1u));
     period=(period*ratio+2048u)>>12;
-    /* One-pole convex return smoothing contributes a fractional delay. */
+    /* Two-tap convex return smoothing contributes a fractional delay. */
     const uint32_t correction=(uint32_t)loss*2u;
     if(period>correction)period-=correction;
     if(period<(2u<<16))period=2u<<16;
     if(period>((BG_WIND_CAPACITY-3u)<<16))period=(BG_WIND_CAPACITY-3u)<<16;
     return (uint32_t)period;
 }
-int bg_wind_pitch(bg_wind *w,uint32_t pitch){
+/* Control-rate tuning computation. The oscillator, both delays and string
+ * pickup are calculated from the same pitch, never from unrelated glides. */
+static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<32000u||w->rate>48000u||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
-    /* Do not silently clamp the requested fundamental of either active bore. */
     uint64_t period=((uint64_t)w->rate*1000u<<16)/(pitch*(p->closed?2u:1u));
     if(period>((BG_WIND_CAPACITY-3u)<<16))return 0;
     if(p->secondary && (period*p->ratio_q12>>12)>((BG_WIND_CAPACITY-3u)<<16))return 0;
-    w->pitch_millihz=pitch;
-    w->step=(uint32_t)((((uint64_t)pitch<<32)+(uint64_t)w->rate*500u)/((uint64_t)w->rate*1000u));
-    w->bore[0].delay_q16=delay_for(w->rate,pitch,p->closed,4096,p->loss);
-    w->bore[1].delay_q16=delay_for(w->rate,pitch,p->closed,p->ratio_q12,p->loss);
+    t->step=(uint32_t)((((uint64_t)pitch<<32)+(uint64_t)w->rate*500u)/((uint64_t)w->rate*1000u));
+    t->delay[0]=delay_for(w->rate,pitch,p->closed,4096,p->loss);
+    t->delay[1]=delay_for(w->rate,pitch,p->closed,p->ratio_q12,p->loss);
+    t->tap=1u<<16;
+    t->gain[0]=t->gain[1]=0;
     if(w->model>=BG_WIND_MODELS){
         const string_profile *s=&strings[w->model-BG_WIND_MODELS];
-        w->string_tap_delay_q16=(uint32_t)(((uint64_t)w->bore[0].delay_q16*(uint16_t)s->pickup)>>15);
-        if(w->string_tap_delay_q16<(1u<<16))w->string_tap_delay_q16=1u<<16;
-        /* Approximate constant decay time in seconds across pitches. */
+        t->tap=(uint32_t)(((uint64_t)t->delay[0]*(uint16_t)s->pickup)>>15);
+        if(t->tap<(1u<<16))t->tap=1u<<16;
         const int32_t loss=(int32_t)(((uint64_t)(32768-p->reflection)*p->pitch_millihz)/pitch);
-        w->string_gain[0]=(int16_t)clip(32768-loss,23000,32740);
-        w->string_gain[1]=(int16_t)clip(32768-(int32_t)(((uint64_t)loss*p->ratio_q12)>>12),22000,32740);
-        /* Coupling is subtractive from loop gain, so the two-string return
-         * matrix stays strictly contractive even with high decay settings. */
+        t->gain[0]=(int16_t)clip(32768-loss,23000,32740);
+        t->gain[1]=(int16_t)clip(32768-(int32_t)(((uint64_t)loss*p->ratio_q12)>>12),22000,32740);
         if(p->secondary){
-            if(w->string_gain[0]>32720-p->coupling)w->string_gain[0]=(int16_t)(32720-p->coupling);
-            if(w->string_gain[1]>32720-p->coupling)w->string_gain[1]=(int16_t)(32720-p->coupling);
+            if(t->gain[0]>32720-p->coupling)t->gain[0]=(int16_t)(32720-p->coupling);
+            if(t->gain[1]>32720-p->coupling)t->gain[1]=(int16_t)(32720-p->coupling);
         }
     }
     return 1;
 }
+static void apply_tuning(bg_wind *w,const bg_wind_tuning *t){
+    w->step=t->step;
+    w->bore[0].delay_q16=t->delay[0];w->bore[1].delay_q16=t->delay[1];
+    w->string_tap_delay_q16=t->tap;
+    w->string_gain[0]=t->gain[0];w->string_gain[1]=t->gain[1];
+}
+int bg_wind_pitch(bg_wind *w,uint32_t pitch){
+    bg_wind_tuning t;
+    if(!tuning(w,pitch,&t))return 0;
+    w->glide.total=0;w->glide.left=0;
+    w->pitch_millihz=pitch;apply_tuning(w,&t);
+    return 1;
+}
+int bg_wind_glide(bg_wind *w,uint32_t pitch,uint32_t duration_ms){
+    bg_wind_tuning t;
+    if(!duration_ms)return bg_wind_pitch(w,pitch);
+    if(duration_ms>2000u||!tuning(w,pitch,&t))return 0;
+    /* Retarget from the actual running phase increment, including mid-block,
+     * so a new CV value never jumps back to an old endpoint. */
+    bg_wind_glide_state *g=&w->glide;
+    g->start=(uint32_t)(((uint64_t)w->step*w->rate*1000u+(UINT64_C(1)<<31))>>32);
+    g->target=pitch;
+    g->total=(w->rate*duration_ms+999u)/1000u;
+    g->elapsed=0;g->left=0;
+    return 1;
+}
+static void glide_tick(bg_wind *w){
+    bg_wind_glide_state *g=&w->glide;
+    if(!g->left){
+        uint32_t n=g->total-g->elapsed;
+        if(n>32u)n=32u;
+        uint32_t e=g->elapsed+n;
+        g->block_pitch=(uint32_t)((int64_t)g->start+
+            ((int64_t)g->target-g->start)*e/g->total);
+        if(!tuning(w,g->block_pitch,&g->next)){g->total=0;return;}
+        const bg_wind_tuning *t=&g->next;
+        g->delta[0]=((int32_t)t->step-(int32_t)w->step)/(int32_t)n;
+        g->delta[1]=((int32_t)t->delay[0]-(int32_t)w->bore[0].delay_q16)/(int32_t)n;
+        g->delta[2]=((int32_t)t->delay[1]-(int32_t)w->bore[1].delay_q16)/(int32_t)n;
+        g->delta[3]=((int32_t)t->tap-(int32_t)w->string_tap_delay_q16)/(int32_t)n;
+        g->delta[4]=((int32_t)t->gain[0]-w->string_gain[0])/(int32_t)n;
+        g->delta[5]=((int32_t)t->gain[1]-w->string_gain[1])/(int32_t)n;
+        g->left=(uint8_t)n;g->elapsed=e;
+    }
+    /* Every 32 samples the reciprocal delay is recalculated, but all paths
+     * interpolate sample by sample. Rounding error at endpoints is <32 LSBs. */
+    if(--g->left==0){
+        apply_tuning(w,&g->next);w->pitch_millihz=g->block_pitch;
+        if(g->elapsed==g->total)g->total=0;
+    }else{
+        w->step=(uint32_t)((int32_t)w->step+g->delta[0]);
+        w->bore[0].delay_q16=(uint32_t)((int32_t)w->bore[0].delay_q16+g->delta[1]);
+        w->bore[1].delay_q16=(uint32_t)((int32_t)w->bore[1].delay_q16+g->delta[2]);
+        w->string_tap_delay_q16=(uint32_t)((int32_t)w->string_tap_delay_q16+g->delta[3]);
+        w->string_gain[0]=(int16_t)(w->string_gain[0]+g->delta[4]);
+        w->string_gain[1]=(int16_t)(w->string_gain[1]+g->delta[5]);
+    }
+}
 int bg_wind_select(bg_wind *w,unsigned m){
     if(m>=BG_MODEL_COUNT||w->rate<32000u||w->rate>48000u)return 0;
-    w->model=(uint8_t)m;w->phase=0;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
+    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
     w->body_low=0;w->body_mid=0;w->bridge_previous=0;for(unsigned c=0;c<2;++c){w->pluck_total[c]=0;w->pluck_remaining[c]=0;w->pluck_position[c]=0;}w->pluck_level=0;w->string_gate=0;w->pluck_pending=1;
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
     clear_bore(&w->bore[0]);clear_bore(&w->bore[1]);bg_allpass_clear(&w->spatial);
@@ -120,7 +177,9 @@ static int32_t read_at(const bg_wind_bore *b,uint32_t delay){
     /* Difference limited to +/-65534, use half-resolution fraction to avoid overflow. */
     return a+(int32_t)((c-a)*(int32_t)(frac>>1)/Q);
 }
-static int32_t read_bore(const bg_wind_bore *b){return read_at(b,b->delay_q16);}
+static int32_t read_bore(const bg_wind_bore *b,int32_t correction){
+    return read_at(b,(uint32_t)clip((int32_t)b->delay_q16+correction,2<<16,(BG_WIND_CAPACITY-3u)<<16));
+}
 static int32_t reflect(bg_wind_bore *b,int32_t returned,int32_t loss){
     int32_t v=mix(returned,b->previous,loss);
     b->previous=(int16_t)returned;b->filtered=(int16_t)v;return v;
@@ -162,11 +221,14 @@ static bg_frame pipe_tick(bg_wind *w){
     w->breath_q8+=diff>=0?(diff>>p->attack_shift):-((-diff)>>p->release_shift);
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
     const int32_t breath=w->breath_q8/256;
-    int32_t a=read_bore(&w->bore[0]),b=0;
-    if(p->secondary)b=read_bore(&w->bore[1]);
+    const int32_t color=w->color_q8/256;
+    const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
+    const int32_t correction=2*(p->loss-loss);
+    int32_t a=read_bore(&w->bore[0],correction),b=0;
+    if(p->secondary)b=read_bore(&w->bore[1],correction);
     int32_t s=bg_sine_q15(w->phase);
     w->phase+=w->step;
-    const int32_t drive=clip(p->pulse+(w->color-16384)/2+breath/8,1500,30000);
+    const int32_t drive=clip(p->pulse+(color-16384)/2+breath/8,1500,30000);
     int32_t exc;
     if(p->exciter==LIP)exc=lip(s,a,drive);
     else if(p->exciter==REED)exc=reed(s,a,drive);
@@ -178,7 +240,6 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t exc_ac=clip(exc-w->exc_x+mul(w->exc_y,32725),-32767,32767);
     w->exc_x=exc;w->exc_y=exc_ac;
     int32_t inject=mul(mul(exc_ac,breath),p->drive);
-    int32_t loss=clip(p->loss-(w->color-16384)/4,1200,22000);
     int32_t ret=reflect(&w->bore[0],a,loss);
     int32_t feedback=mul(ret,p->reflection);
     if(p->closed)feedback=-feedback;
@@ -211,7 +272,9 @@ static void begin_pluck(bg_wind *w,const string_profile *p){
         const uint32_t len=w->bore[c].delay_q16>>16;
         w->pluck_total[c]=(uint16_t)clip((int32_t)len,4,BG_WIND_CAPACITY-3u);
         w->pluck_remaining[c]=w->pluck_total[c];
-        w->pluck_position[c]=(uint16_t)clip((int32_t)((uint32_t)w->pluck_total[c]*p->pluck_pos/32768u),1,w->pluck_total[c]-1);
+        /* Tone selects the physical pluck location; latch at the attack. */
+        const int32_t point=clip(p->pluck_pos-(w->color-16384)/3,1200,16000);
+        w->pluck_position[c]=(uint16_t)clip((int32_t)((uint32_t)w->pluck_total[c]*(uint32_t)point/32768u),1,w->pluck_total[c]-1);
     }
     w->pluck_level=w->pressure;
 }
@@ -229,7 +292,7 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
      * reduces adhesion. Seed is deliberately retained for reliable pitch. */
     const int32_t velocity=mul(returned,21000);
     const int32_t seed=(int32_t)(w->phase>>16)-32768;
-    const int32_t relative=clip(6000+breath/5+w->color/4-velocity+mul(seed,12500),-32767,32767);
+    const int32_t relative=clip(6000+breath/5+(w->color_q8/256)/4-velocity+mul(seed,12500),-32767,32767);
     const int32_t mag=relative<0?-relative:relative;
     const int32_t friction=mul(relative,32767-mul(mag,24000));
     const int32_t contact=clip(mul(seed,p->pulse)+mul(friction,23000-p->pulse/3)+mul(noise(w),p->noise),-32767,32767);
@@ -252,10 +315,12 @@ static bg_frame string_tick(bg_wind *w){
     const int32_t diff=target-w->breath_q8;
     w->breath_q8+=diff>=0?(diff>>p->attack_shift):-((-diff)>>p->release_shift);
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
-    int32_t a=read_bore(&w->bore[0]),b=p->secondary?read_bore(&w->bore[1]):0;
+    const int32_t color=w->color_q8/256;
+    const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
+    const int32_t correction=2*(p->loss-loss);
+    int32_t a=read_bore(&w->bore[0],correction),b=p->secondary?read_bore(&w->bore[1],correction):0;
     const int32_t inject=p->exciter==PLUCK?pluck_tick(w,p,0):bow_tick(w,p,a,w->breath_q8/256);
     w->phase+=w->step;
-    const int32_t loss=clip(p->loss-(w->color-16384)/4,1200,22000);
     const int32_t ra=reflect(&w->bore[0],a,loss);
     const int32_t bridge=buzzing_bridge(ra,s->buzz/4);
     write_bore(&w->bore[0],inject+mul(bridge,w->string_gain[0])+mul(b,p->coupling));
@@ -282,5 +347,9 @@ static bg_frame string_tick(bg_wind *w){
     return (bg_frame){dry,bg_allpass_tick(&w->spatial,dry)};
 }
 bg_frame bg_wind_tick(bg_wind *w){
+    if(w->glide.total)glide_tick(w);
+    /* Smooth timbre continuously (~2.7 ms at 48k), not the pluck event. */
+    const int32_t diff=(int32_t)w->color*256-w->color_q8;
+    if(diff)w->color_q8+=diff/128+(diff>0?1:-1);
     return w->model<BG_WIND_MODELS?pipe_tick(w):string_tick(w);
 }

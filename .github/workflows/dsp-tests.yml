@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make core test target-test pack-test wind-test string-test wind-target-test
+      - run: make core test target-test pack-test wind-test string-test expressive-test wind-target-test
       - name: Portable core object report
         run: |
           size build/sine.o build/allpass.o
@@ -19,9 +19,16 @@ jobs:
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test target-test wind-test string-test wind-target-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test target-test wind-test string-test expressive-test wind-target-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
+      - run: make expressive-demos
+      - name: Archive original model test tones
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrainGuide-GUIDE-0.4-dev-expressive-auditions
+          path: build/expressive-demos/
+          if-no-files-found: error
   brains-preview:
     needs: host
     runs-on: ubuntu-latest
@@ -37,6 +44,6 @@ jobs:
       - name: Archive experimental record pair (not device tested)
         uses: actions/upload-artifact@v4
         with:
-          name: BrainGuide-GUIDE-0.3-PREVIEW-UNTESTED
+          name: BrainGuide-GUIDE-0.4-dev-PREVIEW-UNTESTED
           path: build/brains/
           if-no-files-found: error
