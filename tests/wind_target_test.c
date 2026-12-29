@@ -63,14 +63,28 @@ int main(void){
     int peak=0,different=0;
     for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}
     assert(peak>100&&different>0);
-    for(unsigned m=1;m<BG_MODEL_COUNT;++m){
-        *cell(GPIOD+0x10u)=1u<<9;blocks(110);
-        assert(bg_wind_selected()==m);
+    for(unsigned bank=0;bank<2u;++bank){
+        for(unsigned slot=1;slot<BG_WIND_MODELS;++slot){
+            *cell(GPIOD+0x10u)=1u<<10;blocks(110);
+            assert(bg_wind_selected()==bank*BG_WIND_MODELS+slot);
+            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        }
+        /* BANK preserves the slot, then back. */
+        const unsigned m=bank*BG_WIND_MODELS+9u;
+        for(unsigned k=1;k<=2u;++k){
+            *cell(GPIOD+0x10u)=1u<<9;blocks(110);
+            assert(bg_wind_selected()==(m+k*BG_WIND_MODELS)%BG_MODEL_COUNT);
+            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        }
+        *cell(GPIOD+0x10u)=1u<<10;blocks(110);
+        assert(bg_wind_selected()==bank*BG_WIND_MODELS);
         *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        if(!bank){
+            *cell(GPIOD+0x10u)=1u<<9;blocks(110);
+            assert(bg_wind_selected()==BG_WIND_MODELS);
+            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        }
     }
-    *cell(GPIOD+0x10u)=1u<<9;blocks(110);assert(bg_wind_selected()==0);
-    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-    *cell(GPIOD+0x10u)=1u<<10;blocks(110);assert(bg_wind_selected()==BG_MODEL_COUNT-1);
     assert(bg_model_indicator_word(0)==0xf00001u);
     assert(bg_model_indicator_word(9)==0xf40000u);
     assert(bg_model_indicator_word(10)==0xf00002u);
@@ -79,7 +93,7 @@ int main(void){
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
     *cell(GPIOD+0x10u)=0;blocks(110);
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);
-    assert(bg_wind_selected()==BG_MODEL_COUNT-1);
+    assert(bg_wind_selected()==BG_WIND_MODELS);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
     puts("Wind target: all 20 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
 }

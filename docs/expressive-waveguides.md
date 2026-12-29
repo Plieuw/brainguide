@@ -1,4 +1,6 @@
-# GUIDE-0.4-dev — expressive waveguides
+# GUIDE-0.4-dev — expressive waveguides (historical milestone)
+
+Superseded on the development branch by [GUIDE-0.5-vector-dev](vector-waveguide-network.md).
 Development branch: `feature/expressive-waveguides`. Do not deploy from this branch
 to the existing public installer. The stable main snapshot remains GUIDE-0.3.
 

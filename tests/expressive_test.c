@@ -25,25 +25,25 @@ static void glide(unsigned m,uint32_t rate){
     assert(bg_wind_pitch(&w,110000));
     bg_wind_controls(&w,23500,16384,1);run(rate/20);
     const uint32_t duration=240,total=(rate*duration+999)/1000;
-    uint32_t prev=w.step,del=w.bore[0].delay_q16;
-    uint16_t write=w.bore[0].write;
+    uint32_t prev=w.step,del=w.mesh.port[0].delay;
+    uint16_t write=w.mesh.port[0].write;
     assert(bg_wind_glide(&w,440000,duration));
-    assert(w.bore[0].write==write&&w.step==prev);
+    assert(w.mesh.port[0].write==write&&w.step==prev);
     double dry=0,wet=0;uint32_t max_pitch_error=0,max_delay_error=0,max_second_error=0;
     for(unsigned n=0;n<total;++n){
         bg_frame f=tick();
-        assert(w.step>=prev&&w.bore[0].delay_q16<=del);
-        prev=w.step;del=w.bore[0].delay_q16;
+        assert(w.step>=prev&&w.mesh.port[0].delay<=del);
+        prev=w.step;del=w.mesh.port[0].delay;
         const uint32_t actual=running_pitch(&w),expected=110000u+330000u*(uint64_t)(n+1)/total;
         uint32_t error=actual>expected?actual-expected:expected-actual;
         if(error>max_pitch_error)max_pitch_error=error;
         if(n%16u==15u){
             assert(bg_wind_pitch(&reference,actual));
-            uint32_t a=w.bore[0].delay_q16,b=reference.bore[0].delay_q16;
+            uint32_t a=w.mesh.port[0].delay,b=reference.mesh.port[0].delay;
             error=a>b?a-b:b-a;
             if(error>max_delay_error)max_delay_error=error;
-            if(bg_wind_info(m)->secondary){
-                a=w.bore[1].delay_q16;b=reference.bore[1].delay_q16;
+            for(unsigned i=1;i<w.mesh.count;++i){
+                a=w.mesh.port[i].delay;b=reference.mesh.port[i].delay;
                 error=a>b?a-b:b-a;
                 if(error>max_second_error)max_second_error=error;
             }

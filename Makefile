@@ -3,6 +3,8 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
+WIND_SRC = core/wind.c dsp/vector_waveguide.c
+WIND_HDR = core/wind.h dsp/vector_waveguide.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
 .PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test wind-target-test firmware firmware-sine clean
 all: core
@@ -16,11 +18,15 @@ build/allpass.o: core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/allpass.c -o $@
 
-build/wind.o: core/wind.c core/wind.h core/sine.h core/allpass.h
+build/wind.o: core/wind.c $(WIND_HDR) core/sine.h core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/wind.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o
+build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
+
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -51,30 +57,30 @@ pack-test:
 wind-test: build/wind_test
 	./build/wind_test
 
-build/wind_test: tests/wind_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_test: tests/wind_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/wind_test.c -lm -o $@
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/wind_test.c -lm -o $@
 
 string-test: build/string_test
 	./build/string_test
 
-build/string_test: tests/string_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/string_test: tests/string_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/string_test.c -lm -o $@
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/string_test.c -lm -o $@
 
 expressive-test: build/expressive_test
 	./build/expressive_test
 
-build/expressive_test: tests/expressive_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/expressive_test: tests/expressive_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/expressive_test.c -lm -o $@
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/expressive_test.c -lm -o $@
 
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
-build/wind_target_test: tests/wind_target_test.c target/brains/main.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_target_test: tests/wind_target_test.c target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c core/wind.c core/sine.c core/allpass.c tests/wind_target_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
 
 # Offline preview only: no USB write or bootloader replacement.
 firmware:
@@ -95,11 +101,11 @@ expressive-demos: build/render_winds
 	mkdir -p build/expressive-demos
 	./build/render_winds build/expressive-demos expressive
 
-build/render_winds: tools/render_winds.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/render_winds: tools/render_winds.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tools/render_winds.c -o $@
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tools/render_winds.c -o $@
 
-# Experimental vector network; intentionally not part of firmware/core archive.
+# Shared vector network, independent laboratory tests.
 .PHONY: vector-test vector-spectrum
 vector-test: build/vector_test
 	./build/vector_test
@@ -119,3 +125,11 @@ vector-feedback-demo: build/render_vector_feedback
 build/render_vector_feedback: tools/render_vector_feedback.c dsp/vector_waveguide.c dsp/vector_waveguide.h core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 dsp/vector_waveguide.c core/sine.c core/allpass.c tools/render_vector_feedback.c -o $@
+
+.PHONY: model-vector-test
+model-vector-test: build/model_vector_test
+	./build/model_vector_test
+
+build/model_vector_test: tests/model_vector_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/model_vector_test.c -o $@

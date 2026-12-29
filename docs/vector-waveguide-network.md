@@ -1,8 +1,9 @@
 # Vector Waveguide Network — modular geometry experiment
 
-Development-only prototype for `feature/expressive-waveguides`. The current
-twenty models, two-output all-pass, production DMA adapter, recovery gate and
-main branch remain unchanged. No claim of verified real-time MCU performance.
+Development integration for GUIDE-0.5-vector-dev on
+`feature/expressive-waveguides`. All twenty models now use this shared feedback
+core, but only one instrument is active. The all-pass outputs, recovery gate
+and main branch remain unchanged. No verified real-time MCU performance.
 
 ## 1. Memory is an arena, not one fixed 2048-sample ring per resonator
 
@@ -10,9 +11,8 @@ The caller supplies a single arena of signed Q15 samples. A layout consists
 of 1–8 round-trip paths with individually bounded, variable fractional
 lengths. The same 4096-sample (8192-byte) arena can be split into two large
 paths, eight smaller paths or an asymmetric mixture. The experimental
-metadata is now 800 bytes on our 64-bit host (including feedback/angle ramps); the arena is external, so the existing
-memory could be reused by an eventual integrated implementation rather than
-duplicated. The prototype also accepts larger caller-owned arenas up to 16384
+metadata is now 832 bytes on our 64-bit host (including feedback/angle ramps); the arena is external, so the existing
+memory is reused by the integrated engine rather than duplicated. The prototype also accepts larger caller-owned arenas up to 16384
 samples. There is no allocation in an audio tick.
 
 At 48 kHz, one possible layout is:
@@ -130,9 +130,15 @@ sparse rotations. A real-time Cortex-M7 deadline has not yet been measured.
   This is not a claim that eight arbitrary low-frequency paths fit or can meet
   the BRAINS audio deadline.
 
-Run `make vector-test vector-spectrum`. These targets are intentionally not
-linked into `make firmware`; first measure worst-case Cortex-M7 cycles and
-integrate one model without duplicating the active delay arena. The existing twenty-model preview is not changed by this experiment.
+Run `make vector-test vector-spectrum model-vector-test`. The same C vector
+core now links into `make firmware` on this branch. All 20 models use 3–5
+resonators internally (two or three auxiliary paths plus the principal paths).
+Host state is 9248 bytes, including one 8192-byte sample arena; no second
+model state or duplicated delay memory is used. Each auxiliary path is tested
+for nonzero excitation through feedback, zero return when master feedback
+is disabled, and simultaneous pitch/feedback/angle ramps. Target deadline
+margin and acoustic realism still require physical validation. See
+[the panel control contract](eurorack-interface.md).
 
 Use `make vector-feedback-demo` to generate a five-second original test tone
 that expands the resonator network, morphs reflection polarity and geometry,

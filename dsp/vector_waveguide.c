@@ -21,8 +21,10 @@ int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
     uint16_t offset=0;
     for(unsigned i=0;i<count;++i){
         bg_vector_port *d=&m->port[i];
-        *d=(bg_vector_port){.offset=offset,.capacity=p[i].capacity,.decay=p[i].decay_q15,
-            .damping=p[i].damping_q15,.base=p[i].delay_q16,.delay=p[i].delay_q16,.target=p[i].delay_q16};
+        d->offset=offset;d->capacity=p[i].capacity;d->write=0;
+        d->damping=p[i].damping_q15;d->contact=0;d->decay=(int16_t)p[i].decay_q15;
+        d->previous=0;d->base=d->delay=d->target=p[i].delay_q16;
+        d->increment=d->remainder=d->error=0;
         offset=(uint16_t)(offset+d->capacity);
     }
     for(unsigned i=0;i<used;++i)pool[i]=0;
@@ -154,34 +156,58 @@ void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out
         out[e->b]=(int32_t)(((int64_t)e->sine*a+(int64_t)e->cosine*b)/Q);
     }
 }
-static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p){
-    const unsigned d=p->delay>>16,frac=(p->delay&65535u)>>1;
+static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p,uint32_t delay){
+    const unsigned d=delay>>16,frac=(delay&65535u)>>1;
     unsigned a=p->write+p->capacity-d;
     if(a>=p->capacity)a-=p->capacity;
     const unsigned b=a?a-1u:p->capacity-1u;
     const int32_t x=m->pool[p->offset+a],y=m->pool[p->offset+b];
     return (int16_t)(x+((y-x)*(int32_t)frac)/Q);
 }
-void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps){
-    int16_t incoming[BG_VECTOR_PORTS],damped[BG_VECTOR_PORTS];
-    int32_t scattered[BG_VECTOR_PORTS];
+int16_t bg_vector_tap(const bg_vector_mesh *m,unsigned port,uint32_t delay){
+    if(port>=m->count)return 0;
+    const bg_vector_port *p=&m->port[port];
+    if(delay<(1u<<16))delay=1u<<16;
+    const uint32_t max=(uint32_t)(p->capacity-2u)<<16;
+    if(delay>max)delay=max;
+    return read_port(m,p,delay);
+}
+void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps){
     advance(m);advance_feedback(m);
     for(unsigned i=0;i<m->count;++i){
-        bg_vector_port *p=&m->port[i];const int32_t v=read_port(m,p);
-        incoming[i]=(int16_t)v;
-        const int32_t filtered=v+((p->previous-v)*(int32_t)p->damping)/Q;
+        const bg_vector_port *p=&m->port[i];
+        int64_t d=(int64_t)p->delay+(correction?correction[i]:0);
+        const int32_t max=(int32_t)(p->capacity-2u)<<16;
+        if(d<(2<<16))d=2<<16;
+        if(d>max)d=max;
+        taps[i]=read_port(m,p,(uint32_t)d);
+    }
+}
+void bg_vector_write(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation){
+    int16_t damped[BG_VECTOR_PORTS];
+    int32_t scattered[BG_VECTOR_PORTS];
+    for(unsigned i=0;i<m->count;++i){
+        bg_vector_port *p=&m->port[i];const int32_t v=taps[i];
+        int32_t filtered=v+((p->previous-v)*(int32_t)p->damping)/Q;
         p->previous=(int16_t)v;
+        /* Optional unilateral string/bridge contact, inside the return. */
+        if(p->contact&&filtered>0){
+            const int32_t bent=(filtered*filtered/Q)*21000/Q;
+            filtered-=bent*p->contact/Q;
+        }
         damped[i]=(int16_t)(filtered*p->decay/Q);
     }
     if(m->feedback_q15)bg_vector_scatter(m,damped,scattered);
     for(unsigned i=0;i<m->count;++i){
         bg_vector_port *p=&m->port[i];
-        /* One closed loop, never an additional unbounded parallel return.
-         * Master zero leaves only the excitation; unity is a cheap bypass. */
         const int32_t feedback=!m->feedback_q15?0:m->feedback_q15==32768u?scattered[i]:
             (int32_t)(((int64_t)scattered[i]*m->feedback_q15)/Q);
         m->pool[p->offset+p->write]=sat(feedback+(excitation?excitation[i]:0));
         if(++p->write==p->capacity)p->write=0;
     }
+}
+void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps){
+    int16_t incoming[BG_VECTOR_PORTS];
+    bg_vector_read(m,0,incoming);bg_vector_write(m,incoming,excitation);
     if(taps)for(unsigned i=0;i<m->count;++i)taps[i]=incoming[i];
 }

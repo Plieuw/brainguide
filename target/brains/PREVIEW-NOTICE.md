@@ -1,4 +1,4 @@
-# BrainGuide GUIDE-0.4-dev / SINE-0.1 engineering previews
+# BrainGuide GUIDE-0.5-vector-dev / SINE-0.1 engineering previews
 
 Experimental STM32H750 RAM application for Behringer BRAINS, based on public
 BRAINIAC hardware documentation. No physical-device test of BrainGuide.
@@ -7,10 +7,12 @@ original application + resource recovery pair have been confirmed. Installation
 replaces external contents; the manufacturer loader and calibration EEPROM
 are not intentionally modified. No original firmware is distributed.
 
-GUIDE-0.4-dev: twenty reduced wind/string waveguide models, 48 kHz nominal synthesis,
+GUIDE-0.5-vector-dev: twenty reduced wind/string waveguide models, 48 kHz nominal synthesis,
 2x interpolation to the nominal 96 kHz stereo DMA output. OUT 1 direct, OUT 2
-first-order all-pass (frequency-dependent phase). Buttons cycle models
-(left next, right previous); the ten indicators use separate bits for the two banks (physical color unverified).
+first-order all-pass (frequency-dependent phase). BANK toggles the two banks, preserving the slot; MODEL advances in the selected
+bank. The ten indicators use separate bits for the two banks (physical color
+unverified). Exactly one active model uses one shared sample arena and 3–5
+internal waveguide resonators. Switching fades to zero before reconfiguration.
 Both buttons together retrigger; staggered release is ignored.
 Each model has its own fixed default pitch. No calibrated V/OCT, trigger,
 knobs, external CV or OLED driver yet. Digital output is conservatively scaled;

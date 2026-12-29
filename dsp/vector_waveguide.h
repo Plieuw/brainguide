@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Experimental vector waveguide network. External caller-owned sample arena.
- * Not linked to the active BRAINS firmware. */
+ * Shared by the model engine and the host vector laboratory. */
 #ifndef BG_VECTOR_WAVEGUIDE_H
 #define BG_VECTOR_WAVEGUIDE_H
 #include <stdint.h>
@@ -24,7 +24,7 @@ typedef struct {
 } bg_vector_feedback_config;
 typedef struct {int32_t increment,remainder,error;} bg_vector_ramp;
 typedef struct {
-    uint16_t offset,capacity,write,damping;
+    uint16_t offset,capacity,write,damping,contact;
     int16_t decay,previous;
     uint32_t base,delay,target;
     int32_t increment,remainder,error;
@@ -68,6 +68,12 @@ int bg_vector_shift(bg_vector_mesh *m,uint32_t ratio_q16,uint16_t frames);
 /* Contractive vector rotation. out has at least count signed 32-bit entries;
  * input has count int16 values. */
 void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out);
+/* Split one sample into read and write for nonlinear exciters that depend
+ * on the returned wave. correction may be null; signed Q16 offsets otherwise.
+ * Advance exactly once: call read, then write, for each sample. */
+void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps);
+void bg_vector_write(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation);
+int16_t bg_vector_tap(const bg_vector_mesh *m,unsigned port,uint32_t delay_q16);
 /* One sample. Both arrays have count entries; either may be null.
  * Taps are incoming travelling samples. All lines read before any writes. */
 void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps);

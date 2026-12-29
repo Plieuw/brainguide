@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.3 BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.5-vector-dev BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * No display, ADC, settings, USB or flash operations. */
@@ -153,8 +153,10 @@ static void keys(void){
     if(k==0u){chord_latched=0;return;}
     if(chord_latched)return;
     if(k==3u){chord_latched=1;if(pending==wind.model)bg_wind_retrigger(&wind);return;}
-    if(k==1u)pending=(pending+1u)%BG_MODEL_COUNT;
-    else if(k==2u)pending=(pending+BG_MODEL_COUNT-1u)%BG_MODEL_COUNT;
+    /* BANK preserves the ten-position slot; MODEL advances in that bank. */
+    if(k==1u)pending=(pending+BG_WIND_MODELS)%BG_MODEL_COUNT;
+    else if(k==2u)pending=(pending/BG_WIND_MODELS)*BG_WIND_MODELS+
+        (pending%BG_WIND_MODELS+1u)%BG_WIND_MODELS;
 }
 static int16_t scale(int32_t v){
     int32_t x=v*LEVEL/16383;

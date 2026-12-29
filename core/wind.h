@@ -2,6 +2,7 @@
 #ifndef BRAINGUIDE_WIND_H
 #define BRAINGUIDE_WIND_H
 #include "sine.h"
+#include "../dsp/vector_waveguide.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -27,23 +28,18 @@ typedef struct {
     int16_t trim;
 } bg_wind_preset;
 typedef struct {
-    int16_t ring[BG_WIND_CAPACITY];
-    uint32_t delay_q16;
-    uint16_t write;
-    int16_t previous, filtered;
-} bg_wind_bore;
-typedef struct {
-    uint32_t step, delay[2], tap;
+    uint32_t step, delay[BG_VECTOR_PORTS], tap;
     int16_t gain[2];
 } bg_wind_tuning;
 typedef struct {
     bg_wind_tuning next;
     uint32_t start, target, total, elapsed, block_pitch;
-    int32_t delta[6];
+    int32_t delta[BG_VECTOR_PORTS+4u];
     uint8_t left;
 } bg_wind_glide_state;
 typedef struct {
-    bg_wind_bore bore[2];
+    int16_t arena[BG_VECTOR_POOL_DEFAULT];
+    bg_vector_mesh mesh;
     bg_allpass spatial;
     uint32_t phase, step, rng, rate, pitch_millihz;
     int32_t breath_q8, color_q8;
@@ -51,7 +47,7 @@ typedef struct {
     int32_t exc_x, exc_y;
     int32_t dc_x, dc_y;
     int16_t pressure, color, previous_out, jet;
-    /* String family retains the same two delay lines; extra scalars only. */
+    /* String articulation is independent of the shared geometry. */
     int32_t body_low, body_mid, bridge_previous;
     uint32_t string_tap_delay_q16;
     uint16_t pluck_total[2], pluck_remaining[2], pluck_position[2];
@@ -65,6 +61,9 @@ int bg_wind_select(bg_wind *w, unsigned model);
  * Maximum glide duration is 2000 ms; invalid requests leave state untouched. */
 int bg_wind_pitch(bg_wind *w, uint32_t millihz);
 int bg_wind_glide(bg_wind *w, uint32_t millihz, uint32_t duration_ms);
+/* Master (0..32768) and coupling spread (0..32767; 16384 nominal).
+ * Frames are in model samples. The same feedback controls work for all models. */
+int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames);
 void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);

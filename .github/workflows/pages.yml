@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make test target-test pack-test wind-test string-test expressive-test wind-target-test
+      - run: make test target-test pack-test wind-test string-test expressive-test wind-target-test model-vector-test
       - run: node --test tests/installer.test.mjs
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
       - run: make firmware wind-demos && python3 tools/stage_site.py

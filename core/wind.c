@@ -2,7 +2,6 @@
  * Compact original, driven digital waveguides. Shared delay lines for pipe and string families; optional coupled resonator.
  * These are deliberately reduced models, not measured acoustic instruments. */
 #include "wind.h"
-#define MASK (BG_WIND_CAPACITY-1u)
 #define Q 32768
 enum { LIP, REED, JET, LIP_REED, JET_REED, PLUCK, BOW };
 /* Exciter, bore closure, second bore, loop loss, reflection, drive, lip/jet
@@ -52,31 +51,92 @@ static int16_t sample(int32_t v) {return (int16_t)clip(v,-32767,32767);}
 static int32_t mul(int32_t a,int32_t b) {return (a*b)/Q;}
 static int32_t mix(int32_t a,int32_t b,int32_t t) {return a+mul(b-a,t);}
 const bg_wind_preset *bg_wind_info(unsigned model) {return model<BG_MODEL_COUNT?&presets[model]:0;}
-static void clear_bore(bg_wind_bore *b) {
-    for(unsigned i=0;i<BG_WIND_CAPACITY;++i)b->ring[i]=0;
-    b->write=0;b->previous=0;b->filtered=0;
+/* Original resonator profiles. Auxiliary lengths are relative to the main
+ * round trip (closed bores still invert the principal return). Each model
+ * has a different small body/air/sympathetic cluster; the two existing
+ * coupled courses keep their original length ratio. */
+typedef struct {uint16_t ratio[3];int16_t angle[3];uint16_t gain, radiation;} vector_profile;
+static const vector_profile vectors[BG_MODEL_COUNT]={
+    {{2048,1365,0},{ 1800,-1200,0},28500,4400}, /* trumpet */
+    {{3072,1638,0},{ 1700, 1000,0},27800,4000}, /* trombone */
+    {{2731,2048,0},{ 1300,-1000,0},28000,3600}, /* flugelhorn */
+    {{3072,2048,0},{ 1800,  900,0},28200,4400}, /* tuba */
+    {{2048,1024,0},{ 1250,-1000,0},27000,3200}, /* recorder */
+    {{3072,1365,0},{ 1400, 1000,0},27500,4200}, /* panflute */
+    {{2731,1638,0},{ 1200,-1300,0},28000,3700}, /* clarinet */
+    {{2048,1365,0},{ 1000,  800,0},27000,3000}, /* transverse flute */
+    {{3072,2048,1365},{2100,-1600,1100},28500,6000}, /* brass reed */
+    {{2731,2048,1024},{2300,1600,-1200},28200,6000}, /* breath prism */
+    {{3072,2048,0},{ 1450,-1000,0},30400,4500}, /* guitar */
+    {{2731,1638,0},{ 1600, 1100,0},28600,4100}, /* violin */
+    {{3072,2048,0},{ 1500,-1200,0},28900,4800}, /* cello */
+    {{3072,1638,0},{ 1200, 1200,0},28700,4500}, /* contrabass */
+    {{2048,1365,0},{ 1800,-1500,0},31000,6000}, /* sitar */
+    {{2731,2048,0},{ 1200, 1100,0},30000,4300}, /* mandolin */
+    {{3072,2048,0},{ 1500, -900,0},28700,4400}, /* viola */
+    {{2048,1365,0},{ 1250,-1000,0},30900,6000}, /* cinematic sub */
+    {{2731,2048,1365},{2600,-1700,1500},29000,6500}, /* glass bow */
+    {{2048,1638,1365},{2200, 1600,-1300},30700,6500} /* gravity harp */
+};
+static unsigned principals(const bg_wind_preset *p){return 1u+p->secondary;}
+static uint16_t ratio_for(const bg_wind_preset *p,const vector_profile *v,unsigned i){
+    if(!i)return 4096;
+    if(p->secondary&&i==1)return p->ratio_q12;
+    return v->ratio[i-principals(p)];
 }
-static uint32_t delay_for(uint32_t rate,uint32_t pitch,int closed,uint16_t ratio,int16_t loss){
+static int16_t angle_for(const bg_wind_preset *p,const vector_profile *v,unsigned port){
+    return p->secondary&&port==1?(int16_t)(p->coupling*2/3):v->angle[port-principals(p)];
+}
+static uint64_t round_trip(uint32_t rate,uint32_t pitch,int closed,uint16_t ratio){
     uint64_t period=((uint64_t)rate*1000u<<16)/(pitch*(closed?2u:1u));
-    period=(period*ratio+2048u)>>12;
-    /* Two-tap convex return smoothing contributes a fractional delay. */
+    return (period*ratio+2048u)>>12;
+}
+static uint32_t delay_for(uint64_t period,uint16_t capacity,int16_t loss){
     const uint32_t correction=(uint32_t)loss*2u;
     if(period>correction)period-=correction;
     if(period<(2u<<16))period=2u<<16;
-    if(period>((BG_WIND_CAPACITY-3u)<<16))period=(BG_WIND_CAPACITY-3u)<<16;
+    if(period>((uint32_t)(capacity-2u)<<16))period=(uint32_t)(capacity-2u)<<16;
     return (uint32_t)period;
+}
+static int layout(bg_wind *w){
+    const bg_wind_preset *p=&presets[w->model];const vector_profile *v=&vectors[w->model];
+    const unsigned primary=principals(p),count=primary+2u+(v->ratio[2]!=0);
+    uint32_t sum=0;for(unsigned i=0;i<count;++i)sum+=ratio_for(p,v,i);
+    /* Reserve guards, then distribute the same 4096 samples by maximum
+     * round-trip ratio. Never allocate a second resonator arena. */
+    uint32_t base=(BG_VECTOR_POOL_DEFAULT-5u*count)*4096u/sum;
+    if(base>BG_WIND_CAPACITY-3u)base=BG_WIND_CAPACITY-3u;
+    bg_vector_port_config cfg[BG_VECTOR_PORTS];
+    bg_vector_edge_config edge[BG_VECTOR_EDGES];
+    for(unsigned i=0;i<count;++i){
+        const uint16_t r=ratio_for(p,v,i);
+        const uint16_t cap=(uint16_t)((base*r+4095u)/4096u+4u);
+        const uint64_t period=round_trip(w->rate,p->pitch_millihz,p->closed,r);
+        if(period>((uint32_t)(cap-2u)<<16))return 0;
+        cfg[i]=(bg_vector_port_config){cap,delay_for(period,cap,p->loss),
+            (uint16_t)(i<primary?(uint16_t)p->reflection:v->gain-600u*(i-primary)),(uint16_t)p->loss};
+        if(i)edge[i-1]=(bg_vector_edge_config){0,(uint8_t)i,angle_for(p,v,i)};
+    }
+    if(!bg_vector_init(&w->mesh,w->arena,BG_VECTOR_POOL_DEFAULT,cfg,count)||
+       !bg_vector_set_edges(&w->mesh,edge,count-1u))return 0;
+    for(unsigned i=0;i<primary;++i)
+        if(p->closed)w->mesh.port[i].decay=(int16_t)-w->mesh.port[i].decay;
+    if(w->model>=BG_WIND_MODELS)
+        w->mesh.port[0].contact=(uint16_t)strings[w->model-BG_WIND_MODELS].buzz/4u;
+    return 1;
 }
 /* Control-rate tuning computation. The oscillator, both delays and string
  * pickup are calculated from the same pitch, never from unrelated glides. */
 static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<32000u||w->rate>48000u||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
-    uint64_t period=((uint64_t)w->rate*1000u<<16)/(pitch*(p->closed?2u:1u));
-    if(period>((BG_WIND_CAPACITY-3u)<<16))return 0;
-    if(p->secondary && (period*p->ratio_q12>>12)>((BG_WIND_CAPACITY-3u)<<16))return 0;
+    const vector_profile *v=&vectors[w->model];
+    for(unsigned i=0;i<w->mesh.count;++i){
+        uint64_t period=round_trip(w->rate,pitch,p->closed,ratio_for(p,v,i));
+        if(period>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
+        t->delay[i]=delay_for(period,w->mesh.port[i].capacity,p->loss);
+    }
     t->step=(uint32_t)((((uint64_t)pitch<<32)+(uint64_t)w->rate*500u)/((uint64_t)w->rate*1000u));
-    t->delay[0]=delay_for(w->rate,pitch,p->closed,4096,p->loss);
-    t->delay[1]=delay_for(w->rate,pitch,p->closed,p->ratio_q12,p->loss);
     t->tap=1u<<16;
     t->gain[0]=t->gain[1]=0;
     if(w->model>=BG_WIND_MODELS){
@@ -95,7 +155,8 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
 }
 static void apply_tuning(bg_wind *w,const bg_wind_tuning *t){
     w->step=t->step;
-    w->bore[0].delay_q16=t->delay[0];w->bore[1].delay_q16=t->delay[1];
+    for(unsigned i=0;i<w->mesh.count;++i)w->mesh.port[i].delay=w->mesh.port[i].target=t->delay[i];
+    w->mesh.shift_left=0;
     w->string_tap_delay_q16=t->tap;
     w->string_gain[0]=t->gain[0];w->string_gain[1]=t->gain[1];
 }
@@ -130,11 +191,10 @@ static void glide_tick(bg_wind *w){
         if(!tuning(w,g->block_pitch,&g->next)){g->total=0;return;}
         const bg_wind_tuning *t=&g->next;
         g->delta[0]=((int32_t)t->step-(int32_t)w->step)/(int32_t)n;
-        g->delta[1]=((int32_t)t->delay[0]-(int32_t)w->bore[0].delay_q16)/(int32_t)n;
-        g->delta[2]=((int32_t)t->delay[1]-(int32_t)w->bore[1].delay_q16)/(int32_t)n;
-        g->delta[3]=((int32_t)t->tap-(int32_t)w->string_tap_delay_q16)/(int32_t)n;
-        g->delta[4]=((int32_t)t->gain[0]-w->string_gain[0])/(int32_t)n;
-        g->delta[5]=((int32_t)t->gain[1]-w->string_gain[1])/(int32_t)n;
+        for(unsigned i=0;i<w->mesh.count;++i)g->delta[1+i]=((int32_t)t->delay[i]-(int32_t)w->mesh.port[i].delay)/(int32_t)n;
+        g->delta[1+BG_VECTOR_PORTS]=((int32_t)t->tap-(int32_t)w->string_tap_delay_q16)/(int32_t)n;
+        g->delta[2+BG_VECTOR_PORTS]=((int32_t)t->gain[0]-w->string_gain[0])/(int32_t)n;
+        g->delta[3+BG_VECTOR_PORTS]=((int32_t)t->gain[1]-w->string_gain[1])/(int32_t)n;
         g->left=(uint8_t)n;g->elapsed=e;
     }
     /* Every 32 samples the reciprocal delay is recalculated, but all paths
@@ -144,11 +204,10 @@ static void glide_tick(bg_wind *w){
         if(g->elapsed==g->total)g->total=0;
     }else{
         w->step=(uint32_t)((int32_t)w->step+g->delta[0]);
-        w->bore[0].delay_q16=(uint32_t)((int32_t)w->bore[0].delay_q16+g->delta[1]);
-        w->bore[1].delay_q16=(uint32_t)((int32_t)w->bore[1].delay_q16+g->delta[2]);
-        w->string_tap_delay_q16=(uint32_t)((int32_t)w->string_tap_delay_q16+g->delta[3]);
-        w->string_gain[0]=(int16_t)(w->string_gain[0]+g->delta[4]);
-        w->string_gain[1]=(int16_t)(w->string_gain[1]+g->delta[5]);
+        for(unsigned i=0;i<w->mesh.count;++i)w->mesh.port[i].delay=(uint32_t)((int32_t)w->mesh.port[i].delay+g->delta[1+i]);
+        w->string_tap_delay_q16=(uint32_t)((int32_t)w->string_tap_delay_q16+g->delta[1+BG_VECTOR_PORTS]);
+        w->string_gain[0]=(int16_t)(w->string_gain[0]+g->delta[2+BG_VECTOR_PORTS]);
+        w->string_gain[1]=(int16_t)(w->string_gain[1]+g->delta[3+BG_VECTOR_PORTS]);
     }
 }
 int bg_wind_select(bg_wind *w,unsigned m){
@@ -156,8 +215,8 @@ int bg_wind_select(bg_wind *w,unsigned m){
     w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
     w->body_low=0;w->body_mid=0;w->bridge_previous=0;for(unsigned c=0;c<2;++c){w->pluck_total[c]=0;w->pluck_remaining[c]=0;w->pluck_position[c]=0;}w->pluck_level=0;w->string_gate=0;w->pluck_pending=1;
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
-    clear_bore(&w->bore[0]);clear_bore(&w->bore[1]);bg_allpass_clear(&w->spatial);
-    return bg_wind_pitch(w,presets[m].pitch_millihz);
+    bg_allpass_clear(&w->spatial);
+    return layout(w)&&bg_wind_pitch(w,presets[m].pitch_millihz);
 }
 int bg_wind_init(bg_wind *w,uint32_t rate){
     w->rate=rate;w->pressure=23500;w->color=16384;w->gate=1;
@@ -171,21 +230,37 @@ void bg_wind_retrigger(bg_wind *w){
 void bg_wind_controls(bg_wind *w,int16_t pressure,int16_t color,int gate){
     w->pressure=(int16_t)clip(pressure,0,32767);w->color=(int16_t)clip(color,0,32767);w->gate=(uint8_t)!!gate;
 }
-static int32_t read_at(const bg_wind_bore *b,uint32_t delay){
-    uint32_t d=delay>>16,frac=delay&65535u;
-    int32_t a=b->ring[(b->write-d)&MASK],c=b->ring[(b->write-d-1u)&MASK];
-    /* Difference limited to +/-65534, use half-resolution fraction to avoid overflow. */
-    return a+(int32_t)((c-a)*(int32_t)(frac>>1)/Q);
+int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames){
+    if(w->model>=BG_MODEL_COUNT||master>32768u||spread>32767u)return 0;
+    const bg_wind_preset *p=&presets[w->model];const vector_profile *v=&vectors[w->model];
+    bg_vector_feedback_config feedback[BG_VECTOR_PORTS];
+    int16_t angle[BG_VECTOR_EDGES];
+    for(unsigned i=0;i<w->mesh.count;++i){
+        feedback[i]=(bg_vector_feedback_config){w->mesh.port[i].decay,w->mesh.port[i].damping};
+        if(i)angle[i-1]=(int16_t)clip((int32_t)angle_for(p,v,i)*spread/16384,-32767,32767);
+    }
+    return bg_vector_feedback(&w->mesh,master,feedback,frames)&&bg_vector_morph_angles(&w->mesh,angle,frames);
 }
-static int32_t read_bore(const bg_wind_bore *b,int32_t correction){
-    return read_at(b,(uint32_t)clip((int32_t)b->delay_q16+correction,2<<16,(BG_WIND_CAPACITY-3u)<<16));
+/* Both model families share the same return vector and fractional reads.
+ * Timbre controls convex damping; reciprocal tuning compensates the
+ * associated first-order fractional delay. */
+static void wave_read(bg_wind *w,const bg_wind_preset *p,int32_t loss,int16_t *taps){
+    int32_t correction[BG_VECTOR_PORTS];
+    const unsigned primary=principals(p);
+    for(unsigned i=0;i<w->mesh.count;++i){
+        w->mesh.port[i].damping=(uint16_t)loss;
+        correction[i]=2*(p->loss-loss);
+        if(i<primary){
+            int32_t gain=w->model<BG_WIND_MODELS?p->reflection-(i?1600:0):w->string_gain[i];
+            w->mesh.port[i].decay=(int16_t)(p->closed?-gain:gain);
+        }
+    }
+    bg_vector_read(&w->mesh,correction,taps);
 }
-static int32_t reflect(bg_wind_bore *b,int32_t returned,int32_t loss){
-    int32_t v=mix(returned,b->previous,loss);
-    b->previous=(int16_t)returned;b->filtered=(int16_t)v;return v;
-}
-static void write_bore(bg_wind_bore *b,int32_t value){
-    b->ring[b->write]=sample(value);b->write=(uint16_t)((b->write+1u)&MASK);
+static int32_t radiation_vector(const bg_wind *w,const bg_wind_preset *p,const int16_t *taps){
+    unsigned first=principals(p);int32_t sum=0;
+    for(unsigned i=first;i<w->mesh.count;++i)sum+=taps[i];
+    return mul(sum/(int32_t)(w->mesh.count-first),vectors[w->model].radiation);
 }
 static int32_t noise(bg_wind *w){
     uint32_t x=w->rng;x^=x<<13;x^=x>>17;x^=x<<5;w->rng=x;
@@ -223,9 +298,9 @@ static bg_frame pipe_tick(bg_wind *w){
     const int32_t breath=w->breath_q8/256;
     const int32_t color=w->color_q8/256;
     const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
-    const int32_t correction=2*(p->loss-loss);
-    int32_t a=read_bore(&w->bore[0],correction),b=0;
-    if(p->secondary)b=read_bore(&w->bore[1],correction);
+    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
+    wave_read(w,p,loss,taps);
+    int32_t a=taps[0],b=p->secondary?taps[1]:0;
     int32_t s=bg_sine_q15(w->phase);
     w->phase+=w->step;
     const int32_t drive=clip(p->pulse+(color-16384)/2+breath/8,1500,30000);
@@ -240,19 +315,12 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t exc_ac=clip(exc-w->exc_x+mul(w->exc_y,32725),-32767,32767);
     w->exc_x=exc;w->exc_y=exc_ac;
     int32_t inject=mul(mul(exc_ac,breath),p->drive);
-    int32_t ret=reflect(&w->bore[0],a,loss);
-    int32_t feedback=mul(ret,p->reflection);
-    if(p->closed)feedback=-feedback;
-    write_bore(&w->bore[0],inject+feedback+mul(b,p->coupling));
-    if(p->secondary){
-        int32_t ret2=reflect(&w->bore[1],b,loss);
-        int32_t fb2=mul(ret2,p->reflection-1600);
-        if(p->closed)fb2=-fb2;
-        write_bore(&w->bore[1],inject/3+fb2+mul(a,p->coupling));
-    }
+    injection[0]=sample(inject);
+    if(p->secondary)injection[1]=sample(inject/3);
+    bg_vector_write(&w->mesh,taps,injection);
     /* Radiation is predominantly returned bore pressure; direct breath supplies
      * the attack and bell radiation emphasizes short-scale pressure changes. */
-    int32_t bore=p->secondary?mix(a,b,9800):a;
+    int32_t bore=clip((p->secondary?mix(a,b,9800):a)+radiation_vector(w,p,taps),-32767,32767);
     int32_t raw=mul(bore,22000)+mul(inject,10500)+mul(bore-w->previous_out,p->radiation);
     w->previous_out=(int16_t)bore;
     raw=clip(raw,-32767,32767);
@@ -268,8 +336,8 @@ static bg_frame pipe_tick(bg_wind *w){
  * string velocity and a nonlinear stick-slip approximation, with a weak
  * periodic phase seed for tuning during this uncalibrated preview. */
 static void begin_pluck(bg_wind *w,const string_profile *p){
-    for(unsigned c=0;c<2;++c){
-        const uint32_t len=w->bore[c].delay_q16>>16;
+    for(unsigned c=0;c<principals(&presets[w->model]);++c){
+        const uint32_t len=w->mesh.port[c].delay>>16;
         w->pluck_total[c]=(uint16_t)clip((int32_t)len,4,BG_WIND_CAPACITY-3u);
         w->pluck_remaining[c]=w->pluck_total[c];
         /* Tone selects the physical pluck location; latch at the attack. */
@@ -317,21 +385,20 @@ static bg_frame string_tick(bg_wind *w){
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
     const int32_t color=w->color_q8/256;
     const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
-    const int32_t correction=2*(p->loss-loss);
-    int32_t a=read_bore(&w->bore[0],correction),b=p->secondary?read_bore(&w->bore[1],correction):0;
+    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
+    wave_read(w,p,loss,taps);
+    int32_t a=taps[0],b=p->secondary?taps[1]:0;
     const int32_t inject=p->exciter==PLUCK?pluck_tick(w,p,0):bow_tick(w,p,a,w->breath_q8/256);
     w->phase+=w->step;
-    const int32_t ra=reflect(&w->bore[0],a,loss);
-    const int32_t bridge=buzzing_bridge(ra,s->buzz/4);
-    write_bore(&w->bore[0],inject+mul(bridge,w->string_gain[0])+mul(b,p->coupling));
+    injection[0]=sample(inject);
     if(p->secondary){
-        const int32_t rb=reflect(&w->bore[1],b,loss);
         const int32_t excitation2=p->exciter==PLUCK?mul(pluck_tick(w,p,1),s->second_drive):mul(inject,s->second_drive);
-        write_bore(&w->bore[1],excitation2+mul(rb,w->string_gain[1])+mul(a,p->coupling));
+        injection[1]=sample(excitation2);
     }
-    const int32_t pickup=read_at(&w->bore[0],w->string_tap_delay_q16);
+    bg_vector_write(&w->mesh,taps,injection);
+    const int32_t pickup=bg_vector_tap(&w->mesh,0,w->string_tap_delay_q16);
     const int32_t main=clip(a-mul(pickup,7500),-32767,32767);
-    const int32_t body=p->secondary?mix(main,b,s->second_mix):main;
+    const int32_t body=clip((p->secondary?mix(main,b,s->second_mix):main)+radiation_vector(w,p,taps),-32767,32767);
     const int32_t radiated=buzzing_bridge(body,s->buzz);
     /* Body/radiation filters are outside the feedback path. */
     w->body_low=mix(w->body_low,radiated,s->body_a);

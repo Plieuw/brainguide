@@ -2,8 +2,8 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Development milestone: **GUIDE-0.4-dev — expressive waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
-community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine shares two fixed-point delay lines across twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
+Development milestone: **GUIDE-0.5-vector-dev — modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
+community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine uses one shared fixed-point vector-feedback mesh (3–5 internal resonators) for exactly one of twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
 ## Browser installer
@@ -16,24 +16,24 @@ redistributed. See [installer policy and protocol notes](docs/installer/README.m
 
 ## Bank 1 — wind models (WIND-0.2 retained)
 
-Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: selected by the two buttons in the untested hardware preview. The DSP can set pitch, pressure, color and gate, but in this build panel CV and pitch control are not connected. See [model design and validation](docs/wind-models.md).
+Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. The DSP can set pitch, pressure, color and gate, but in this build panel CV and pitch control are not connected. See [model design and validation](docs/wind-models.md).
 
 ## Bank 2 — string models
 
 Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Glass Bow and Gravity Harp. Separate plucked and bowed string excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- 8388 B model state, 1024 B double-half DMA buffer.
+- 9248 B model state on the 64-bit host (8192 B sample arena), 1024 B double-half DMA buffer.
 - 48 kHz nominal model DSP, 2x interpolation to stereo output, all-pass on OUT 2.
 - Twenty standalone models with no external resources.
-- `make wind-test string-test expressive-test wind-target-test wind-demos firmware` builds/tests the active version.
+- `make wind-test string-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
 
 ## Expressive development (GUIDE-0.4-dev)
 
 Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and attack-latched pluck position. See [expressive design and measurements](docs/expressive-waveguides.md). `make expressive-demos` renders twenty original control-trajectory auditions; no panel CV changes or public deployment.
 
-## Modular vector waveguide research
+## Modular vector waveguide integration
 
-An opt-in 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. The active firmware still uses the existing twenty-model engine.
+The integrated 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. All twenty models now use the same vector-feedback implementation; at most one model is active. The [Eurorack interface research](docs/eurorack-interface.md) specifies proposed CV and trigger mapping. Analog controls are not yet enabled.
 
 ## Retained SINE-0.1 all-pass stereo
 
@@ -54,7 +54,7 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of the GUIDE-0.4-dev experimental pair
+make firmware        # ARM cross-build of the GUIDE-0.5-vector-dev experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 ```
 
@@ -75,7 +75,7 @@ The separate ARM build produces two experimental records; see
 | --- | --- |
 | Minimal sine engine | Host-tested at 48 and 96 kHz |
 | Portable core library | Host tests pass |
-| STM32H750 target adapter | Host register-model tests and ARM cross-build pass |
+| STM32H750 target adapter | Host register-model tests pass; ARM cross-build of this milestone pending |
 | QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
 | Original executable firmware | Not located |
 | MCU, RAM, flash | Community documentation identifies STM32H750VBTx; user's board not verified |

@@ -143,3 +143,11 @@ The active preview extends WIND-0.2 with ten string models in the same two
 delay lines. Host register tests cover twenty choices, both indicator banks,
 retrigger and overrun mute. See [string bank](string-models.md). The recovery
 blocker and physical testing requirements above remain unchanged.
+
+## GUIDE-0.5-vector-dev (development branch)
+
+See [the front-panel research and control contract](eurorack-interface.md).
+BANK and MODEL selection semantics now follow the stock controls. One model
+uses the shared vector-feedback engine and sample arena; no analog register
+initialization or calibration writes have been introduced. Recovery remains
+blocked.
