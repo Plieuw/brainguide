@@ -25,7 +25,7 @@ static const bg_wind_preset presets[BG_MODEL_COUNT] = {
  {"Cello",            130813,BOW,  0,0, 9000,30300, 3800,18500,500, 4500,   0,4096,9,11,32767},
  {"Contrabass",        82407,BOW,  0,0,14000,30200, 4100,16000,450, 1800,   0,4096,10,11,32767},
  {"Sitar",            220000,PLUCK,0,1, 3000,32450,27000,  0,2500, 8000, 200,2731,7,10,32767},
- {"Mandolin",         391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4110,7,10,32767},
+ {"Mandolin",         391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4100,7,10,32767},
  {"Viola",            261626,BOW,  0,0, 6900,30100, 3900,19000,500, 7000,   0,4096,9,10,32767},
  {"Hollywood Boombass",55000,PLUCK,0,1,10500,31600,27500,  0,1800, 1200, 600,8192,8,11,32767},
  /* A struck metal bowl: inharmonic, slowly beating modes over its air cavity. */
@@ -51,6 +51,47 @@ static int32_t clip(int32_t v,int32_t lo,int32_t hi) {return v<lo?lo:v>hi?hi:v;}
 static int16_t sample(int32_t v) {return (int16_t)clip(v,-32767,32767);}
 static int32_t mul(int32_t a,int32_t b) {return (a*b)/Q;}
 static int32_t mix(int32_t a,int32_t b,int32_t t) {return a+mul(b-a,t);}
+/* Everything a knob can reach, as signed amounts around the plain instrument. */
+enum { PD, COLOR, NOISE, COMB, POINT, RING, STIFF, SIZE, FOCUS, SPREAD, BUZZ, ATTACK, DETUNE, ALLOY, FLUTTER, CHIFF };
+typedef struct {uint8_t target;int8_t low,high;} route;    /* percent at each end */
+typedef struct {const char *name;route to[3];} macro;
+static const macro macros[BG_MODEL_COUNT][BG_KNOBS]={
+ /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,35}}},{"Blare",{{PD,-100,60},{COMB,0,60},{COLOR,0,90}}}},
+ /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COLOR,-70,30}}},{"Rasp",{{PD,-100,50},{NOISE,-50,45}}}},
+ /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,70},{COLOR,-60,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Edge",{{PD,-100,100}}}},
+ /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Pedal",{{RING,-60,90},{FOCUS,-70,100},{ATTACK,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60}}}},
+ /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,60},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{NOISE,-40,55}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
+ /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,100},{COLOR,-60,60}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,-60,100},{COMB,-60,60}}}},
+ /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{PD,-70,30},{NOISE,-40,45}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{NOISE,-40,60},{SIZE,0,-70}}}},
+ /* transverse flute */ {{"Embouchure",{{POINT,-100,40},{COMB,100,-90},{SIZE,80,0}}},{"Air",{{NOISE,-100,80},{COLOR,-50,70}}},{"Tongue",{{FLUTTER,-100,100},{CHIFF,-60,60}}},{"Edge",{{PD,-100,60},{FOCUS,0,60}}}},
+ /* brass reed */ {{"Throat",{{SIZE,100,-80},{FOCUS,20,40}}},{"Reed",{{COLOR,-100,100},{NOISE,-50,30}}},{"Drone",{{SPREAD,-100,100},{RING,-70,90},{ATTACK,-40,80}}},{"Snarl",{{PD,-100,30},{COMB,-60,60}}}},
+ /* breath prism */ {{"Vowel",{{SIZE,75,-75},{FOCUS,40,20}}},{"Whisper",{{NOISE,-80,100},{PD,30,-90}}},{"Choir",{{FLUTTER,40,-100},{SPREAD,-100,100},{DETUNE,0,60}}},{"Voice",{{PD,-100,40},{COLOR,-40,60}}}},
+ /* guitar */ {{"Wire",{{STIFF,-100,100},{COLOR,-100,30},{SIZE,30,-20}}},{"Pluck",{{POINT,90,-90},{COLOR,-60,70}}},{"Sustain",{{RING,-65,90}}},{"Fret",{{BUZZ,0,100},{SIZE,80,0},{CHIFF,-100,60}}}},
+ /* violin */ {{"Body",{{SIZE,-90,100}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80},{COMB,-90,50}}},{"Rosin",{{NOISE,-100,100},{CHIFF,-100,100},{ATTACK,90,-70}}},{"Grit",{{BUZZ,0,100},{FOCUS,-90,0},{COLOR,-70,0}}}},
+ /* cello */ {{"Body",{{SIZE,-100,90},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,45},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,100},{FOCUS,90,0},{COLOR,-90,0}}}},
+ /* contrabass */ {{"Body",{{SIZE,-100,70},{RING,-50,60},{FOCUS,40,70}}},{"Bow point",{{POINT,100,-100},{COLOR,-100,100},{COMB,-90,60}}},{"Growl",{{FLUTTER,-80,90},{NOISE,-40,50}}},{"Rattle",{{BUZZ,0,100},{FOCUS,-100,40}}}},
+ /* sitar */ {{"Sympathy",{{SPREAD,-100,100},{DETUNE,-60,60},{FOCUS,-50,100}}},{"Mizrab",{{POINT,90,-80},{COLOR,-70,80},{CHIFF,-80,60}}},{"Sustain",{{RING,-65,90}}},{"Jawari",{{BUZZ,-100,80},{STIFF,-60,60},{COLOR,-50,30}}}},
+ /* mandolin */ {{"Courses",{{DETUNE,-60,100},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,100},{SIZE,30,-50}}}},
+ /* viola */ {{"Wood",{{FOCUS,-100,90},{SIZE,40,-50}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80}}},{"Halo",{{COMB,-90,90},{RING,-60,100},{FLUTTER,0,-80}}},{"Husk",{{NOISE,-100,80},{SIZE,80,0},{BUZZ,0,40}}}},
+ /* boombass */ {{"Mass",{{STIFF,-100,100},{SIZE,-70,60}}},{"Hammer",{{COLOR,-100,100},{CHIFF,-100,100},{POINT,50,-90}}},{"Decay",{{RING,-65,80}}},{"Rumble",{{BUZZ,-100,100},{SIZE,-100,50},{FOCUS,80,-40}}}},
+ /* singing bowl */ {{"Alloy",{{ALLOY,-100,100}}},{"Mallet",{{COLOR,-100,100},{CHIFF,-100,100}}},{"Ring",{{RING,-65,60}}},{"Beat",{{DETUNE,-100,100}}}},
+ /* gravity harp */ {{"Gravity",{{STIFF,-100,100},{SIZE,-60,60}}},{"Pluck",{{POINT,60,-90},{COLOR,-90,60}}},{"Sustain",{{RING,-65,70}}},{"Shimmer",{{DETUNE,-90,90},{SPREAD,-100,100},{FOCUS,-60,100}}}}
+};
+const char *bg_wind_knob_name(unsigned model,unsigned knob){
+    return model<BG_MODEL_COUNT&&knob<BG_KNOBS?macros[model][knob].name:0;
+}
+void bg_panel_center(bg_panel *p){
+    for(unsigned i=0;i<BG_KNOBS;++i){p->knob[i]=i==BG_KNOB_BITE?0:16384;p->cv[i]=0;}
+    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=23500;
+}
+/* 2^x for |x| < 8, both Q12; within 0.3%. */
+static int32_t exp2_q12(int32_t x){
+    int32_t whole=(x+32768)/4096-8,f=x-whole*4096;
+    const int32_t y=4096+((f*(2687+((1409*f)>>12)))>>12);
+    return whole>=0?y<<whole:y>>-whole;
+}
+static int32_t amount(const bg_wind *w,unsigned mod,int32_t scale){return mul(w->mod[mod],scale);}
+static uint16_t spread_of(const bg_wind *w){return (uint16_t)clip(16384+amount(w,SPREAD,16384),0,32767);}
 const bg_wind_preset *bg_wind_info(unsigned model) {return model<BG_MODEL_COUNT?&presets[model]:0;}
 /* Original resonator profiles. Auxiliary lengths are relative to the main
  * round trip (closed bores still invert the principal return). Each model
@@ -95,28 +136,28 @@ typedef struct {
 } voice_profile;
 static const voice_profile voices[BG_MODEL_COUNT]={
  /* Open brass: shared exciter, a bell that gets lower and rounder. */
- {29500,-9000, 9000, 6500, 2200, 9, 9000,4096,{{1150,700,22000},{2300,1100,26000},{3600,1800,17000},{480,500,9000}}}, /* trumpet */
- {27000,-9000, 7000, 8200, 1800,10,11000,4380,{{520,260,26000},{1050,500,22000},{1900,900,14000},{240,180,12000}}}, /* trombone */
- { 9000,-4000, 3000,10000, 3000,11,19000,2656,{{400,240,24000},{760,420,14000},{1500,900,5000},{0,0,0}}}, /* flugelhorn */
- {26500,-9000, 6000, 7000, 1600,11,11000,3564,{{115,80,20000},{235,130,26000},{430,240,20000},{800,500,9000}}}, /* tuba */
+ {29500,-9000, 9000, 6500, 2200, 9, 9000,4702,{{1150,700,22000},{2300,1100,26000},{3600,1800,17000},{480,500,9000}}}, /* trumpet */
+ {27000,-9000, 7000, 8200, 1800,10,11000,4874,{{520,260,26000},{1050,500,22000},{1900,900,14000},{240,180,12000}}}, /* trombone */
+ { 9000,-4000, 3000,10000, 3000,11,19000,2735,{{400,240,24000},{760,420,14000},{1500,900,5000},{0,0,0}}}, /* flugelhorn */
+ {26500,-9000, 6000, 7000, 1600,11,11000,3904,{{115,80,20000},{235,130,26000},{430,240,20000},{800,500,9000}}}, /* tuba */
  /* Air jets: open pipes keep their octave, stopped pipes only odd partials. */
- {15000,12000,-7000,14500,15000,10,24000,4096,{{1100,900,8000},{2700,900,9000},{4800,1600,12000},{620,400,6000}}}, /* recorder */
- { 4000, 9000,    0, 8000,30000,11,22000,3453,{{900,700,7000},{2100,1500,15000},{4200,3000,15000},{0,0,0}}}, /* panflute */
+ {15000,12000,-7000,14500,15000,10,24000,3785,{{1100,900,8000},{2700,900,9000},{4800,1600,12000},{620,400,6000}}}, /* recorder */
+ { 4000, 9000,    0, 8000,30000,11,22000,3361,{{900,700,7000},{2100,1500,15000},{4200,3000,15000},{0,0,0}}}, /* panflute */
  {24000,-6000, 2500, 5000, 1000, 9,12000,3603,{{1500,600,24000},{3100,1200,18000},{380,300,16000},{0,0,0}}}, /* clarinet */
- {21000, 6000,-9000,16384, 9000,10,18000,3242,{{750,500,16000},{1500,900,12000},{6000,3500,14000},{0,0,0}}}, /* transverse flute */
- {29000,-3000,12000, 4000, 3000, 9, 3000,15014,{{980,520,24000},{2850,600,30000},{620,400,14000},{4200,900,12000}}}, /* brass reed: nasal shawm */
- {27000, 4000,    0, 8000, 9000,12, 1500,23415,{{690,110,30000},{1180,130,26000},{2600,200,20000},{3400,280,14000}}}, /* breath prism: sung vowel */
+ {21000, 6000,-9000,16384, 9000,10,18000,3616,{{750,500,16000},{1500,900,12000},{6000,3500,14000},{0,0,0}}}, /* transverse flute */
+ {29000,-3000,12000, 4000, 3000, 9, 3000,17511,{{980,520,24000},{2850,600,30000},{620,400,14000},{4200,900,12000}}}, /* brass reed: nasal shawm */
+ {27000, 4000,    0, 8000, 9000,12, 1500,30392,{{690,110,30000},{1180,130,26000},{2600,200,20000},{3400,280,14000}}}, /* breath prism: sung vowel */
  /* Strings: air mode, wood modes and a broad upper hill per body size. */
- {    0,    0, 9000, 7300,14000, 7,16000,3628,{{105,28,22000},{205,40,24000},{410,90,15000},{2300,1800,18000}}}, /* guitar */
- {    0,    0,17000, 3900, 9000,11, 7000,4096,{{280,60,26000},{460,70,30000},{560,80,26000},{2600,1500,25000}}}, /* violin */
- {    0,    0,15000, 4200, 8000,12, 9000,6767,{{98,30,24000},{175,40,28000},{225,60,24000},{1500,900,14000}}}, /* cello */
- {    0,    0,11000, 6000, 7000,12,12000,4552,{{62,24,24000},{102,34,28000},{165,60,20000},{650,500,12000}}}, /* contrabass */
- {    0,    0,14000, 3000,16000, 6, 9000,14591,{{140,60,12000},{520,140,18000},{1300,400,26000},{3600,1600,28000}}}, /* sitar */
- {    0,    0,12000, 4100,18000, 6,11000,7469,{{210,60,14000},{480,90,22000},{980,220,26000},{3000,1500,26000}}}, /* mandolin */
- {    0,    0,16000, 5200, 9000,12, 7000,5680,{{222,75,20000},{350,95,23000},{430,120,20000},{1150,420,24000}}}, /* viola */
- {    0,    0, 7500, 7500,20000, 9,24000,4280,{{46,24,24000},{84,36,20000},{170,120,12000},{0,0,0}}}, /* cinematic sub */
- {    0,    0,    0, 8000, 4000, 7,32767,4096,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}, /* singing bowl */
- {    0,    0, 4000, 6800, 5000, 6,20000,7128,{{150,60,14000},{310,90,18000},{640,190,20000},{1400,600,16000}}} /* gravity harp */
+ {    0,    0, 9000, 7300,14000, 7,16000,5755,{{105,28,22000},{205,40,24000},{410,90,15000},{2300,1800,18000}}}, /* guitar */
+ {    0,    0,17000, 3900, 9000,11, 7000,10398,{{280,60,26000},{460,70,30000},{560,80,26000},{2600,1500,25000}}}, /* violin */
+ {    0,    0,15000, 4200, 8000,12, 9000,18368,{{98,30,24000},{175,40,28000},{225,60,24000},{1500,900,14000}}}, /* cello */
+ {    0,    0,11000, 6000, 7000,12,12000,11788,{{62,24,24000},{102,34,28000},{165,60,20000},{650,500,12000}}}, /* contrabass */
+ {    0,    0,14000, 3000,16000, 6, 9000,17351,{{140,60,12000},{520,140,18000},{1300,400,26000},{3600,1600,28000}}}, /* sitar */
+ {    0,    0,12000, 4100,18000, 6,11000,16575,{{210,60,14000},{480,90,22000},{980,220,26000},{3000,1500,26000}}}, /* mandolin */
+ {    0,    0,16000, 5200, 9000,12, 7000,11703,{{222,75,20000},{350,95,23000},{430,120,20000},{1150,420,24000}}}, /* viola */
+ {    0,    0, 7500, 7500,20000, 9,24000,6872,{{46,24,24000},{84,36,20000},{170,120,12000},{0,0,0}}}, /* cinematic sub */
+ {    0,    0,    0, 8000, 4000, 7,32767,5697,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}, /* singing bowl */
+ {    0,    0, 4000, 6800, 5000, 6,20000,9306,{{150,60,14000},{310,90,18000},{640,190,20000},{1400,600,16000}}} /* gravity harp */
 };
 /* Struck bowl: bending modes near 1 : 2.76 : 5.2 : 8.3 (Q12). A real bowl is
  * never perfectly round, so the lower modes split into pairs that beat. */
@@ -125,21 +166,110 @@ static const uint16_t bowl_ratio[BG_VOICE_MODES]={4096,4114,11305,11341,21299,33
 static const uint16_t bowl_t60[BG_VOICE_MODES]={14000,12500,6500,6000,2300,800};
 static const int16_t bowl_gain[BG_VOICE_MODES]={13000,7500,8000,4500,6000,4500};
 static void bowl_tune(bg_wind *w,uint32_t pitch){
+    const int32_t ring=exp2_q12(amount(w,RING,16384)),stretch=4096+amount(w,ALLOY,2200),split=4096+(w->mod[DETUNE]>0?amount(w,DETUNE,28000):amount(w,DETUNE,4096));
     for(unsigned i=0;i<BG_VOICE_MODES;++i){
         /* Smaller, higher bowls ring for less time. */
         uint32_t t=(uint32_t)((uint64_t)bowl_t60[i]*416000u/(pitch+220000u));
-        bg_resonator_mode(&w->modes[i],w->rate,(uint32_t)((uint64_t)pitch*bowl_ratio[i]/4096u),t,MALLET_AREA);
+        t=(uint32_t)clip((int32_t)(((int64_t)t*ring)>>12),40,60000);
+        /* The first mode stays the note; alloy moves the others, beat the pairs. */
+        const unsigned base=i==1||i==3?i-1u:i;
+        const uint32_t ratio=(uint32_t)(4096+((bowl_ratio[base]-4096)*stretch>>12)+((bowl_ratio[i]-bowl_ratio[base])*split>>12));
+        bg_resonator_mode(&w->modes[w->bank][i],w->rate,(uint32_t)((uint64_t)pitch*ratio/4096u),t,MALLET_AREA);
+    }
+}
+/* Materials. Damping scales the high-frequency loss of the loop (Q8). T60 is
+ * the ring of a 220 Hz string and stiffness the share of the round trip that is
+ * dispersive (Q12, sharper high partials); both are for strings only. Body
+ * scales the bandwidth of the body resonances (Q8): wood is broad, metal and
+ * glass are narrow. Grain is extra bow or edge noise from a rough surface.
+ * Values follow the usual order between materials; they are hand-set, not
+ * measured on real samples. */
+enum { NONE, STEEL, PIANO_WIRE, NYLON, GUT, BRONZE_WOUND, PHOSPHOR_BRONZE,
+       YELLOW_BRASS, GOLD_BRASS, NICKEL_SILVER, SILVER, BELL_BRONZE, ALUMINIUM,
+       PEARWOOD, GRENADILLA, BAMBOO, GLASS, SPRUCE, CEDAR, MAPLE, GOURD, BIRCH };
+typedef struct {const char *name;uint16_t damping,t60_ms,stiffness,body,grain;} material;
+static const material materials[]={
+ [NONE]           ={"-",               256,   0,  0,256,  0},
+ [STEEL]          ={"steel",           130,3800, 70,256,  0},
+ [PIANO_WIRE]     ={"piano wire",       90,5200,330,256,  0},
+ [NYLON]          ={"nylon",           400,2300, 25,256,  0},
+ [GUT]            ={"gut",             440,1300, 40,256,650},
+ [BRONZE_WOUND]   ={"wound bronze",    240,3600,130,256,  0},
+ [PHOSPHOR_BRONZE]={"phosphor bronze", 170,3000,100,256,  0},
+ [YELLOW_BRASS]   ={"yellow brass",    200,   0,  0,190,  0},
+ [GOLD_BRASS]     ={"gold brass",      290,   0,  0,235,  0},
+ [NICKEL_SILVER]  ={"nickel silver",   235,   0,  0,205,  0},
+ [SILVER]         ={"silver",          180,   0,  0,175,  0},
+ [BELL_BRONZE]    ={"bell bronze",     256,   0,  0,256,  0},
+ [ALUMINIUM]      ={"aluminium",       150,   0,  0, 90,  0},
+ [PEARWOOD]       ={"pearwood",        360,   0,  0,300,350},
+ [GRENADILLA]     ={"grenadilla",      285,   0,  0,265,100},
+ [BAMBOO]         ={"bamboo",          430,   0,  0,390,900},
+ [GLASS]          ={"glass",           110,   0,  0,190,  0},
+ [SPRUCE]         ={"spruce",          256,   0,  0,150,  0},
+ [CEDAR]          ={"cedar",           256,   0,  0,240,  0},
+ [MAPLE]          ={"maple",           256,   0,  0,120,  0},
+ [GOURD]          ={"gourd",           256,   0,  0,360,  0},
+ [BIRCH]          ={"birch",           256,   0,  0,210,  0},
+};
+/* String or bore, then body. Winds use one material for both. */
+static const uint8_t made_of[BG_MODEL_COUNT][2]={
+    {YELLOW_BRASS,YELLOW_BRASS},{NICKEL_SILVER,YELLOW_BRASS},{GOLD_BRASS,GOLD_BRASS},{NICKEL_SILVER,NICKEL_SILVER},
+    {PEARWOOD,PEARWOOD},{BAMBOO,BAMBOO},{GRENADILLA,GRENADILLA},{SILVER,SILVER},
+    {YELLOW_BRASS,YELLOW_BRASS},{GLASS,GLASS},
+    {NYLON,CEDAR},{STEEL,SPRUCE},{STEEL,MAPLE},{GUT,SPRUCE},{STEEL,GOURD},
+    {PHOSPHOR_BRONZE,MAPLE},{GUT,CEDAR},{BRONZE_WOUND,BIRCH},{BELL_BRONZE,BELL_BRONZE},{PIANO_WIRE,ALUMINIUM}
+};
+static const material *wave_material(unsigned model){return &materials[made_of[model][0]];}
+const char *bg_wind_material(unsigned model,int body){
+    return model<BG_MODEL_COUNT?materials[made_of[model][body?1:0]].name:0;
+}
+/* The two-point loss filter is strongest at one half. */
+static int16_t loop_loss(unsigned model){
+    return (int16_t)clip(presets[model].loss*(int32_t)wave_material(model)->damping/256,900,16384);
+}
+/* Loop loss per round trip for a ring time, Q15; higher notes ring shorter. */
+static int32_t ring_loss(const bg_wind *w,const material *m,uint32_t pitch){
+    const uint64_t t60=((uint64_t)m->t60_ms*660000u/(pitch+440000u)*(uint32_t)exp2_q12(amount(w,RING,16384)))>>12;
+    return (int32_t)(UINT64_C(226354000000)/((t60?t60:1u)*pitch));
+}
+/* Sum of all knob positions that reach one target, -32767..32767. */
+static int32_t macro_goal(const bg_wind *w,unsigned target){
+    const bg_panel *p=&w->panel;
+    const int32_t envelope=w->envelope/256;
+    int32_t sum=0;
+    for(unsigned k=0;k<BG_KNOBS;++k){
+        const macro *m=&macros[w->model][k];
+        int32_t x=k==BG_KNOB_BITE?p->knob[k]:clip(2*((int32_t)p->knob[k]-16384),-32767,32767);
+        const int patched=(p->patched>>k)&1u;
+        if(k==BG_KNOB_HARMONICS)x+=p->cv[k];
+        else if(k==BG_KNOB_BITE){if(patched)x=mul(p->cv[k],p->knob[k]);}
+        else x+=mul(patched?p->cv[k]:envelope,k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
+        x=clip(x,-32767,32767);
+        for(unsigned i=0;i<3u;++i)if(m->to[i].target==target)
+            sum+=x<0?-x*m->to[i].low/100:x*m->to[i].high/100;
+    }
+    return clip(sum,-32767,32767);
+}
+static void body_tune(bg_wind *w){
+    const voice_profile *v=&voices[w->model];
+    const uint32_t size=(uint32_t)exp2_q12(-amount(w,SIZE,6144)),width=(uint32_t)exp2_q12(-amount(w,FOCUS,10240));
+    for(unsigned i=0;i<BG_VOICE_BODY;++i)if(v->body[i].hz){
+        const uint32_t hz=(uint32_t)clip((int32_t)(((uint64_t)v->body[i].hz*1000u*size)>>12),20000,14000000);
+        const uint32_t bw=v->body[i].bandwidth*1000u*materials[made_of[w->model][1]].body/256u;
+        bg_resonator_band(&w->body[i],w->rate,hz,(uint32_t)clip((int32_t)(((((uint64_t)bw*size)>>12)*width)>>12),4000,12000000));
     }
 }
 static void voice_select(bg_wind *w){
-    const voice_profile *v=&voices[w->model];
-    w->onset=0;
-    for(unsigned i=0;i<BG_VOICE_MODES;++i)bg_resonator_clear(&w->modes[i]);
-    for(unsigned i=0;i<BG_VOICE_BODY;++i){
-        bg_resonator_clear(&w->body[i]);
-        if(v->body[i].hz)
-            bg_resonator_band(&w->body[i],w->rate,v->body[i].hz*1000u,v->body[i].bandwidth*1000u);
-    }
+    w->envelope=0;w->flutter_phase=0;w->panel_count=0;
+    for(unsigned i=0;i<BG_MODS;++i)w->mod[i]=w->panel_on?(int16_t)macro_goal(w,i):0;
+    w->onset=0;w->loss=loop_loss(w->model);
+    for(unsigned c=0;c<2;++c)for(unsigned i=0;i<2;++i)w->stiff_x[c][i]=w->stiff_y[c][i]=0;
+    for(unsigned n=0;n<BG_STRING_NOTES;++n)for(unsigned i=0;i<BG_VOICE_MODES;++i)bg_resonator_clear(&w->modes[n][i]);
+    for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)w->tail[n].courses=0;
+    w->declick=0;w->bank=0;
+    for(unsigned i=0;i<BG_VOICE_BODY;++i)bg_resonator_clear(&w->body[i]);
+    body_tune(w);
 }
 static int32_t voice_body(bg_wind *w,const voice_profile *v,int32_t x){
     int32_t y=mul(x,v->direct);
@@ -153,6 +283,23 @@ static int32_t voice_body(bg_wind *w,const voice_profile *v,int32_t x){
     const int32_t bent=24000+(int32_t)((int64_t)over*8000/(over+8000));
     return m<0?-bent:bent;
 }
+static int32_t roughness(const bg_wind *w,const bg_wind_preset *p){
+    const int32_t base=p->noise+wave_material(w->model)->grain;
+    return base+amount(w,NOISE,w->mod[NOISE]>0?20000:base);
+}
+static int32_t chiff_of(const bg_wind *w,const voice_profile *v){
+    return clip(v->chiff+amount(w,CHIFF,w->mod[CHIFF]>0?14000+v->chiff/2:v->chiff),0,32767);
+}
+static int32_t comb_of(const bg_wind *w,const voice_profile *v){return clip(v->comb+amount(w,COMB,30000),-30000,30000);}
+/* Flutter tongue near 23 Hz above centre, slow swell near 5 Hz below. Loudness
+ * only: no knob but FREQ moves the pitch. */
+static int32_t flutter(const bg_wind *w,int32_t breath){
+    const int32_t d=w->mod[FLUTTER];
+    if(!d)return breath;
+    const int32_t depth=d<0?-d*2/3:d,dip=(bg_sine_q15(w->flutter_phase)+16384);
+    return breath-mul(mul(breath,depth),clip(dip,0,32767)*7/8);
+}
+static int32_t attack_shift(const bg_wind *w,const bg_wind_preset *p){return clip(p->attack_shift+amount(w,ATTACK,5),4,14);}
 /* Decaying articulation envelope, Q15. */
 static int32_t voice_onset(bg_wind *w,const voice_profile *v){
     if(w->onset)w->onset-=(w->onset>>v->decay)+1;
@@ -213,8 +360,8 @@ static int layout(bg_wind *w){
         const uint16_t cap=(uint16_t)((base*r+4095u)/4096u+4u);
         const uint64_t period=round_trip(w->rate,p->pitch_millihz,p->closed,r);
         if(period>((uint32_t)(cap-2u)<<16))return 0;
-        cfg[i]=(bg_vector_port_config){cap,delay_for(period,cap,p->loss),
-            (uint16_t)(i<primary?(uint16_t)p->reflection:v->gain-600u*(i-primary)),(uint16_t)p->loss};
+        cfg[i]=(bg_vector_port_config){cap,delay_for(period,cap,w->loss),
+            (uint16_t)(i<primary?(uint16_t)p->reflection:v->gain-600u*(i-primary)),(uint16_t)w->loss};
         if(i)edge[i-1]=(bg_vector_edge_config){0,(uint8_t)i,angle_for(p,v,i)};
     }
     if(!bg_vector_init(&w->mesh,w->arena,BG_VECTOR_POOL_DEFAULT,cfg,count)||
@@ -222,11 +369,15 @@ static int layout(bg_wind *w){
     for(unsigned i=0;i<primary;++i)
         if(p->closed)w->mesh.port[i].decay=(int16_t)-w->mesh.port[i].decay;
     if(w->model>=BG_WIND_MODELS)
-        w->mesh.port[0].contact=(uint16_t)strings[w->model-BG_WIND_MODELS].buzz/4u;
+        w->mesh.port[0].contact=(uint16_t)strings[w->model-BG_WIND_MODELS].buzz/12u;
     return 1;
 }
 /* Control-rate tuning computation. The oscillator, both delays and string
  * pickup are calculated from the same pitch, never from unrelated glides. */
+/* Bow, pluck or tone-hole point, up to two octaves of travel each way. */
+static int32_t moved(const bg_wind *w,int32_t point){
+    return w->mod[POINT]?clip((point*(exp2_q12(amount(w,POINT,8192))>>2))>>10,500,16384):point;
+}
 static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<32000u||w->rate>48000u||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
@@ -234,21 +385,41 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     for(unsigned i=0;i<w->mesh.count;++i){
         uint64_t period=round_trip(w->rate,pitch,p->closed,ratio_for(p,v,i));
         if(period>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
-        t->delay[i]=delay_for(period,w->mesh.port[i].capacity,p->loss);
+        /* Only the second course moves, up to about half a semitone. */
+        if(p->secondary&&i==1u)period-=(uint64_t)((int64_t)(period>>12)*amount(w,DETUNE,120));
+        if(i<2u)t->stiff[i]=0;
+        const uint32_t base=wave_material(w->model)->stiffness;
+        const uint32_t share=base?(uint32_t)clip((int32_t)base+amount(w,STIFF,w->mod[STIFF]>0?620:(int32_t)base),1,900):0;
+        if(share&&i<principals(p)){
+            /* Two all-pass sections of d0 samples each. Their phase delay at
+             * the fundamental is 1 - 0.82 share^2 of that; keep the note in tune. */
+            uint64_t d0=(period*share)>>13;
+            if(d0<65536u)d0=65536u;
+            const uint32_t exact=16777216u-(uint32_t)((3368u*(uint64_t)share*share)>>12);
+            t->stiff[i]=(int16_t)(-(int64_t)(d0-65536u)*32768/(int64_t)(d0+65536u));
+            period-=2u*((d0*exact)>>24);
+        }
+        t->delay[i]=delay_for(period,w->mesh.port[i].capacity,w->loss);
     }
     t->step=(uint32_t)((((uint64_t)pitch<<32)+(uint64_t)w->rate*500u)/((uint64_t)w->rate*1000u));
     t->tap=1u<<16;
-    t->gain[0]=t->gain[1]=0;
+    t->gain[0]=t->gain[1]=t->ring[0]=t->ring[1]=0;
     if(w->model>=BG_WIND_MODELS){
-        t->tap=(uint32_t)(((uint64_t)t->delay[0]*(uint16_t)voices[w->model].comb_pos)>>15);
+        t->tap=(uint32_t)(((uint64_t)t->delay[0]*(uint32_t)moved(w,voices[w->model].comb_pos))>>15);
         if(t->tap<(1u<<16))t->tap=1u<<16;
         const int32_t loss=(int32_t)(((uint64_t)(32768-p->reflection)*p->pitch_millihz)/pitch);
         t->gain[0]=(int16_t)clip(32768-loss,23000,32740);
         t->gain[1]=(int16_t)clip(32768-(int32_t)(((uint64_t)loss*p->ratio_q12)>>12),22000,32740);
-        if(p->secondary){
-            if(t->gain[0]>32720-p->coupling)t->gain[0]=(int16_t)(32720-p->coupling);
-            if(t->gain[1]>32720-p->coupling)t->gain[1]=(int16_t)(32720-p->coupling);
+        const material *m=wave_material(w->model);
+        if(m->t60_ms){
+            /* The scattering network is contractive, so coupled courses need no
+             * extra margin here. */
+            /* A bowed note keeps a finger on the string: a third of the open ring. */
+            const int32_t ring=ring_loss(w,m,pitch)*(p->exciter==BOW?3:1);
+            t->ring[0]=(int16_t)clip(32768-ring,20000,32750);
+            t->ring[1]=(int16_t)clip(32768-(int32_t)(((int64_t)ring*p->ratio_q12)>>12),20000,32750);
         }
+        if(p->exciter==PLUCK){t->gain[0]=t->ring[0];t->gain[1]=t->ring[1];}
     }
     return 1;
 }
@@ -257,7 +428,9 @@ static void apply_tuning(bg_wind *w,const bg_wind_tuning *t){
     for(unsigned i=0;i<w->mesh.count;++i)w->mesh.port[i].delay=w->mesh.port[i].target=t->delay[i];
     w->mesh.shift_left=0;
     w->string_tap_delay_q16=t->tap;
-    w->string_gain[0]=t->gain[0];w->string_gain[1]=t->gain[1];
+    for(unsigned i=0;i<2u;++i){
+        w->string_gain[i]=t->gain[i];w->ring_gain[i]=t->ring[i];w->stiff[i]=t->stiff[i];
+    }
     if(presets[w->model].exciter==MALLET)bowl_tune(w,(uint32_t)(((uint64_t)t->step*w->rate*1000u+(UINT64_C(1)<<31))>>32));
 }
 int bg_wind_pitch(bg_wind *w,uint32_t pitch){
@@ -317,12 +490,62 @@ int bg_wind_select(bg_wind *w,unsigned m){
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
     bg_allpass_clear(&w->spatial);
     voice_select(w);
-    return layout(w)&&bg_wind_pitch(w,presets[m].pitch_millihz);
+    if(!layout(w)||!bg_wind_pitch(w,presets[m].pitch_millihz))return 0;
+    return !w->mod[SPREAD]||bg_wind_feedback(w,32768u,spread_of(w),0);
 }
 int bg_wind_init(bg_wind *w,uint32_t rate){
+    bg_panel_center(&w->panel);w->panel_on=0;
     w->rate=rate;w->pressure=23500;w->color=16384;w->gate=1;
     if(rate<32000u||rate>48000u||!bg_allpass_init(&w->spatial,rate,BG_DEFAULT_PHASE_CORNER_MILLIHZ))return 0;
     return bg_wind_select(w,BG_TRUMPET);
+}
+/* Hand the ringing string to a Karplus-Strong loop, then start clean. */
+static void release_string(bg_wind *w){
+    const unsigned primary=principals(&presets[w->model]);
+    unsigned slot=0;
+    for(unsigned n=0;n<BG_STRING_NOTES-1u;++n){
+        if(!w->tail[n].courses){slot=n;break;}
+        if(w->tail[n].peak<w->tail[slot].peak)slot=n;
+    }
+    bg_string_tail *t=&w->tail[slot];
+    unsigned c=0;
+    for(;c<primary&&bg_tail_capture(t,&w->mesh,c);++c){
+        bg_tail_course *d=&t->course[c];
+        /* Crossing to another string leaves this one open to ring. */
+        d->gain=presets[w->model].exciter==BOW?(int16_t)(32768-(32768-w->ring_gain[c])/3):w->ring_gain[c];
+        d->stiff=w->stiff[c];d->dispersive=wave_material(w->model)->stiffness!=0;
+        /* The driven string retunes for tone at every read. */
+        d->delay+=(uint32_t)(2*(w->loss-d->damping));
+        for(unsigned i=0;i<2u;++i){d->x[i]=w->stiff_x[c][i];d->y[i]=w->stiff_y[c][i];}
+    }
+    t->courses=(uint8_t)c;t->pickup=w->string_tap_delay_q16;t->peak=32767*256;
+    for(unsigned i=0;i<primary;++i){
+        bg_vector_port *p=&w->mesh.port[i];
+        for(unsigned n=0;n<p->capacity;++n)w->arena[p->offset+n]=0;
+        p->previous=p->carry=0;
+        w->stiff_x[i][0]=w->stiff_x[i][1]=w->stiff_y[i][0]=w->stiff_y[i][1]=0;
+    }
+    w->declick=INT32_MAX; /* measured at the next sample */
+}
+int bg_wind_note(bg_wind *w,uint32_t pitch){
+    bg_wind_tuning t;
+    if(!tuning(w,pitch,&t))return 0;
+    if(presets[w->model].exciter==MALLET){
+        w->bank=(uint8_t)((w->bank+1u)%BG_STRING_NOTES); /* oldest bowl */
+        for(unsigned i=0;i<BG_VOICE_MODES;++i)bg_resonator_clear(&w->modes[w->bank][i]);
+        w->declick=INT32_MAX;
+    }else if(w->model>=BG_WIND_MODELS)release_string(w);
+    if(!bg_wind_pitch(w,pitch))return 0;
+    bg_wind_retrigger(w);
+    return 1;
+}
+unsigned bg_wind_notes(const bg_wind *w){
+    unsigned n=1;
+    if(w->model<BG_WIND_MODELS)return n;
+    for(unsigned i=0;i<BG_STRING_NOTES-1u;++i)n+=w->tail[i].courses!=0;
+    if(presets[w->model].exciter==MALLET)for(unsigned i=0;i<BG_STRING_NOTES;++i)
+        n+=i!=w->bank&&(w->modes[i][0].y1||w->modes[i][0].y2);
+    return n;
 }
 void bg_wind_retrigger(bg_wind *w){
     w->pluck_pending=1;
@@ -345,18 +568,26 @@ int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames)
 /* Both model families share the same return vector and fractional reads.
  * Timbre controls convex damping; reciprocal tuning compensates the
  * associated first-order fractional delay. */
+static int32_t open_gain(const bg_wind *w,int32_t gain){
+    if(!w->mod[RING])return gain;
+    return clip(32768-(((32768-gain)*exp2_q12(-amount(w,RING,6144)))>>12),18000,32300);
+}
 static void wave_read(bg_wind *w,const bg_wind_preset *p,int32_t loss,int16_t *taps){
     int32_t correction[BG_VECTOR_PORTS];
     const unsigned primary=principals(p);
     for(unsigned i=0;i<w->mesh.count;++i){
         w->mesh.port[i].damping=(uint16_t)loss;
-        correction[i]=2*(p->loss-loss);
+        correction[i]=2*(w->loss-loss);
         if(i<primary){
-            int32_t gain=w->model<BG_WIND_MODELS?p->reflection-(i?1600:0):w->string_gain[i];
+            /* A lifted bow no longer damps the string: it rings by itself. */
+            int32_t gain=w->model<BG_WIND_MODELS?open_gain(w,p->reflection-(i?1600:0)):
+                p->exciter==BOW&&!w->gate?w->ring_gain[i]:w->string_gain[i];
             w->mesh.port[i].decay=(int16_t)(p->closed?-gain:gain);
         }
     }
     bg_vector_read(&w->mesh,correction,taps);
+    if(wave_material(w->model)->stiffness)
+        for(unsigned i=0;i<primary;++i)taps[i]=(int16_t)bg_string_disperse(w->stiff_x[i],w->stiff_y[i],w->stiff[i],taps[i]);
 }
 static int32_t radiation_vector(const bg_wind *w,const bg_wind_preset *p,const int16_t *taps){
     unsigned first=principals(p);int32_t sum=0;
@@ -393,20 +624,20 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
 static bg_frame pipe_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
     const voice_profile *voice=&voices[w->model];
-    if(w->gate&&(!w->string_gate||w->pluck_pending))w->onset=32767*256;
+    if(w->gate&&(!w->string_gate||w->pluck_pending))w->envelope=w->onset=32767*256;
     w->string_gate=w->gate;w->pluck_pending=0;
     const int32_t onset=voice_onset(w,voice);
     int32_t target=w->gate?(int32_t)w->pressure*256:0;
     int32_t diff=target-w->breath_q8;
-    w->breath_q8+=diff>=0?(diff>>p->attack_shift):-((-diff)>>p->release_shift);
+    w->breath_q8+=diff>=0?(diff>>attack_shift(w,p)):-((-diff)>>p->release_shift);
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
-    const int32_t breath=w->breath_q8/256;
+    const int32_t breath=flutter(w,w->breath_q8/256);
     const int32_t color=w->color_q8/256;
-    const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
+    const int32_t loss=clip(w->loss-(color-16384)/4,900,16384);
     int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     wave_read(w,p,loss,taps);
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
-    const int32_t depth=mul(voice->pd,breath)+mul(voice->pd_onset,onset)+(color-16384)/3;
+    const int32_t depth=mul(clip(voice->pd+amount(w,PD,30000),0,32767),breath)+mul(voice->pd_onset,onset)+(color-16384)/3;
     int32_t s=p->closed?pd_odd(w->phase,w->step,depth):pd_sine(w->phase,w->step,depth);
     w->phase+=w->step;
     const int32_t drive=clip(p->pulse+(color-16384)/2+breath/8,1500,30000);
@@ -416,7 +647,7 @@ static bg_frame pipe_tick(bg_wind *w){
     else if(p->exciter==JET)exc=jet(w,s,a,drive);
     else if(p->exciter==LIP_REED)exc=mix(lip(s,a,drive),reed(s,b,drive),14000);
     else exc=mix(jet(w,s,a,drive),reed(s,b,drive),11000);
-    exc=clip(exc+mul(noise(w),p->noise+mul(voice->chiff,onset)),-32767,32767);
+    exc=clip(exc+mul(noise(w),roughness(w,p)+mul(chiff_of(w,voice),onset)),-32767,32767);
     /* Prevent DC from accumulating in the closed feedback path. */
     int32_t exc_ac=clip(exc-w->exc_x+mul(w->exc_y,32725),-32767,32767);
     w->exc_x=exc;w->exc_y=exc_ac;
@@ -424,7 +655,7 @@ static bg_frame pipe_tick(bg_wind *w){
     injection[0]=sample(inject);
     if(p->secondary)injection[1]=sample(inject/3);
     bg_vector_write(&w->mesh,taps,injection);
-    a=clip(a-mul(bg_vector_tap(&w->mesh,0,(uint32_t)(((uint64_t)w->mesh.port[0].delay*(uint16_t)voice->comb_pos)>>15)),voice->comb),-32767,32767);
+    a=clip(a-mul(bg_vector_tap(&w->mesh,0,(uint32_t)(((uint64_t)w->mesh.port[0].delay*(uint32_t)moved(w,voice->comb_pos))>>15)),comb_of(w,voice)),-32767,32767);
     /* Radiation is predominantly returned bore pressure; direct breath supplies
      * the attack and bell radiation emphasizes short-scale pressure changes. */
     int32_t bore=clip((p->secondary?mix(a,b,9800):a)+radiation_vector(w,p,taps),-32767,32767);
@@ -443,13 +674,14 @@ static bg_frame pipe_tick(bg_wind *w){
  * displacement/noise burst (no continuous seed); bow drive uses relative
  * string velocity and a nonlinear stick-slip approximation, with a weak
  * periodic phase seed for tuning during this uncalibrated preview. */
+static int32_t tone(const bg_wind *w){return clip(w->color+amount(w,COLOR,16384),0,32767);}
 static void begin_pluck(bg_wind *w,const string_profile *p){
     for(unsigned c=0;c<principals(&presets[w->model]);++c){
         const uint32_t len=w->mesh.port[c].delay>>16;
         w->pluck_total[c]=(uint16_t)clip((int32_t)len,4,BG_WIND_CAPACITY-3u);
         w->pluck_remaining[c]=w->pluck_total[c];
         /* Tone selects the physical pluck location; latch at the attack. */
-        const int32_t point=clip(p->pluck_pos-(w->color-16384)/3,1200,16000);
+        const int32_t point=clip(moved(w,p->pluck_pos)-(tone(w)-16384)/3,600,16000);
         w->pluck_position[c]=(uint16_t)clip((int32_t)((uint32_t)w->pluck_total[c]*(uint32_t)point/32768u),1,w->pluck_total[c]-1);
     }
     w->pluck_level=w->pressure;
@@ -471,7 +703,7 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
     const int32_t relative=clip(6000+breath/5+(w->color_q8/256)/4-velocity+mul(seed,12500),-32767,32767);
     const int32_t mag=relative<0?-relative:relative;
     const int32_t friction=mul(relative,32767-mul(mag,24000));
-    const int32_t contact=clip(mul(seed,p->pulse)+mul(friction,23000-p->pulse/3)+mul(noise(w),p->noise),-32767,32767);
+    const int32_t contact=clip(mul(seed,p->pulse)+mul(friction,23000-p->pulse/3)+mul(noise(w),roughness(w,p)),-32767,32767);
     const int32_t exc=clip(contact-w->exc_x+mul(w->exc_y,32725),-32767,32767);
     w->exc_x=contact;w->exc_y=exc;
     return mul(mul(exc,breath),p->drive);
@@ -488,14 +720,21 @@ static int32_t mallet_tick(bg_wind *w,const bg_wind_preset *p,const voice_profil
     }
     int32_t bowl=0;
     for(unsigned i=0;i<BG_VOICE_MODES;++i)
-        bowl+=mul(clip(bg_resonator_mode_tick(&w->modes[i],force),-32767,32767),bowl_gain[i]);
-    const int32_t knock=mul(mul(mul(noise(w),v->chiff),onset),w->pluck_level);
-    return clip(mul(bowl,p->drive)+knock,-32767,32767);
+        for(unsigned n=0;n<BG_STRING_NOTES;++n){
+            bg_resonator *m=&w->modes[n][i];
+            const int32_t x=n==w->bank?force:0;
+            if(x|m->y1|m->y2)bowl+=mul(clip(bg_resonator_mode_tick(m,x),-32767,32767),bowl_gain[i]);
+        }
+    const int32_t knock=mul(mul(mul(noise(w),chiff_of(w,v)),onset),w->pluck_level);
+    return clip(mul(bowl/2,p->drive)*2+knock,-65000,65000);
 }
-static int32_t buzzing_bridge(int32_t x,int32_t amount){
+static int32_t buzzing_bridge(bg_wind *w,int32_t x,int32_t amount,int32_t rattle){ /* x at half scale */
     /* Unilateral soft contact: jawari-like asymmetry, not a sampled buzz. */
-    const int32_t contact=x>0?x-mul(mul(x,x),21000):x;
-    return mix(x,contact,amount);
+    const int32_t contact=x>0?x-2*mul(mul(x,x),21000):x;
+    int32_t y=mix(x,contact,amount);
+    /* The knob adds a string that slaps the bridge once per swing, at any level. */
+    if(rattle>0)y=clip(mix(y,x>0?x/4+mul(noise(w),x):3*x/2,rattle),-32767,32767);
+    return y;
 }
 static bg_frame string_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
@@ -506,30 +745,30 @@ static bg_frame string_tick(bg_wind *w){
         if(p->exciter==MALLET){
             /* About 1.6 ms soft to 0.3 ms hard at 220 Hz, shorter on small bowls;
              * tone selects a harder mallet too. */
-            const int32_t hard=(w->pressure+w->color)/2;
+            const int32_t hard=(w->pressure+tone(w))/2;
             w->pluck_total[0]=w->pluck_remaining[0]=(uint16_t)clip(
-                (int32_t)((uint64_t)w->rate*(uint32_t)(1600-hard*1300/32768)*320u/((uint64_t)(w->pitch_millihz+100000u)*1000u)),6,200);
+                (int32_t)((uint64_t)w->rate*(uint32_t)(((1600-hard*1300/32768)*exp2_q12(-amount(w,COLOR,5000)))>>12)*320u/((uint64_t)(w->pitch_millihz+100000u)*1000u)),6,200);
             w->pluck_level=w->pressure;
         }
-        w->onset=32767*256;
+        w->envelope=w->onset=32767*256;
     }
     const int32_t onset=voice_onset(w,voice);
     w->string_gate=w->gate;w->pluck_pending=0;
     const int32_t target=w->gate?(int32_t)w->pressure*256:0;
     const int32_t diff=target-w->breath_q8;
-    w->breath_q8+=diff>=0?(diff>>p->attack_shift):-((-diff)>>p->release_shift);
+    w->breath_q8+=diff>=0?(diff>>attack_shift(w,p)):-((-diff)>>p->release_shift);
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
     const int32_t color=w->color_q8/256;
-    const int32_t loss=clip(p->loss-(color-16384)/4,1200,22000);
+    const int32_t loss=clip(w->loss-(color-16384)/4,900,16384);
     int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     wave_read(w,p,loss,taps);
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
     int32_t inject=p->exciter==PLUCK?pluck_tick(w,p,0):p->exciter==MALLET?mallet_tick(w,p,voice,onset)
-        :bow_tick(w,p,a,w->breath_q8/256);
+        :bow_tick(w,p,a,flutter(w,w->breath_q8/256));
     /* Bow hair scrape while the string locks to the bow. */
-    if(p->exciter==BOW)inject+=mul(mul(mul(noise(w),voice->chiff),onset),w->breath_q8/256)/4;
+    if(p->exciter==BOW)inject+=mul(mul(mul(noise(w),chiff_of(w,voice)),onset),w->breath_q8/256)/4;
     const int32_t bowl=p->exciter==MALLET?inject:0;
-    if(bowl)inject/=12; /* the air cavity only picks up part of the motion */
+    if(bowl)inject=clip(inject/20,-32767,32767); /* the air cavity only picks up part of the motion */
     w->phase+=w->step;
     injection[0]=sample(inject);
     if(p->secondary){
@@ -539,16 +778,32 @@ static bg_frame string_tick(bg_wind *w){
     bg_vector_write(&w->mesh,taps,injection);
     const int32_t pickup=bg_vector_tap(&w->mesh,0,w->string_tap_delay_q16);
     /* Pick or finger noise knocks on the body, not on the string. */
-    const int32_t tap=p->exciter==PLUCK&&onset?mul(mul(mul(noise(w),voice->chiff),onset),w->pluck_level)/2:0;
-    const int32_t main=clip(a-mul(pickup,voice->comb)+bowl+tap,-32767,32767);
-    const int32_t body=clip((p->secondary?mix(main,b,s->second_mix):main)+radiation_vector(w,p,taps),-32767,32767);
-    const int32_t radiated=buzzing_bridge(body,s->buzz);
+    const int32_t tap=p->exciter==PLUCK&&onset?mul(mul(mul(noise(w),chiff_of(w,voice)),onset),w->pluck_level)/2:0;
+    const int32_t comb=comb_of(w,voice);
+    int32_t sum=a-mul(pickup,comb)+bowl+tap;
+    for(unsigned n=0;n<BG_STRING_NOTES-1u;++n){
+        if(!w->tail[n].courses)continue;
+        int32_t wave[BG_TAIL_COURSES],second;
+        bg_tail_tick(&w->tail[n],wave,&second);
+        sum+=wave[0]-mul(second,comb);b+=wave[1];
+    }
+    /* All notes share one bridge and body. Half scale from here leaves room for
+     * chords; the voice level restores it. */
+    const int32_t main=clip(sum,-65000,65000);
+    b=clip(b,-65000,65000);
+    int32_t body=clip((p->secondary?main+mul((b-main)/2,s->second_mix)*2:main)+radiation_vector(w,p,taps),-65000,65000)/2;
+    if(w->declick){
+        if(w->declick==INT32_MAX)w->declick=(w->bridge_previous-body)*256;
+        body=clip(body+w->declick/256,-32767,32767);
+        w->declick-=w->declick/64+(w->declick>0)-(w->declick<0);
+    }
+    const int32_t radiated=buzzing_bridge(w,body,clip(s->buzz+(w->mod[BUZZ]<0?amount(w,BUZZ,s->buzz):0),0,32767),w->mod[BUZZ]);
     /* Body/radiation filters are outside the feedback path. */
     w->body_low=mix(w->body_low,radiated,s->body_a);
     w->body_mid=mix(w->body_mid,radiated,s->body_b);
     const int32_t low=mix(radiated,w->body_low,s->body_mix);
     const int32_t band=w->body_mid-w->body_low;
-    int32_t raw=clip(low+mul(band,9500)+mul(inject,3000)
+    int32_t raw=clip(low+mul(band,9500)+mul(inject,1500)
                          +mul(radiated-w->bridge_previous,p->radiation),-32767,32767);
     raw=voice_body(w,voice,raw);
     w->bridge_previous=radiated;
@@ -557,10 +812,34 @@ static bg_frame string_tick(bg_wind *w){
     const int16_t dry=(int16_t)(mul(hp,p->trim)/2);
     return (bg_frame){dry,bg_allpass_tick(&w->spatial,dry)};
 }
+void bg_wind_panel(bg_wind *w,const bg_panel *p){
+    w->panel=*p;w->pressure=(int16_t)clip(p->level,0,32767);
+    if(!w->panel_on){w->panel_on=1;w->panel_count=0;}
+}
+/* Every 32 samples: move the macros and retune only what changed. */
+static void panel_tick(bg_wind *w){
+    w->flutter_phase+=(uint32_t)((UINT64_C(4294967296)*(w->mod[FLUTTER]>0?23u:5u))/w->rate);
+    if(w->panel_count){--w->panel_count;return;}
+    w->panel_count=31;
+    w->envelope-=w->envelope>>8;
+    uint32_t moved_now=0;
+    for(unsigned i=0;i<BG_MODS;++i){
+        const int32_t d=macro_goal(w,i)-w->mod[i];
+        if(!d)continue;
+        w->mod[i]=(int16_t)(w->mod[i]+(d/8?d/8:d));moved_now|=UINT32_C(1)<<i;
+    }
+    if(moved_now&((1u<<SIZE)|(1u<<FOCUS)))body_tune(w);
+    if(moved_now&(1u<<SPREAD))(void)bg_wind_feedback(w,32768u,spread_of(w),32u);
+    if(!w->glide.total&&(moved_now&((1u<<RING)|(1u<<STIFF)|(1u<<DETUNE)|(1u<<ALLOY)|(1u<<POINT)))){
+        bg_wind_tuning t;
+        if(tuning(w,w->pitch_millihz,&t))apply_tuning(w,&t);
+    }
+}
 bg_frame bg_wind_tick(bg_wind *w){
     if(w->glide.total)glide_tick(w);
     /* Smooth timbre continuously (~2.7 ms at 48k), not the pluck event. */
-    const int32_t diff=(int32_t)w->color*256-w->color_q8;
+    if(w->panel_on)panel_tick(w);
+    const int32_t diff=tone(w)*256-w->color_q8;
     if(diff)w->color_q8+=diff/128+(diff>0?1:-1);
     return w->model<BG_WIND_MODELS?pipe_tick(w):string_tick(w);
 }

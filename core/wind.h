@@ -4,6 +4,7 @@
 #include "sine.h"
 #include "../dsp/vector_waveguide.h"
 #include "../dsp/resonator.h"
+#include "../dsp/string_tail.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -30,7 +31,8 @@ typedef struct {
 } bg_wind_preset;
 typedef struct {
     uint32_t step, delay[BG_VECTOR_PORTS], tap;
-    int16_t gain[2];
+    int16_t gain[2], ring[2];   /* loop gain while driven, and after release */
+    int16_t stiff[2];           /* dispersion coefficient per course, Q15 */
 } bg_wind_tuning;
 typedef struct {
     bg_wind_tuning next;
@@ -40,6 +42,21 @@ typedef struct {
 } bg_wind_glide_state;
 #define BG_VOICE_BODY 4u
 #define BG_VOICE_MODES 6u
+/* One played note plus four that keep ringing. */
+#define BG_STRING_NOTES 5u
+/* Front panel, normalized and independent of the converter. FREQ and V/OCT are
+ * not here: they only ever set pitch. HARMONICS, TIMBRE and MORPH run from 0 to
+ * 32767 with the natural instrument at 16384. BITE is the FM attenuverter,
+ * -32767..32767 with 0 natural. What they do depends on the model. */
+enum { BG_KNOB_HARMONICS, BG_KNOB_TIMBRE, BG_KNOB_MORPH, BG_KNOB_BITE, BG_KNOBS };
+typedef struct {
+    int16_t knob[BG_KNOBS];
+    int16_t cv[BG_KNOBS];               /* signed input; HARMONICS adds directly */
+    int16_t timbre_amount,morph_amount; /* attenuverters, signed */
+    uint8_t patched;                    /* bit BG_KNOB_x: that CV jack is used */
+    int16_t level;                      /* breath, bow force or stroke, 0..32767 */
+} bg_panel;
+#define BG_MODS 16u
 typedef struct {
     int16_t arena[BG_VECTOR_POOL_DEFAULT];
     bg_vector_mesh mesh;
@@ -57,11 +74,26 @@ typedef struct {
     int16_t pluck_level, string_gain[2];
     /* Optional acoustic voice: fixed body resonances, struck-bowl modes and a
      * decaying onset. Unused (and free of cost) for models without a voice. */
-    bg_resonator body[BG_VOICE_BODY], modes[BG_VOICE_MODES];
+    bg_resonator body[BG_VOICE_BODY], modes[BG_STRING_NOTES][BG_VOICE_MODES];
     int32_t onset;
+    /* Material state: loop damping, released gain and string stiffness. */
+    int32_t stiff_x[2][2], stiff_y[2][2];
+    int16_t loss, ring_gain[2], stiff[2];
+    /* Earlier notes. declick absorbs the step when the quietest is replaced. */
+    bg_string_tail tail[BG_STRING_NOTES-1u];
+    int32_t declick;
+    uint8_t bank;
+    /* Panel macros: smoothed signed amounts, zero is the plain instrument. */
+    bg_panel panel;
+    int16_t mod[BG_MODS];
+    int32_t envelope;
+    uint32_t flutter_phase;
+    uint8_t panel_on,panel_count;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
+/* Name of the string or bore material (body = 0) or of the body (body = 1). */
+const char *bg_wind_material(unsigned model,int body);
 int bg_wind_init(bg_wind *w, uint32_t rate);
 int bg_wind_select(bg_wind *w, unsigned model);
 /* Immediate pitch, or a phase-continuous legato ramp. Duration 0 is immediate.
@@ -71,6 +103,21 @@ int bg_wind_glide(bg_wind *w, uint32_t millihz, uint32_t duration_ms);
 /* Master (0..32768) and coupling spread (0..32767; 16384 nominal).
  * Frames are in model samples. The same feedback controls work for all models. */
 int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames);
+/* Start a new note. On the string bank earlier notes ring on, up to
+ * BG_STRING_NOTES at once; then the quietest one gives way. Winds stay
+ * monophonic. bg_wind_pitch and bg_wind_glide bend only the current note.
+ * An invalid pitch returns zero and leaves the state untouched. */
+int bg_wind_note(bg_wind *w, uint32_t millihz);
+/* Notes that still sound, including the current one. */
+unsigned bg_wind_notes(const bg_wind *w);
+/* All controls at the natural position. */
+void bg_panel_center(bg_panel *p);
+/* Use the panel from now on; it also sets the pressure. Without a patch cable
+ * the TIMBRE and MORPH attenuverters set the depth of an internal decay
+ * envelope, and the FM attenuverter is a direct BITE knob. */
+void bg_wind_panel(bg_wind *w,const bg_panel *p);
+/* Short label for the display, or zero. */
+const char *bg_wind_knob_name(unsigned model,unsigned knob);
 void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);

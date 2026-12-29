@@ -23,7 +23,7 @@ int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
         bg_vector_port *d=&m->port[i];
         d->offset=offset;d->capacity=p[i].capacity;d->write=0;
         d->damping=p[i].damping_q15;d->contact=0;d->decay=(int16_t)p[i].decay_q15;
-        d->previous=0;d->base=d->delay=d->target=p[i].delay_q16;
+        d->previous=0;d->carry=0;d->base=d->delay=d->target=p[i].delay_q16;
         d->increment=d->remainder=d->error=0;
         offset=(uint16_t)(offset+d->capacity);
     }
@@ -145,16 +145,20 @@ static void advance(bg_vector_mesh *m){
     }
     --m->shift_left;
 }
-void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out){
-    for(unsigned i=0;i<m->count;++i)out[i]=input[i];
+/* In place; input components may use the full int16 range plus 8 extra bits. */
+static void rotate(const bg_vector_mesh *m,int32_t *v){
     for(unsigned i=0;i<m->edges;++i){
         const bg_vector_edge *e=&m->edge[i];
         if(!e->angle)continue; /* exact identity at angle zero */
-        const int32_t a=out[e->a],b=out[e->b];
+        const int32_t a=v[e->a],b=v[e->b];
         /* Up to sqrt(8)*full scale may concentrate in one component. */
-        out[e->a]=(int32_t)(((int64_t)e->cosine*a-(int64_t)e->sine*b)/Q);
-        out[e->b]=(int32_t)(((int64_t)e->sine*a+(int64_t)e->cosine*b)/Q);
+        v[e->a]=(int32_t)(((int64_t)e->cosine*a-(int64_t)e->sine*b)/Q);
+        v[e->b]=(int32_t)(((int64_t)e->sine*a+(int64_t)e->cosine*b)/Q);
     }
+}
+void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out){
+    for(unsigned i=0;i<m->count;++i)out[i]=input[i];
+    rotate(m,out);
 }
 static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p,uint32_t delay){
     const unsigned d=delay>>16,frac=(delay&65535u)>>1;
@@ -162,7 +166,8 @@ static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p,uint32_
     if(a>=p->capacity)a-=p->capacity;
     const unsigned b=a?a-1u:p->capacity-1u;
     const int32_t x=m->pool[p->offset+a],y=m->pool[p->offset+b];
-    return (int16_t)(x+((y-x)*(int32_t)frac)/Q);
+    /* Round to nearest without a sign bias. */
+    return (int16_t)(x+(int32_t)(((int64_t)(y-x)*(int32_t)frac+Q/2)>>15));
 }
 int16_t bg_vector_tap(const bg_vector_mesh *m,unsigned port,uint32_t delay){
     if(port>=m->count)return 0;
@@ -183,26 +188,36 @@ void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps){
         taps[i]=read_port(m,p,(uint32_t)d);
     }
 }
+/* The return path keeps 8 extra bits and carries the final remainder to the next
+ * sample. Truncating every stage to 16 bits made all quiet tails end equally
+ * fast, whatever the loop gain. Half an LSB of pull toward zero per pass and
+ * silence below one LSB keep rounding noise from sustaining an idle tone. */
 void bg_vector_write(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation){
-    int16_t damped[BG_VECTOR_PORTS];
-    int32_t scattered[BG_VECTOR_PORTS];
+    int32_t wave[BG_VECTOR_PORTS]={0};
     for(unsigned i=0;i<m->count;++i){
         bg_vector_port *p=&m->port[i];const int32_t v=taps[i];
-        int32_t filtered=v+((p->previous-v)*(int32_t)p->damping)/Q;
+        int32_t filtered=v*256+(int32_t)((int64_t)((p->previous-v)*256)*p->damping/Q);
         p->previous=(int16_t)v;
         /* Optional unilateral string/bridge contact, inside the return. */
         if(p->contact&&filtered>0){
-            const int32_t bent=(filtered*filtered/Q)*21000/Q;
-            filtered-=bent*p->contact/Q;
+            const int64_t bent=((int64_t)filtered*filtered/(256*Q))*21000/Q;
+            filtered-=(int32_t)(bent*p->contact/Q);
         }
-        damped[i]=(int16_t)(filtered*p->decay/Q);
+        wave[i]=(int32_t)((int64_t)filtered*p->decay/Q);
     }
-    if(m->feedback_q15)bg_vector_scatter(m,damped,scattered);
+    if(m->feedback_q15)rotate(m,wave);
     for(unsigned i=0;i<m->count;++i){
         bg_vector_port *p=&m->port[i];
-        const int32_t feedback=!m->feedback_q15?0:m->feedback_q15==32768u?scattered[i]:
-            (int32_t)(((int64_t)scattered[i]*m->feedback_q15)/Q);
-        m->pool[p->offset+p->write]=sat(feedback+(excitation?excitation[i]:0));
+        const int32_t feedback=!m->feedback_q15?0:m->feedback_q15==32768u?wave[i]:
+            (int32_t)(((int64_t)wave[i]*m->feedback_q15)/Q);
+        const int32_t input=excitation?excitation[i]:0;
+        int32_t stored=input;
+        if(feedback>-256&&feedback<256)p->carry=0;
+        else{
+            const int32_t sum=feedback+p->carry-(feedback>0?128:-128);
+            stored+=sum/256;p->carry=(int16_t)(sum%256);
+        }
+        m->pool[p->offset+p->write]=sat(stored);
         if(++p->write==p->capacity)p->write=0;
     }
 }

@@ -25,7 +25,7 @@ typedef struct {
 typedef struct {int32_t increment,remainder,error;} bg_vector_ramp;
 typedef struct {
     uint16_t offset,capacity,write,damping,contact;
-    int16_t decay,previous;
+    int16_t decay,previous,carry; /* carry: sub-LSB remainder of the last write, Q8 */
     uint32_t base,delay,target;
     int32_t increment,remainder,error;
 } bg_vector_port;

@@ -32,6 +32,40 @@ static double decay_db(double f,uint32_t pitch,unsigned seconds){
     for(unsigned i=0;i<BG_WIND_RATE*seconds-N;++i)(void)bg_wind_tick(&w);
     return 20*log10(level(f,N)/a);
 }
+/* Frequency near f by a fine search over a windowed single-bin transform. */
+static int16_t take[72000];
+static double bin(double f,unsigned from,unsigned n){
+    double x=0,y=0;
+    for(unsigned i=0;i<n;++i){
+        const double t=6.283185307179586*f*i/BG_WIND_RATE,h=.5-.5*cos(6.283185307179586*i/n);
+        x+=take[from+i]*h*cos(t);y+=take[from+i]*h*sin(t);
+    }
+    return hypot(x,y);
+}
+static double cents(double f,double lo,double hi){
+    double best=0,at=0;
+    for(double c=lo;c<=hi;c+=1){const double v=bin(f*pow(2,c/1200),4800,36000);if(v>best){best=v;at=c;}}
+    return at;
+}
+static void materials(void){
+    double stretch[BG_MODEL_COUNT]={0},t60[BG_MODEL_COUNT]={0};
+    const unsigned m[]={BG_GUITAR,BG_SITAR,BG_MANDOLIN,BG_HOLLYWOOD_BOOMBASS,BG_GRAVITY_HARP};
+    for(unsigned k=0;k<5;++k){
+        play(m[k],220000,23500,16384,0);
+        for(unsigned i=0;i<72000;++i)take[i]=bg_wind_tick(&w).out1;
+        const double tune=cents(220,-30,30);
+        stretch[k]=cents(1320,-20,120)-tune;
+        t60[k]=60/(20*log10(bin(220,2400,9600)/bin(220,50400,9600)));
+        printf("%-20s %-15s on %-10s: tuning %+.0f cent, partial 6 %+.0f cent, T60 %.1f s\n",bg_wind_info(m[k])->name,
+               bg_wind_material(m[k],0),bg_wind_material(m[k],1),tune,stretch[k],t60[k]);
+        if(fabs(tune)>6)puts("TUNE");
+    }
+    /* Piano wire is the stiffest and rings longest; nylon is supple. */
+    assert(stretch[4]>stretch[3]&&stretch[3]>stretch[0]&&stretch[4]>8&&stretch[0]<4);
+    assert(t60[4]>t60[0]&&t60[1]>t60[0]);
+    for(unsigned i=0;i<BG_MODEL_COUNT;++i)assert(bg_wind_material(i,0)&&bg_wind_material(i,1));
+    assert(!bg_wind_material(BG_MODEL_COUNT,0));
+}
 int main(void){
     assert(bg_wind_init(&w,BG_WIND_RATE));
     /* Resonators alone: unity peak, and T60 within 5% over the bowl's range. */
@@ -80,6 +114,7 @@ int main(void){
         printf("%-18s H2/H1 %.3f\n",bg_wind_info(m)->name,even);
         assert(bg_wind_info(m)->closed?even<.03:even>.06);
     }
+    materials();
     /* No two models may share a spectrum: 16 harmonics at 200 Hz, dB RMS,
      * measured shortly after the attack. */
     static double h[BG_MODEL_COUNT][16];
