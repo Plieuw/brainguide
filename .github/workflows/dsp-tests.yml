@@ -1,4 +1,4 @@
-name: BrainGuide core tests
+name: BrainGuide core and target preview
 on:
   push:
   pull_request:
@@ -11,21 +11,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make core test
+      - run: make core test target-test pack-test
       - name: Portable core object report
         run: |
           size build/sine.o
           nm -u build/sine.o
-      - name: Archive host development library (not firmware)
-        uses: actions/upload-artifact@v4
-        with:
-          name: sine-0-host-development-library
-          path: |
-            build/libbrainguide-core.a
-            core/sine.h
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test target-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
+  brains-preview:
+    needs: host
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GNU Arm embedded toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
+          arm-none-eabi-gcc --version
+      - name: Compile and validate offline STM32H750 candidate
+        run: make firmware
+      - name: Archive experimental record pair (not device tested)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrainGuide-SINE-0-PREVIEW-UNTESTED
+          path: build/brains/
+          if-no-files-found: error

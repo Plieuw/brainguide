@@ -2,10 +2,11 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Current milestone: **SINE-0 — minimal firmware core**, targeting BRAINS Reloaded
-stock firmware 1.0.3. The active engine is deliberately a single sine oscillator.
+Current milestone: **SINE-0 — minimal firmware preview**, targeting the
+community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine is deliberately a single sine oscillator.
 The earlier waveguide experiments are preserved, but are not linked into the
-active core. No replacement firmware or flashable update is available yet.
+active core. An offline ARM update-record build is now defined; it is not device-tested
+and must not be installed until stock recovery is confirmed.
 
 ## SINE-0
 
@@ -22,16 +23,20 @@ active core. No replacement firmware or flashable update is available yet.
 make                 # build/libbrainguide-core.a (host static library)
 make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
-make firmware        # intentionally fails until the real target is verified
+make target-test     # host register simulation of BRAINS adapter
+make pack-test       # offline record format tests
+make firmware        # ARM cross-build of experimental update-record pair
 ```
 
-The archive is a development library for the compiler that builds it,
-**not a BRAINS firmware image**.
+The default archive is a host development library, not an update.
+The separate ARM build produces two experimental records; see
+[target evidence and recovery blocker](docs/hardware-evidence.md).
 
 ## Research and next steps
 
 - [SINE-0 implementation](core/sine.c) and [C interface](core/sine.h)
 - [Target bring-up contract](docs/target-bringup.md)
+- [Hardware evidence and SINE-0 preview](docs/hardware-evidence.md)
 - [Hardware and application research](docs/qspi-research.md)
 - [Development roadmap](docs/roadmap.md)
 - [Preserved waveguide design and research](docs/waveguide-design.md)
@@ -39,12 +44,14 @@ The archive is a development library for the compiler that builds it,
 | Item | Status |
 | --- | --- |
 | Minimal sine engine | Host-tested at 48 and 96 kHz |
-| Portable core library | Builds; target object not yet compiled |
+| Portable core library | Host tests pass |
+| STM32H750 target adapter | Host register-model tests pass; ARM build in CI |
 | QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
 | Original executable firmware | Not located |
-| MCU, RAM, flash and hardware revision | Not confirmed |
-| BRAINS-specific update and recovery path | Not verified |
-| Flashable BrainGuide build | Blocked |
+| MCU, RAM, flash | Community documentation identifies STM32H750VBTx; user's board not verified |
+| BRAINS-specific update | Original loader record format documented |
+| Stock 1.0.3 recovery | Matching application record still needed |
+| BrainGuide device test | Blocked until recovery confirmed |
 
 The downloaded QSPI package appears to contain synthesis resources rather than
 the complete executable. Do not treat it as an application update target.

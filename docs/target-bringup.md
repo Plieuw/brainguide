@@ -1,5 +1,12 @@
 # SINE-0: target bring-up contract
 
+## Current target update
+
+See [hardware-evidence.md](hardware-evidence.md): public BRAINIAC and
+brain_surgery work establishes an STM32H750 candidate and operational audio
+register sequence. The adapter now renders a static DMA loop. The limits below
+remain the bring-up requirements, not a claim that the user's board is verified.
+
 ## Minimal active application
 
 The first on-device application, when the target is proven, should do only this:
@@ -72,11 +79,11 @@ establishes an application-image format or recovery procedure.
 
 | Required evidence | Why it matters | Status |
 | --- | --- | --- |
-| Exact MCU and board revision | Toolchain, clock, peripherals | Unknown |
-| Application executable and memory layout | Entry point, interrupt vectors, linker ranges | Unknown |
-| Audio peripheral (DAC or codec, data format, clocks, pins) | Safe, correctly scaled audio | Unknown |
-| ADC/pot/CV path and calibration storage | Future controls and calibrated pitch | Unknown |
-| Stock updater/application-format validation | Correct update package, not resource image | Unknown |
+| Exact MCU and board revision | Toolchain, clock, peripherals | STM32H750VBTx documented by community; user's revision unverified |
+| Application executable and memory layout | Entry point, interrupt vectors, linker ranges | RAM layout documented; stock executable missing |
+| Audio peripheral (DAC or codec, data format, clocks, pins) | Safe, correctly scaled audio | SPI3 and DMA mapping reported proven by BRAINIAC; analog scaling not measured |
+| ADC/pot/CV path and calibration storage | Future controls and calibrated pitch | Public wiring; calibration untouched |
+| Stock updater/application-format validation | Correct update package, not resource image | Community record format; offline pack tests |
 | Version-matched recovery | Recover stock application and settings | Unknown |
 
 Read-only next evidence: USB identity and stock version visible while
@@ -100,9 +107,10 @@ is required for this step.
 7. **Waveguide research**: introduce one model at a time after the sine base
    works on target.
 
-`make firmware` deliberately fails at the current stage rather than emitting a
-misleading .bin/.hex file. Preserve the existing waveguide code as research;
-do not include it in SINE-0.
+The separate `make firmware` target creates **experimental, not device-tested**
+application and empty-data records with an Arm GNU toolchain. It performs no
+installation. Preserve the existing waveguide code as research; do not include
+it in SINE-0. The device-validation gate remains blocked pending stock recovery.
 
 ## Sources
 

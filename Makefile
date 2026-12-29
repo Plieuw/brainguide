@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test firmware clean
+.PHONY: all core test research-test target-test pack-test firmware clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -29,10 +29,19 @@ build/waveguide_test: tests/waveguide_test.cpp dsp/waveguide.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 tests/waveguide_test.cpp -o $@
 
-# No guessed target, linker address, vendor resource patch or updater.
+build/brains_target_test: tests/brains_target_test.c target/brains/main.c core/sine.c core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -DHOST target/brains/main.c core/sine.c tests/brains_target_test.c -o $@
+
+target-test: build/brains_target_test
+	./build/brains_target_test
+
+pack-test:
+	python3 tests/pack_test.py
+
+# Offline preview only: no USB write or bootloader replacement.
 firmware:
-	@echo "BLOCKED: BRAINS board/HAL, application layout and update/recovery format not verified."
-	@false
+	sh target/brains/build.sh
 
 clean:
 	rm -rf build

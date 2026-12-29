@@ -20,6 +20,10 @@ not linked. Complete the hardware evidence, target build and fixed-tone
 bring-up in [the SINE-0 contract](target-bringup.md) before introducing models,
 CV mapping, or UI.
 
+Public BRAINIAC / brain_surgery evidence now supplies a candidate STM32H750
+RAM application and audio layout. See [hardware-evidence.md](hardware-evidence.md).
+SINE-0 target preview uses the existing sine core and does not add waveguides.
+
 ## Workstreams
 
 ### A. Hardware and application research
@@ -63,11 +67,11 @@ location alone does not demonstrate a safe update or new engine.
 | --- | --- | --- |
 | 0 Target stock version | User-selected 1.0.3; USB/hardware revision check | Partial |
 | 1 QSPI package | Hash and offline format verification | Long-form research confirmed |
-| 2 Application image | Executable layout, version compatibility and interfaces | Open |
-| 3 Board and memory | Exact hardware map and CPU/flash/RAM limits | Open |
+| 2 Application image | Executable layout, version compatibility and interfaces | Community layout and update format; stock application missing |
+| 3 Board and memory | Exact hardware map and CPU/flash/RAM limits | Candidate STM32H750 and wiring documented; user's board unverified |
 | 4 Recovery | Proven way to recover stock and calibration for this revision | Open |
 | 5 DSP prototype | Automated offline tests and real-time budget | SINE-0 host tests pass; target budget unknown |
-| 6 Firmware build | Linker bounds, validated update, hardware tests | Blocked |
+| 6 Firmware build | Linker bounds, validated update, hardware tests | Offline target preview in CI; hardware blocked |
 | 7 Hardware beta | Verified pitch, CV, output and update/recovery tests | Not started |
 
 **Go:** read-only investigation and offline DSP development.
