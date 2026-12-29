@@ -40,7 +40,7 @@ the gate closes. Rubbing the rim is not modelled.
 
 Values are hand-voiced starting points, not measurements of real instruments,
 and need listening. The heaviest
-audio block, reverb included, takes about 229,000 emulated instructions against
+audio block, reverb included, takes about 237,000 emulated instructions against
 266,700 cycles, which is close. Real cycles are unmeasured.
 
 Overblowing is not modelled. Materials, stiffness, overlap and knobs are in

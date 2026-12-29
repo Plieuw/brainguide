@@ -12,7 +12,7 @@ static void frames(bg_ui_input *in,unsigned n){while(n--){bg_ui_begin(&u,in,33);
 int main(void){
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0};
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0};
         bg_ui_init(&u);frames(&in,1);
         assert(u.label==5&&u.count>u.scene);          /* model name first */
         frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
@@ -21,7 +21,7 @@ int main(void){
         if(n<least)least=n;
         frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
-            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0},b=a;static uint8_t plain[1024];
+            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0},b=a;static uint8_t plain[1024];
             b.knob[k]=b.dial[k]=26000;
             bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
             bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);

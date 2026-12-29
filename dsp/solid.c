@@ -91,7 +91,7 @@ static void clear(bg_solid *s){
     for(unsigned i=0;i<BG_SOLID_NODES;++i)s->u[i]=s->v[i]=s->w[i]=s->m[i]=0;
     for(unsigned i=0;i<BG_SOLID_WIRES;++i)s->wire[i]=s->wire_v[i]=0;
     for(unsigned c=0;c<2;++c)s->now[c]=s->next[c]=s->dc[c]=s->dx[c]=s->air[c]=0;
-    s->tension=s->click=s->force=s->brake=0;s->strike_left=0;s->phase=0;
+    s->tension=s->click=s->force=s->brake=0;s->low=s->pace=0;s->bounces=0;s->strike_left=0;s->phase=0;
 }
 static unsigned node(const bg_solid *s,const solid *p,int32_t percent,int32_t turn){
     /* turn: eighths of a circle, away from symmetry lines */
@@ -108,12 +108,13 @@ static unsigned node(const bg_solid *s,const solid *p,int32_t percent,int32_t tu
 uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
     const solid *p=&solids[s->model];
     if(!f)return s->pitch;
-    const uint32_t top=p->kind==SKIN?(s->model==3u?340000u:660000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
+    const uint32_t top=p->kind==SKIN?(s->model==3u?225000u:660000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
         p->rows==7u?127000u:107000u;
     while(f>top)f/=2u;
-    while(f<24000u)f*=2u;
+    /* Long thin objects this low would swing further than the numbers reach. */
+    while(f<(p->kind==BAR?90000u:p->kind==COIL?45000u:24000u))f*=2u;
     s->pitch=f;s->load=load_of(p,mod);
-    s->divider=(uint8_t)(p->kind==SKIN?(f<(s->model==3u?150000u:300000u)?4u:2u):p->kind==PLATE?2u:1u);
+    s->divider=(uint8_t)(p->kind==SKIN?(s->model==3u?f<150000u?4u:3u:f<300000u?4u:2u):p->kind==PLATE?2u:1u);
     const uint32_t rate=s->rate/s->divider;
     const int32_t half=(int32_t)(UINT64_C(3373259426)*f/((uint64_t)rate*1000u)); /* w T / 2 */
     const int64_t sn=sine(half);const int64_t want=(4*sn*sn)>>30;                /* Q30 */
@@ -165,7 +166,7 @@ static void shell_tune(bg_solid *s,const int16_t *mod){
 void bg_solid_select(bg_solid *s,unsigned m,uint32_t rate,const int16_t *mod){
     if(m>=BG_SOLID_MODELS)return;
     const solid *p=&solids[m];
-    s->model=(uint8_t)m;s->kind=p->kind;s->rate=rate;s->rng=UINT32_C(0x2545f491)+m;s->gate=0;s->roll=0;s->level=0;
+    s->model=(uint8_t)m;s->kind=p->kind;s->rate=rate;s->rng=UINT32_C(0x2545f491)+m;s->gate=0;s->roll=0;s->level=s->over=0;
     shape(s,p,12);clear(s);
     for(unsigned i=0;i<3u;++i)bg_resonator_clear(&s->shell[i]);
     shell_tune(s,mod);
@@ -177,7 +178,7 @@ static int32_t noise(bg_solid *s){
     uint32_t x=s->rng;x^=x<<13;x^=x>>17;x^=x<<5;s->rng=x;
     return (int32_t)(x>>16)-32768;
 }
-void bg_solid_strike(bg_solid *s,int32_t level,const int16_t *mod){
+static void hit(bg_solid *s,int32_t level,const int16_t *mod){
     const solid *p=&solids[s->model];
     s->level=(int16_t)lim(level,0,32767);
     /* A harder stroke is a shorter one. */
@@ -191,7 +192,12 @@ void bg_solid_strike(bg_solid *s,int32_t level,const int16_t *mod){
     s->pick[0]=(uint16_t)node(s,p,38,1);s->pick[1]=(uint16_t)node(s,p,66,3);s->pick[2]=(uint16_t)node(s,p,66,6);
     s->strike_at=(uint16_t)node(s,p,p->where+part(mod,BG_S_WHERE,90),(int32_t)(s->rng>>8)&(s->kind==SKIN?7:0));
     s->click=s->level*2;
-    shell_tune(s,mod);
+}
+void bg_solid_strike(bg_solid *s,int32_t level,const int16_t *mod){
+    hit(s,level,mod);shell_tune(s,mod);
+    /* Far too hard: the stick rebounds and lands again, ever faster. */
+    s->bounces=(uint8_t)(level>28000?(level-28000)/900:0);
+    s->bounce_gap=s->bounce_in=(uint16_t)(s->rate/(s->divider*(s->kind==PLATE?9u:14u)));
 }
 /* ----------------------------------------------------------- one step --- */
 /* Upper word of a product: one multiply, no shift. Factors are Q32. */
@@ -251,7 +257,7 @@ static void rod(bg_solid *s,int32_t k,int32_t b){
     /* A free end carries no bending moment; a fixed end does not move. */
     for(int i=fixed?1:2;i<=(fixed?n:n-1);++i)m[i]=w[i-1]-2*w[i]+w[i+1];
     /* A free bar rests on something soft, or it would drift away. */
-    const int32_t rest=fixed?0:16800,pull=fixed?tight:0;
+    const int32_t rest=fixed?0:67200,pull=fixed?tight:0;
     for(int i=1;i<=n;++i){
         const int32_t lap=m[i-1]-2*m[i]+m[i+1];
         v[i]+=hi(m[i],pull)-hi(lap,bend)-hi(v[i],loss)-hi(u[i],rest);u[i]+=v[i];
@@ -296,7 +302,9 @@ static void step(bg_solid *s,const int16_t *mod){
     /* Stretching raises the tension: drums bend down as they fade, gongs crawl. */
     const int32_t a=swing(s,s->pick[0]),b=swing(s,s->pick[1]);
     const int32_t square=lim((int32_t)(((int64_t)a*a+(int64_t)b*b)>>12),0,24000);
-    s->tension+=(square-s->tension)/(square>s->tension?16:64*(int32_t)(4u/s->divider));
+    /* On a low skin tension that follows every swing would pump the swing up. */
+    const int32_t rise=s->kind==SKIN?lim((int32_t)(s->rate*250u/(s->divider*(s->pitch?s->pitch:1u))),16,120):16;
+    s->tension+=(square-s->tension)/(square>s->tension?rise:64*(int32_t)(4u/s->divider)*(rise>32?2:1));
     const int32_t glide=lim(p->glide+part(mod,BG_S_GLIDE,mod[BG_S_GLIDE]>0?9000:p->glide),0,14000);
     if(s->kind==PLATE){
         /* Instant, not smoothed: this is what pumps energy into the shimmer. */
@@ -311,12 +319,26 @@ static void step(bg_solid *s,const int16_t *mod){
     const int32_t loose=lim(p->wires+part(mod,BG_S_WIRES,mod[BG_S_WIRES]>0?32767:p->wires),0,32767);
     if(loose)s->force=wires(s,loose);else s->force=0;
     const int32_t middle=s->v[s->pick[0]];
-    /* A tension that swings with the sound can pump energy in. Beyond three times
-     * a full stroke the object brakes itself, harder the faster it goes. */
+    /* A tension that swings with the sound can pump energy in. Beyond two (plate)
+     * or three times a full stroke the object brakes itself, harder the faster it goes. */
     int32_t speed=0;
     const unsigned n=s->kind>=BAR?length(s):W*(s->rows+1u),pace=s->kind>=BAR?5u:13u;
     for(unsigned i=1u+s->rng%pace;i<n;i+=pace){const int32_t x=s->v[i]<0?-s->v[i]:s->v[i];if(x>speed)speed=x;}
-    const int32_t over=speed/(V0/64)-192;
+    /* Held past the limit it feeds back: a filtered push along with the motion
+     * at one point, which stops once the object moves fast enough. */
+    if(s->push)s->v[s->pick[1]]+=s->push*(s->kind==SKIN?2:1);
+    s->pace=speed>s->pace?speed:s->pace-s->pace/512;
+    if(s->over>6000&&s->gate&&s->kind!=BAR){     /* a bar would only whistle at its very top */
+        const int32_t most=V0/(s->kind==SKIN?s->pitch<80000u?24:12:3),room=most-s->pace;
+        s->low+=(middle-s->low)/4;
+        if(room>0)s->v[s->pick[0]]+=(int32_t)((int64_t)s->low*(s->over-6000)/32767*(room/64)/(most/64))/3;
+    }
+    if(s->kind==BAR){ /* a loose bar can also rock as a whole: far, but slowly */
+        const int32_t p=s->u[1]<0?-(s->u[1]+1):s->u[1],q=s->u[length(s)]<0?-(s->u[length(s)]+1):s->u[length(s)];
+        const int32_t far=(p>q?p:q)/(1<<20)-160;
+        if(far>0)speed+=far*(V0/16);
+    }
+    const int32_t over=speed/(V0/64)-(s->kind==PLATE?128:192);
     const int32_t brake=over>0?lim(over,0,1024)*(Q30/4096):0;
     s->brake=brake>s->brake?brake:s->brake-s->brake/32;
     (void)noise(s);
@@ -335,8 +357,13 @@ void bg_solid_tick(bg_solid *s,const int16_t *mod,int32_t out[2]){
             if(s->roll>gap){
                 const int16_t level=s->level;
                 s->roll=(s->rng>>16)%(gap/5u+1u);
-                bg_solid_strike(s,level*(24+(int32_t)((s->rng>>8)&7u))/40,mod);s->level=level;
+                hit(s,level*(24+(int32_t)((s->rng>>8)&7u))/40,mod);s->level=level;
             }
+        }
+        if(s->bounces&&!--s->bounce_in){
+            const int16_t level=s->level;
+            --s->bounces;s->bounce_in=s->bounce_gap=(uint16_t)(s->bounce_gap*3u/4u+1u);
+            hit(s,level*3/4,mod);
         }
         step(s,mod);
     }

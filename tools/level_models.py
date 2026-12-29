@@ -4,7 +4,7 @@
 updates the loudness table in core/wind.c. Needs numpy and a C compiler."""
 import math, re, subprocess, sys
 import numpy as np
-SOURCES = "core/wind.c core/sine.c core/allpass.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c".split()
+SOURCES = "core/wind.c core/organism.c core/sine.c core/allpass.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c".split()
 TARGET = 73.0                      # dB re 1 LSB, loudest 200 ms
 f = np.fft.rfftfreq(48000, 1 / 48000)
 z = np.exp(-2j * np.pi * f / 48000)
@@ -19,8 +19,13 @@ def measure():
     raw = subprocess.run(["build/level_models"], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, "<i2").reshape(30, 7, 48000).astype(float)
     return np.array([[loudness(v) if v.any() else np.nan for v in m] for m in x]), abs(x).max(-1)
-def table(source):
-    i = source.index("static const int8_t loudness["); i = source.index("\n", i) + 1
+def measure_past():
+    raw = subprocess.run(["build/level_models", "past"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<i2").reshape(30, 2, 3, 48000).astype(float)
+    l = np.array([[[loudness(v) if v.any() else np.nan for v in n] for n in m] for m in x])
+    return np.nanmean(l[:, :, 1:] - l[:, :, :1], 1)     # louder than natural by, dB
+def table(source, name="loudness"):
+    i = source.index("static const int8_t %s[" % name); i = source.index("\n", i) + 1
     return i, source.index("};", i)
 def show(l):
     m = np.nanmean(l, 1)
@@ -39,3 +44,12 @@ if __name__ == "__main__":
         rows = "\n".join("    {" + ",".join(f"{v:4d}" for v in r) + "}," for r in new)
         open("core/wind.c", "w").write(source[:i] + rows + "\n" + source[j:])
         l, _ = measure(); show(l)
+    past = measure_past()
+    for _ in range(4 if "--write" in sys.argv else 0):   # louder when forced, but only a little
+        source = open("core/wind.c").read(); i, j = table(source, "strain_level")
+        old = np.array([[int(v) for v in re.findall(r"-?\d+", row)] for row in source[i:j].strip().splitlines()])
+        new = np.clip(np.rint(old + (np.array([1.0, 2.0]) - past) * 8), -120, 60).astype(int)
+        rows = "\n".join("    {" + ",".join(f"{v:4d}" for v in r) + "}," for r in new)
+        open("core/wind.c", "w").write(source[:i] + rows + "\n" + source[j:])
+        measure(); past = measure_past()
+    print("forced, against natural:", *(f"{a:+.1f}/{b:+.1f}" for a, b in past), "dB")

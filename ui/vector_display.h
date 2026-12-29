@@ -16,6 +16,7 @@ typedef struct {
     uint8_t model,notes;
     uint8_t shift;       /* MODEL is held: show the space instead */
     int16_t space[4];    /* size, tone, decay, mix, 0..32767 */
+    int16_t effort;      /* below zero barely touched, above it overblown; +-32767 */
     const int8_t *surface; /* 81 heights of a struck solid, or zero */
 } bg_ui_input;
 typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: dotted */
@@ -28,6 +29,7 @@ typedef struct {
     int16_t knob[4],shown[5],room[4];
     const char *notice;
     int8_t surface[81];
+    int32_t effort;
     uint16_t label_ms;
     uint8_t model,label,ready,shift;
 } bg_ui;

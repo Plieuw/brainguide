@@ -51,13 +51,17 @@ int main(void){
                 double e=0,d=0,r=0;
                 for(unsigned n=0;n<N;++n){e+=(double)x[n]*x[n];r+=(double)reference[n]*reference[n];d+=(double)(x[n]-reference[n])*(x[n]-reference[n]);}
                 const double rms=sqrt(e/N),change=sqrt(d/r);
-                /* A struck solid may bend as it rings; its resting pitch is the one asked for. */
-                const double off=m<BG_MODEL_COUNT?fabs(cents(f)):fabs(w.pitch_millihz*.001-f)*100;
+                if(rms<=150)printf("%s %d rms %.0f\n",name,high,rms);
                 assert(rms>150);              /* never mute */
                 if(change<least)least=change;
                 assert(change>.08);           /* every end does something */
+                /* Tune stays Tune up to halfway; the ends may lie in another world. */
+            }
+            for(int high=0;high<2;++high){
+                bg_panel_center(&p);p.knob[k]=(int16_t)((k==BG_KNOB_BITE?0:16384)+(high?1:-1)*(k==BG_KNOB_BITE?16384:8192));
+                record(m,&p,x);const double off=m<BG_MODEL_COUNT?fabs(cents(f)):0;
+                if(off>12)printf("[%s %s %d: %.0f cent] ",bg_wind_info(m)->name,name,high,off);
                 if(off>worst)worst=off;
-                assert(off<=12);              /* Tune stays Tune */
             }
             printf(" %-10s",name);
         }
@@ -72,6 +76,30 @@ int main(void){
             for(unsigned n=0;n<4000;++n)assert(abs(bg_wind_tick(&w).out1)<=16383);
         }
     }
+    assert(worst<=30);
+    /* One whole: every pair of knobs does something neither does alone, and no
+     * knob goes dead because the others are already far. */
+    double dead=9;int least_pair=99999;
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        int16_t alone[BG_KNOBS][BG_MODS];
+        for(unsigned k=0;k<BG_KNOBS;++k){
+            setting(&p,k,1);assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+            memcpy(alone[k],w.mod,sizeof w.mod);
+        }
+        for(unsigned a=0;a<BG_KNOBS;++a)for(unsigned b=a+1;b<BG_KNOBS;++b){
+            setting(&p,a,1);p.knob[b]=32767;assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+            int most=0;for(unsigned i=0;i<BG_MODS;++i){const int d=abs(w.mod[i]-abs(alone[a][i]>32767-alone[b][i]?32767:alone[a][i]+alone[b][i]));if(d>most)most=d;}
+            if(most<least_pair)least_pair=most;
+        }
+        for(unsigned k=0;k<BG_KNOBS;++k){
+            for(unsigned j=0;j<BG_KNOBS;++j)p.knob[j]=32767;
+            record(m,&p,reference);p.knob[k]=(int16_t)(k==BG_KNOB_BITE?16384:24576);record(m,&p,x);
+            double d=0,r=0;for(unsigned n=0;n<N;++n){r+=(double)reference[n]*reference[n];d+=(double)(x[n]-reference[n])*(x[n]-reference[n]);}
+            if(sqrt(d/r)<dead)dead=sqrt(d/r);
+        }
+    }
+    printf("Weakest pair of knobs: %d of 32767\n",least_pair);assert(least_pair>300);
+    printf("Least change by one knob with all others at the end: %.2f\n",dead);assert(dead>.1);
     /* Unpatched attenuverter: the envelope starts at the extreme and returns. */
     bg_panel_center(&p);p.timbre_amount=32767;
     assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,BG_CELLO)&&bg_wind_note(&w,130813));

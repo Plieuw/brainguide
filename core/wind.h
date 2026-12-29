@@ -2,11 +2,13 @@
 #ifndef BRAINGUIDE_WIND_H
 #define BRAINGUIDE_WIND_H
 #include "sine.h"
+#include "organism.h"
 #include "../dsp/vector_waveguide.h"
 #include "../dsp/resonator.h"
 #include "../dsp/string_tail.h"
 #include "../dsp/solid.h"
 #include "../dsp/space.h"
+#include "../dsp/warp.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,9 +60,12 @@ typedef struct {
     int16_t cv[BG_KNOBS];               /* signed input; HARMONICS adds directly */
     int16_t timbre_amount,morph_amount; /* attenuverters, signed */
     uint8_t patched;                    /* bit BG_KNOB_x: that CV jack is used */
-    int16_t level;                      /* breath, bow force or stroke, 0..32767 */
+    /* Breath, bow force or stroke. 0 to BG_NATURAL is normal playing, from there
+     * to 32767 is more than the instrument can take. */
+    int16_t level;
 } bg_panel;
-#define BG_MODS 16u
+#define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
+#define BG_NATURAL 23500
 typedef struct {
     int16_t arena[BG_VECTOR_POOL_DEFAULT];
     bg_vector_mesh mesh;
@@ -93,9 +98,20 @@ typedef struct {
     int16_t mod[BG_MODS];
     int32_t envelope;
     uint32_t flutter_phase,hum_phase;
+    bg_organism life;         /* ties all parameters and the sound together */
+    int32_t sum_level,sum_edge,last_out;
+    uint32_t todo;            /* parameters that moved, still to be applied */
+    bg_warp warp;             /* the other world: see dsp/warp.h */
     bg_space *space;          /* optional reverb, owned by the caller; may be zero */
-    int32_t gain,gain_goal;   /* measured loudness correction, Q12 */
-    uint8_t panel_on,panel_count;
+    int32_t gain,gain_goal,gain_note; /* measured loudness correction, Q12 */
+    /* Effort: -32767 barely touched, 0 natural, 32767 far past the limit. */
+    int16_t effort,strain[BG_MODS];
+    int16_t split,split_goal,hit;     /* overblown partial; force of the last stroke */
+    uint8_t partial,partial_goal,step_up,cycle;
+    bg_resonator howl;        /* the partial on which a string feeds back */
+    uint32_t howl_step;
+    int32_t howl_level;
+    uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
@@ -129,6 +145,8 @@ void bg_panel_center(bg_panel *p);
 void bg_wind_panel(bg_wind *w,const bg_panel *p);
 /* Knob position after CV and envelope, -32767..32767. */
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
+/* The same after everything else in the model has pulled at it, for a display. */
+int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);
 /* Short label for the display, or zero. */
 const char *bg_wind_knob_name(unsigned model,unsigned knob);
 void bg_wind_retrigger(bg_wind *w);

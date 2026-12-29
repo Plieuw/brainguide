@@ -25,7 +25,11 @@ typedef struct {
     bg_resonator shell[3];
     uint32_t rate,pitch,rng,roll;
     uint16_t strike_left,strike_total,strike_at,pick[3];
-    int16_t level;
+    int16_t level,over;                        /* over: played past the limit, 0..32767 */
+    int32_t push;                              /* force from outside at one point, about 16 bits */
+    int32_t low,pace;                          /* feedback filter and speed */
+    uint16_t bounce_in,bounce_gap;
+    uint8_t bounces;
     uint8_t model,kind,divider,phase,rows,gate,quiet;
 } bg_solid;
 const bg_solid_info *bg_solid_about(unsigned model);

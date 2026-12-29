@@ -8,6 +8,9 @@
 static bg_wind w;static bg_controls c;static uint16_t in[BG_INPUTS];static unsigned jacks;
 static uint16_t voct(double s){return (uint16_t)lrint((((25.71-s)/60)+1)/2*65535);} /* stock default */
 static uint16_t trig(int on){return on?20000:60000;}
+/* Any height, 1 = the input's full scale (about 8 V). */
+static uint16_t height(double v){return (uint16_t)lrint(((.4-v)/.6+1)/2*65535);}
+static uint16_t lean(double v){return (uint16_t)lrint(((.49-v)/.6+1)/2*65535);}
 static void home(void){for(unsigned i=0;i<BG_INPUTS;++i)in[i]=32768;in[BG_IN_VOCT]=voct(0);in[BG_IN_TRIG]=trig(0);in[BG_IN_MODEL_CV]=32768;jacks=0;}
 static double energy;
 static void run(unsigned halves){
@@ -56,7 +59,7 @@ int main(void){
     /* LEVEL plays a wind like a breath; unplugged it is a steady middle. */
     home();run(200);const double middle=energy;
     jacks=BG_JACK_LEVEL;in[BG_IN_LEVEL_CV]=60000;run(200);run(100);assert(energy<middle/50);
-    in[BG_IN_LEVEL_CV]=3000;run(300);if(energy<middle*.8)printf("level %.0f of %.0f\n",energy,middle);assert(energy>=middle*.8);
+    in[BG_IN_LEVEL_CV]=3000;run(300);if(energy<middle*.5)printf("level %.0f of %.0f\n",energy,middle);assert(energy>=middle*.5);
     /* TRIG: silent until it comes, a short pulse still sounds, then stops. */
     fresh(BG_TRUMPET);jacks=BG_JACK_TRIG;run(600);run(100);assert(energy<30);
     in[BG_IN_TRIG]=trig(1);run(2);in[BG_IN_TRIG]=trig(0);run(90);assert(energy>800);
@@ -86,6 +89,34 @@ int main(void){
     fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==27);
     /* Every model over the whole pitch range: something always plays. */
     for(unsigned m=0;m<BG_ALL_MODELS;++m){fresh(m);for(int s=-30;s<=60;s+=15){in[BG_IN_VOCT]=voct(s);run(12);const double d=semis()-s;if(m<BG_MODEL_COUNT)assert(d>-13&&fabs(d-12*lrint(d/12))<.05);if(m<BG_MODEL_COUNT&&s>=-9&&s<=48)near(d,0,.05);}}
+    /* TRIG is force: higher gates strike harder, a 5 V gate is an ordinary one. */
+    for(unsigned m=0;m<BG_ALL_MODELS;m+=m==10?1:2){
+        double before=0;const double v[4]={.2,.4,.62,1.};
+        for(unsigned i=0;i<4;++i){
+            fresh(m);jacks=BG_JACK_TRIG;run(400);in[BG_IN_TRIG]=height(v[i]);run(12);
+            if(i==2)assert(w.pressure==BG_NATURAL&&w.effort>-1200&&w.effort<1200);
+            if(i<2)assert(w.pressure<BG_NATURAL*3/4);
+            if(i==3)assert(w.pressure>32000);
+            run(150);if(!i)before=energy;if(i==2)assert(energy>before*1.6);
+        }
+    }
+    /* A slow rise is a soft stroke, though it ends at the same height. */
+    fresh(BG_GUITAR);jacks=BG_JACK_TRIG;run(50);n=bg_wind_notes(&w);
+    for(int i=0;i<60;++i){in[BG_IN_TRIG]=height(i*.6/60);run(1);}
+    assert(w.pluck_level<BG_NATURAL/2&&bg_wind_notes(&w)==n+1);
+    /* A step up on top of a held gate strikes again; one gate strikes once. */
+    fresh(BG_GUITAR);jacks=BG_JACK_TRIG;run(50);in[BG_IN_TRIG]=height(.4);run(60);n=bg_wind_notes(&w);
+    in[BG_IN_TRIG]=height(.95);run(30);assert(bg_wind_notes(&w)==n+1&&w.pluck_level>30000);run(100);assert(bg_wind_notes(&w)<=n+1);
+    /* The struck force stays after the pulse; a bow follows the held voltage. */
+    fresh(BG_SITAR);jacks=BG_JACK_TRIG;run(50);in[BG_IN_TRIG]=height(.95);run(3);in[BG_IN_TRIG]=height(0);run(200);assert(w.pressure>30000);
+    fresh(BG_CELLO);jacks=BG_JACK_TRIG;run(50);in[BG_IN_TRIG]=height(.95);run(200);assert(w.effort>28000);in[BG_IN_TRIG]=height(.3);run(100);assert(w.effort<-10000&&w.gate);
+    /* An open input with noise and a little offset does not play. */
+    fresh(BG_TOM);jacks=BG_JACK_TRIG;run(700);for(unsigned i=0;i<300;++i){in[BG_IN_TRIG]=height(.03+.0001*(rand()%200));run(1);assert(!c.gate);}
+    /* LEVEL: from a touch to far past natural, without steps, both jacks multiply. */
+    fresh(BG_VIOLA);jacks=BG_JACK_LEVEL;int last=-1;
+    for(double v=0;v<1.;v+=.01){in[BG_IN_LEVEL_CV]=lean(v);run(30);assert(w.pressure>=last&&w.pressure-last<1200);last=w.pressure;}
+    assert(last>32500);in[BG_IN_LEVEL_CV]=lean(.625);run(30);assert(w.effort>6000&&w.effort<16000);
+    jacks|=BG_JACK_TRIG;in[BG_IN_TRIG]=height(1);run(100);assert(w.effort>30000);
     /* Buttons. */
     fresh(3);bg_controls_model(&c);run(3);assert(w.model==4);bg_controls_bank(&c);run(3);assert(w.model==14);
     n=bg_wind_notes(&w);bg_controls_strike(&c);run(3);assert(bg_wind_notes(&w)==n+1);

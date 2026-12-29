@@ -21,6 +21,10 @@ typedef struct {
     uint8_t started,calibrated,anchor,wanted,gate,queued,settle,steady,model_wait;
     int8_t model_offset,model_seen;
     uint8_t hold;
+    /* How hard TRIG is hit, Q12: 4096 is an ordinary 5 V gate, 8192 the most.
+     * peak: of the current stroke; last: previous reading; since: updates ago. */
+    int32_t touch,peak,last;
+    uint8_t since,late;
     /* While MODEL is held the knobs set the space; afterwards each knob waits
      * until it is turned back to where its own setting was left. */
     int32_t frozen[4],pressed[4];

@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c
+WIND_SRC = core/wind.c core/organism.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c
 WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test ui-test controls-test space-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -26,6 +26,14 @@ build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sin
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
 
+build/warp.o: dsp/warp.c dsp/warp.h core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/warp.c -o $@
+
+build/organism.o: core/organism.c core/organism.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/organism.c -o $@
+
 build/space.o: dsp/space.c dsp/space.h core/sine.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/space.c -o $@
@@ -42,7 +50,7 @@ build/resonator.o: dsp/resonator.c dsp/resonator.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/organism.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -107,6 +115,13 @@ build/panel_test: tests/panel_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/si
 
 space-test: build/space_test
 	./build/space_test
+
+force-test: build/force_test
+	./build/force_test
+
+build/force_test: tests/force_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	@mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/force_test.c -lm -o $@
 
 build/space_test: tests/space_test.c dsp/space.c dsp/space.h core/sine.c core/allpass.c
 	mkdir -p build

@@ -145,6 +145,26 @@ void bg_controls_selected(bg_controls *c,bg_wind *w){
         if(!c->hold)c->queued=1;
     }
 }
+/* Force, Q12: 0 silent, 4096 natural, 8192 as far past it as the engine goes.
+ * The input's full scale is taken to be about 8 V, so 5 V is near 0.62. */
+static int32_t bent(int32_t v,int32_t knee){
+    if(v<=0)return 0;
+    if(v<knee){const int32_t x=v*4096/knee;return (x+x*x/4096)/2;} /* finer control where it is soft */
+    return lim(4096+(v-knee)*4096/(ONE*96/100-knee),0,8192);
+}
+/* TRIG: an ordinary 5 V gate is an ordinary stroke, whatever its exact height. */
+static int32_t touched(int32_t v){
+    const int32_t knee=ONE*62/100,flat=ONE*3/100;
+    if(v>knee-flat&&v<knee+flat)return 4096;
+    const int32_t x=v<knee?bent(v+flat,knee):4096+(v-knee-flat)*4096/(ONE*96/100-knee-flat);
+    return lim(x,400,8192);
+}
+/* LEVEL: natural near 3.6 V, so a 5 V envelope already leans past it. */
+static int32_t leaned(int32_t v){return bent(v-ONE/100,ONE*45/100);}
+static int16_t force(int32_t x){
+    x=lim(x,0,8192);
+    return (int16_t)(x<=4096?BG_NATURAL*x/4096:BG_NATURAL+(32767-BG_NATURAL)*(x-4096)/4096);
+}
 unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUTS],unsigned jacks){
     smooth(c,in);
     const unsigned trig=jacks&BG_JACK_TRIG;
@@ -152,14 +172,32 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     int rising=0;
     if(!c->started){c->held=c->base=c->previous=pitch;c->started=1;c->gate=!trig;}
     if(trig){
-        if(!c->hold){c->hold=1;c->gate=0;}         /* hold: 1 idle, more while a short pulse is stretched */
-        if(pulse>ONE*3/10){
-            if(!c->gate){rising=1;c->hold=120;}    /* 80 ms: a trigger still gives a breath */
+        if(!c->hold){c->hold=1;c->gate=0;c->last=pulse;c->since=0;} /* hold: 1 idle, more while a short pulse is stretched */
+        const int32_t climb=pulse-c->last;c->last=pulse;
+        if(c->since<255u)++c->since;
+        if(pulse>ONE/10){
+            /* The rise from low, or a sudden step up on top of a held gate. */
+            if(!c->gate||(climb>ONE*15/100&&c->since>8u)){
+                rising=1;c->hold=120;c->peak=0;c->since=0;c->late=4;  /* 80 ms: a trigger still gives a breath */
+            }
             c->gate=1;
-        }else if(pulse<ONE/10)c->gate=0;
+        }else if(pulse<ONE/20)c->gate=0;
         if(c->hold>1u)--c->hold;
-    }else{c->hold=0;c->gate=1;}
-    if(rising){c->queued=1;c->settle=2;}           /* 1.3 ms for the pitch CV to arrive */
+        if(c->gate&&(c->settle||rising)&&pulse>c->peak)c->peak=pulse;
+        /* Still climbing: listen up to 2.7 ms longer. Slower than that is soft. */
+        if(!rising&&c->settle==1u&&climb>ONE/25&&c->late){--c->late;++c->settle;}
+        /* Blown and bowed models follow the voltage for as long as it is held; a
+         * struck one keeps the force of its stroke, unless it is pressed harder. */
+        const int32_t now=touched(pulse),hit=touched(c->peak);
+        if(rising)c->touch=now;
+        else if(c->settle)c->touch=hit>c->touch?hit:c->touch;
+        else if(c->gate){
+            if(!bg_wind_struck(w->model))c->touch+=(now-c->touch)/4;
+            else if(now>c->touch)c->touch+=(now-c->touch)/16;
+            else if(now<hit)c->touch=hit;
+        }
+    }else{c->hold=0;c->gate=1;c->touch=4096;}
+    if(rising){c->queued=1;c->settle=2;}           /* 1.3 ms for the pitch CV and the top of the edge */
     else if(c->settle)--c->settle;
     models(c,trig,rising);
 
@@ -179,12 +217,14 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1);
     p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1);
     p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
-    if(jacks&BG_JACK_LEVEL)p.level=(int16_t)lim(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)*8,0,32767);
+    /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
+    const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;
+    p.level=force((int32_t)((int64_t)lean*c->touch/4096));
     for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
     c->dial[BG_KNOB_BITE]=attenuverter(set[3],0);
     c->dial[4]=(int16_t)lim(centred(c->input[BG_IN_FREQ])/2,-32767,32767);
     bg_wind_panel(w,&p);
-    bg_wind_controls(w,p.level,16384,trig?c->gate||c->hold>1u:1);
+    bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */
 
     /* A string that waits for a trigger keeps its note when the pitch CV steps
      * on early, but follows bends and vibrato. FREQ always retunes. */

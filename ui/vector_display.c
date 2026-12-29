@@ -19,7 +19,19 @@ static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
     s->x0=(int16_t)lim(p.x,-4000,6000);s->y0=(int16_t)lim(p.y,-4000,6000);
     s->x1=(int16_t)lim(q.x,-4000,6000);s->y1=(int16_t)lim(q.y,-4000,6000);s->gap=(uint8_t)gap;
 }
-static void line(const view *v,pt p,pt q,unsigned gap){add(v->u,BG_UI_SEGMENTS,p,q,gap);}
+/* The whole picture bends with the force of playing: small and still when barely
+ * touched, thrown about by a travelling wave when it is too much. */
+static pt pulled(const bg_ui *u,pt p){
+    const int32_t e=u->effort;
+    if(e<0){p.x=CX+(p.x-CX)*(32768+e/3)/32768;p.y=CY+(p.y-CY)*(32768+e/3)/32768;}
+    else if(e){
+        const int32_t x=lim(p.x-CX,-2000,2000),y=lim(p.y-CY,-2000,2000),push=e/328;
+        p.x+=x*push/500+push*S(y*48+(int32_t)u->time*90)/16384;
+        p.y+=y*push/700+push*S(x*32-(int32_t)u->time*70)/24000;
+    }
+    return p;
+}
+static void line(const view *v,pt p,pt q,unsigned gap){add(v->u,BG_UI_SEGMENTS,pulled(v->u,p),pulled(v->u,q),gap);}
 static pt polar(int32_t r,int32_t a){return (pt){CX+rc(r,a),CY+rs(r,a)};}
 static void diamond(const view *v,pt p,int32_t r){
     const pt a={p.x,p.y-r},b={p.x+r,p.y},c={p.x,p.y+r},d={p.x-r,p.y};
@@ -463,6 +475,8 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     const int32_t level=in->energy>16384u?16384:in->energy;
     if(level>u->energy+2500)u->hit=16384;
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
+    const int32_t strained=(in->shift?0:in->effort)-u->effort;
+    u->effort+=strained/3?strained/3:strained;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
     u->time+=ms;
     /* Louder playing turns the scene faster. */

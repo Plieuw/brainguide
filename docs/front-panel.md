@@ -69,6 +69,54 @@ follow the usual order between materials and are not measurements.
 share one bridge and body. The quietest tail gives way to a sixth note. The bowl
 keeps five sets of modes instead. Winds stay monophonic.
 
+## Force: TRIG and LEVEL
+
+TRIG is not only a gate. Its height is the force of the stroke, taken over the
+first 1.3 ms, or up to 4 ms while it still rises. An ordinary gate near 5 V is an
+ordinary stroke, lower is softer, higher goes past what the instrument can take.
+A slow rise is a soft stroke. A sudden step up on top of a held gate strikes
+again. Blown and bowed models follow the voltage for as long as it is held;
+struck models keep the force of their stroke. LEVEL sets how hard the player
+leans and multiplies with TRIG. It reaches natural playing near 3.6 V and the
+end near 8 V. These voltages assume an input full scale of 8 V, not measured.
+
+Past natural the instrument does not get much louder (about 1 to 2 dB), it
+changes:
+
+| Family | On the way | At the end |
+|---|---|---|
+| Winds | two notes fight, then the pipe breaks to a higher partial | the next partial; falls back later than it broke |
+| Bowed | a whistling harmonic | the string skips periods and growls below its note |
+| Plucked | starts sharp and falls into tune | one partial sings on by feedback while the gate is held |
+| Bowl | the mallet stays on the rim | the bowl is rubbed and keeps singing |
+| Solids | the stick rebounds | skins, plates and coil feed back while the gate is held |
+
+`make force-test` measures all of this.
+
+## Another world
+
+Noon is exactly the plain instrument. From there each knob also pulls the sound
+into `dsp/warp.c`: two delay lines and up to six all-pass filters in one strong
+feedback loop, tuned to the note. What comes out also goes back into the bore,
+string or grid. Four wirings are divided over the models; two use plain delay
+lines instead of all-pass filters. The coefficients can follow the sound itself,
+and every round trip can come back higher or lower. The side resonators of the
+vector waveguide now change length by an octave and a half either way, and their
+coupling runs from inverted to several times the original. The amount grows with
+the square of the knob: up to halfway the pitch stays within 28 cents (Mandolin
+courses; others within 20), and beyond that it may go anywhere.
+
+## One organism
+
+The knobs have the same roles in every model: HARMONICS is the body, TIMBRE the
+touch, MORPH time and FM tension. Each pair of knobs opens something neither
+does alone. Behind them `core/organism.c` runs eight coupled organs: those four
+plus breath, loudness, brightness and space. They listen to the knobs, to the
+force of playing, to the sound that comes out and to all 23 parameters, and all
+parameters listen to them. Every model has its own fixed wiring. At noon the
+network is silent. The further the knobs go, the more it moves by itself, slower
+with MORPH to the right.
+
 ## Third bank: struck solids
 
 `dsp/solid.c` simulates grids of masses and springs in time steps (FDTD): 256

@@ -55,6 +55,7 @@ h1{font-size:clamp(32px,7vw,52px)}
 <section class="play"><div class="wrap">
 <div class="row"><button id="auto" aria-pressed="true">Speelt zelf</button><button id="hold" aria-pressed="false">Vasthouden</button><button id="room" aria-pressed="false">MODEL ingedrukt: ruimte</button><button id="reset">Knoppen naar midden</button><button id="wild">Verras me</button></div>
 <div id="keys" aria-label="Toetsen"></div>
+<p class="note">Hoog op een toets speelt zacht, laag op een toets veel te hard. Zo werkt TRIG op de module met de hoogte van de spanning. LEVEL schaalt dat mee.</p>
 </div></section>
 <style>
 .wall{padding-top:30px;padding-bottom:40px}
@@ -94,7 +95,7 @@ function set(o,v){if(space&&o.k!==undefined){R[o.k].v=Math.round((Math.max(-1,Ma
  o.v=Math.max(-1,Math.min(1,Math.abs(v)<.03?0:v));alive=performance.now()+2500;
  if(o.k===3)X.knob(3,o.v*32767);else if(o.k!==undefined)X.knob(o.k,16384+o.v*16383);
  else if(o.a!==undefined)X.amount(o.a,o.v*32767);
- else if(o.id==='l')X.level(o.v<0?23500+o.v*20000:23500+o.v*9267);
+ else if(o.id==='l')setForce();
  else{tune=o.v*12;X.dial(o.v*32767);X.bend(freq(semi))}show(o)}
 function freq(s){if(model>=20)return Math.min(3900000,X.pitch(model)*2**((s>6?s-12:s)/12*.5+tune/12))|0;const p=X.pitch(model)/1000,oct=Math.max(0,Math.floor(Math.log2(p/65.4)+.02));let f=65.406*2**(oct+(s+tune)/12);while(f<(model===17?56:60))f*=2;return Math.min(3900,f)*1000|0}
 for(const o of K){const e=$('k-'+o.id);let y=0,x=0,v=0,last=0;
@@ -105,7 +106,9 @@ for(const o of K){const e=$('k-'+o.id);let y=0,x=0,v=0,last=0;
 $('oled').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);pad(e)};
 $('oled').onpointermove=e=>{if(e.target.hasPointerCapture(e.pointerId))pad(e)};
 function pad(e){const r=e.target.getBoundingClientRect();set(K[1],(e.clientX-r.left)/r.width*2-1);set(K[2],1-(e.clientY-r.top)/r.height*2)}
-function play(s){semi=s;X.gate(1);X.note(freq(s));alive=performance.now()+4000}
+// the same scale as TRIG and LEVEL on the module: 0 silent, 1 natural, 2 the most
+let hit=1;const setForce=()=>{const l=K.find(o=>o.id==='l').v,x=Math.max(0,Math.min(2,(1+l)*hit));X.level(x<=1?23500*x:23500+9267*(x-1))};
+function play(s,f=1){hit=f;setForce();semi=s;X.gate(1);X.note(freq(s));alive=performance.now()+4000}
 function lift(){if(!hold&&!down.size)X.gate(0)}
 function choose(m){model=m;X.choose(m);$('model').textContent=str(X.name(m));
  const a=str(X.material(m,0)),b=str(X.material(m,1));$('stuff').textContent=a===b?a:a+' · '+b;
@@ -115,11 +118,13 @@ function choose(m){model=m;X.choose(m);$('model').textContent=str(X.name(m));
 const white=[0,2,4,5,7,9,11,12],black=[[1,0],[3,1],[6,3],[8,4],[10,5]];
 $('keys').innerHTML=white.map(s=>`<button class="w" data-s="${s}" aria-label="toets ${s+1}"></button>`).join('')+black.map(([s,i])=>`<button class="b" data-s="${s}" style="left:${(i+1)*12.5-3.7}%" aria-label="toets ${s+1}"></button>`).join('');
 const key=s=>document.querySelector(`#keys [data-s="${s}"]`),touch=new Map();
-function press(id,s){if(touch.get(id)===s)return;release(id,true);touch.set(id,s);down.add(s);key(s)?.classList.add('on');setAuto(false);play(s)}
+function press(id,s,f=1){if(touch.get(id)===s){hit=f;return setForce()}release(id,true);touch.set(id,s);down.add(s);key(s)?.classList.add('on');setAuto(false);play(s,f)}
 function release(id,moving){const s=touch.get(id);if(s===undefined)return;touch.delete(id);down.delete(s);key(s)?.classList.remove('on');if(!moving)lift()}
 const at=e=>{const k=document.elementFromPoint(e.clientX,e.clientY);return k?.dataset?.s};
-$('keys').onpointerdown=e=>{const s=at(e);if(s!==undefined){$('keys').setPointerCapture(e.pointerId);press(e.pointerId,+s);sound();e.preventDefault()}};
-$('keys').onpointermove=e=>{if(touch.has(e.pointerId)){const s=at(e);if(s!==undefined)press(e.pointerId,+s)}};
+// high on a key is soft, halfway natural, the bottom far too hard
+const hard=e=>{const r=$('keys').getBoundingClientRect(),y=(e.clientY-r.top)/r.height;return y<.55?.2+y/.55*.8:y<.65?1:Math.min(2,1+(y-.65)/.3)};
+$('keys').onpointerdown=e=>{const s=at(e);if(s!==undefined){$('keys').setPointerCapture(e.pointerId);press(e.pointerId,+s,hard(e));sound();e.preventDefault()}};
+$('keys').onpointermove=e=>{if(touch.has(e.pointerId)){const s=at(e);if(s!==undefined)press(e.pointerId,+s,hard(e))}};
 $('keys').onpointerup=$('keys').onpointercancel=e=>release(e.pointerId);
 $('keys').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){press('kb',+e.target.dataset.s);sound();e.preventDefault()}};
 $('keys').onkeyup=()=>release('kb');
@@ -140,7 +145,7 @@ function sound(){if(ctx){ctx.resume?.();return}
 $('sound').onclick=()=>{if(!ctx)return sound();const on=ctx.state==='running';on?ctx.suspend():ctx.resume();$('sound').textContent=on?'Geluid aan':'Geluid uit';$('sound').setAttribute('aria-pressed',!on)};
 const line=[0,7,4,12,9,5,7,2];
 function sequence(ms){if(!auto)return;nextAuto-=ms;if(nextAuto>0){if(nextAuto<120&&model<10&&!hold)X.gate(0);return}
- const s=line[step++%line.length];semi=s;X.gate(1);X.note(freq(s));nextAuto=model===18?1100:model<10?420:model<20?380:[430,300,340,240,1300,520,2600,1500,480,600][model-20]}
+ const s=line[step++%line.length];play(s,[1,.6,1,1.45,.8,1,1.9,.5][step%8]);nextAuto=model===18?1100:model<10?420:model<20?380:[430,300,340,240,1300,520,2600,1500,480,600][model-20]}
 const tiles=[...Array(30).keys()];
 $('tiles').innerHTML=tiles.map(m=>`<button aria-pressed="false"><canvas width="128" height="64"></canvas>${str(X.name(m))}</button>`).join('');
 document.querySelectorAll('#tiles button').forEach((b,m)=>b.onclick=()=>{choose(m);sound();if(!auto&&!hold){play(0);setTimeout(lift,500)}$('oled').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})});
