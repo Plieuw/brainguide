@@ -1,4 +1,4 @@
-name: Waveguide DSP tests
+name: BrainGuide core tests
 on:
   push:
   pull_request:
@@ -11,8 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make test
+      - run: make core test
+      - name: Portable core object report
+        run: |
+          size build/sine.o
+          nm -u build/sine.o
+      - name: Archive host development library (not firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sine-0-host-development-library
+          path: |
+            build/libbrainguide-core.a
+            core/sine.h
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test CXXFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+      - name: Independent waveguide regression
+        run: make research-test

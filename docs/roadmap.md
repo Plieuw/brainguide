@@ -12,6 +12,14 @@ rate. Its source is a reference for reusable synthesis primitives and not a
 flashable BRAINS image. Identical resource tables do not establish an
 identical implementation.
 
+## Immediate milestone: SINE-0
+
+The active build now targets the smallest possible sine-only C99 application
+core. The earlier waveguide implementation is retained as opt-in research,
+not linked. Complete the hardware evidence, target build and fixed-tone
+bring-up in [the SINE-0 contract](target-bringup.md) before introducing models,
+CV mapping, or UI.
+
 ## Workstreams
 
 ### A. Hardware and application research
@@ -22,7 +30,7 @@ identical implementation.
 - Determine update validation and recovery procedures for the exact revision.
 - Map and document resource regions independently from code.
 
-### B. Independent waveguide instrument
+### B. Independent waveguide instrument (deferred until SINE-0)
 
 See [architecture and control proposal](waveguide-design.md).
 
@@ -58,7 +66,7 @@ location alone does not demonstrate a safe update or new engine.
 | 2 Application image | Executable layout, version compatibility and interfaces | Open |
 | 3 Board and memory | Exact hardware map and CPU/flash/RAM limits | Open |
 | 4 Recovery | Proven way to recover stock and calibration for this revision | Open |
-| 5 DSP prototype | Automated offline tests and real-time budget | Initial tests pass; target budget unknown |
+| 5 DSP prototype | Automated offline tests and real-time budget | SINE-0 host tests pass; target budget unknown |
 | 6 Firmware build | Linker bounds, validated update, hardware tests | Blocked |
 | 7 Hardware beta | Verified pitch, CV, output and update/recovery tests | Not started |
 

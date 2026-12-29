@@ -2,63 +2,56 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-BrainGuide explores one shared waveguide architecture that can become a family
-of playable acoustic and electroacoustic resonators, rather than a collection
-of unrelated oscillator effects. It builds on the expressive modelling work in
-[Himalia](https://github.com/Plieuw/himalias) and the versioned, memory-conscious
-firmware workflow of [TD3Mod](https://github.com/Plieuw/td3mod).
+Current milestone: **SINE-0 — minimal firmware core**, targeting BRAINS Reloaded
+stock firmware 1.0.3. The active engine is deliberately a single sine oscillator.
+The earlier waveguide experiments are preserved, but are not linked into the
+active core. No replacement firmware or flashable update is available yet.
 
-The first hardware target is BRAINS Reloaded stock firmware **1.0.3**.
-The current software is a standalone DSP research prototype, **not** replacement
-firmware or a flasher.
+## SINE-0
 
-## First implementation
-
-- [Portable waveguide core](dsp/waveguide.hpp): fractional-delay round-trip
-  propagation, string-like and closed/open-tube-like boundary polarity,
-  pluck/strike exciters, external audio excitation, loss control and two taps.
-- [Instrument architecture and proposed BRAINS controls](docs/waveguide-design.md).
-- [Hardware research and development roadmap](docs/roadmap.md).
-- [QSPI resource analysis](docs/qspi-research.md).
-
-Test locally with a C++17 compiler:
+- C99, independent of MCU/toolchain, hardware, operating system and vendor DSP.
+- One 32-bit phase accumulator, pitch supplied in millihertz at control rate.
+- 65-entry Q15 quarter-wave table (130 bytes), with linear interpolation.
+- Default 96 kHz, configurable to the verified actual audio rate.
+- Default 440 Hz, identical OUT 1/OUT 2 at half normalized full scale.
+- No FX, envelopes, model selection, waveguide or display driver.
+- 12 bytes of oscillator state; no heap or floating-point math in audio callback.
+- Explicit hardware integration boundary: [target bring-up contract](docs/target-bringup.md).
 
 ```sh
-make test
+make                 # build/libbrainguide-core.a (host static library)
+make test            # sine tests at 48 and 96 kHz
+make research-test   # independent earlier waveguide experiment
+make firmware        # intentionally fails until the real target is verified
 ```
 
-The test suite checks pitch at 48/96 kHz, nominal decay, separate pickup
-signals, excitation, reset and stability under control changes. No firmware
-or hardware drivers are needed.
+The archive is a development library for the compiler that builds it,
+**not a BRAINS firmware image**.
 
-## Research status
+## Research and next steps
+
+- [SINE-0 implementation](core/sine.c) and [C interface](core/sine.h)
+- [Target bring-up contract](docs/target-bringup.md)
+- [Hardware and application research](docs/qspi-research.md)
+- [Development roadmap](docs/roadmap.md)
+- [Preserved waveguide design and research](docs/waveguide-design.md)
 
 | Item | Status |
 | --- | --- |
-| Public BRAINS Reloaded QSPI image | Downloaded and fingerprinted |
-| QSPI image packaging | Verified offline (Speck-64/128 CBC) |
-| v1.0.2 versus v1.0.3 QSPI downloads | Byte-identical |
-| Mutable Instruments DSP tables | 12 complete byte-for-byte matches |
-| Sine lookup table | 1024 points per cycle; 1281 stored samples |
-| Standalone waveguide DSP | Initial implementation; host tests passing |
-| Actual application firmware | Not located |
+| Minimal sine engine | Host-tested at 48 and 96 kHz |
+| Portable core library | Builds; target object not yet compiled |
+| QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
+| Original executable firmware | Not located |
 | MCU, RAM, flash and hardware revision | Not confirmed |
 | BRAINS-specific update and recovery path | Not verified |
-| Flashable BrainGuide build | Not available |
+| Flashable BrainGuide build | Blocked |
 
-The downloaded QSPI image appears to contain synthesis resources rather than the
-complete executable application. This is a working hypothesis, not a fully mapped
-memory layout.
+The downloaded QSPI package appears to contain synthesis resources rather than
+the complete executable. Do not treat it as an application update target.
 
-## Principles
-
-- Model travelling waves, excitation, reflection and energy loss first.
-- Make the existing controls musically coherent across models.
-- Share DSP state where possible; bound memory and audio-rate cost.
-- Keep manufacturer firmware, extracted binaries and raw device dumps out of
-  this repository.
-- Do not flash unverified images or overwrite bootloader/calibration regions.
-
-BrainGuide is independent of Behringer and Music Tribe. Trademark names identify
-the target hardware only. Repository license: GPLv3 (see [LICENSE](LICENSE));
-preserve the notices and licenses of separately incorporated open-source code.
+BrainGuide builds on expressive modelling in
+[Himalia](https://github.com/Plieuw/himalias) and the versioned firmware workflow
+of [TD3Mod](https://github.com/Plieuw/td3mod). It is independent of Behringer and
+Music Tribe. Trademark names identify target hardware only. Repository license:
+GPLv3 (see [LICENSE](LICENSE)). Manufacturer firmware and extracted binaries
+are excluded.
