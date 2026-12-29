@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -47,13 +47,20 @@ target-test: build/brains_target_test
 pack-test:
 	python3 tests/pack_test.py
 
-# Ten models and real-time DMA service tests (no connected hardware).
+# Model and real-time DMA service tests (no connected hardware).
 wind-test: build/wind_test
 	./build/wind_test
 
 build/wind_test: tests/wind_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/wind_test.c -lm -o $@
+
+string-test: build/string_test
+	./build/string_test
+
+build/string_test: tests/string_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/string_test.c -lm -o $@
 
 wind-target-test: build/wind_target_test
 	./build/wind_target_test

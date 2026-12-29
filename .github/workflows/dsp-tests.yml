@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make core test target-test pack-test wind-test wind-target-test
+      - run: make core test target-test pack-test wind-test string-test wind-target-test
       - name: Portable core object report
         run: |
           size build/sine.o build/allpass.o
@@ -19,7 +19,7 @@ jobs:
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test target-test wind-test wind-target-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test target-test wind-test string-test wind-target-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
   brains-preview:
@@ -37,6 +37,6 @@ jobs:
       - name: Archive experimental record pair (not device tested)
         uses: actions/upload-artifact@v4
         with:
-          name: BrainGuide-WIND-0.2-PREVIEW-UNTESTED
+          name: BrainGuide-GUIDE-0.3-PREVIEW-UNTESTED
           path: build/brains/
           if-no-files-found: error

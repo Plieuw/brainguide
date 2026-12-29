@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / WIND-0.2 BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.3 BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * No display, ADC, settings, USB or flash operations. */
@@ -117,9 +117,14 @@ static bg_frame last;
 static uint32_t fade;
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
+static unsigned chord_latched;
 static void short_wait(void){for(volatile unsigned i=0;i<24u;++i){}}
+uint32_t bg_model_indicator_word(unsigned model){
+    if(model>=BG_MODEL_COUNT)return UINT32_C(0xf00000);
+    return (UINT32_C(1)<<((model%BG_WIND_MODELS)*2u+model/BG_WIND_MODELS))|UINT32_C(0xf00000);
+}
 static void indicator(unsigned model){
-    const uint32_t bits=(UINT32_C(1)<<(model*2u))|UINT32_C(0xf00000);
+    const uint32_t bits=bg_model_indicator_word(model);
     LO(GPIOE,4);
     for(unsigned i=24;i>0;--i){
         if(bits&(UINT32_C(1)<<(i-1u))) HI(GPIOE,6); else LO(GPIOE,6);
@@ -136,7 +141,7 @@ static void panel(void){
     HI(GPIOE,4);LO(GPIOE,6);LO(GPIOE,12);
     pin(GPIOE,4,1);pin(GPIOE,6,1);pin(GPIOE,12,1);
     pin(GPIOD,10,0);pin(GPIOD,9,0);
-    stable_keys=key_candidate=read_keys();key_count=24;
+    stable_keys=key_candidate=read_keys();key_count=24;chord_latched=stable_keys==3u;
     indicator(wind.model);
 }
 static void keys(void){
@@ -145,8 +150,11 @@ static void keys(void){
     if(key_count<24u){++key_count;return;}
     if(k==stable_keys)return;
     stable_keys=k;
-    if(k==1u)pending=(pending+1u)%BG_WIND_MODELS;
-    else if(k==2u)pending=(pending+BG_WIND_MODELS-1u)%BG_WIND_MODELS;
+    if(k==0u){chord_latched=0;return;}
+    if(chord_latched)return;
+    if(k==3u){chord_latched=1;if(pending==wind.model)bg_wind_retrigger(&wind);return;}
+    if(k==1u)pending=(pending+1u)%BG_MODEL_COUNT;
+    else if(k==2u)pending=(pending+BG_MODEL_COUNT-1u)%BG_MODEL_COUNT;
 }
 static int16_t scale(int32_t v){
     int32_t x=v*LEVEL/16383;

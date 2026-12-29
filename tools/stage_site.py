@@ -31,10 +31,10 @@ for part in ("data", "program"):
 manifest["firmware"] = firmware
 (OUT / "installer" / "release.json").write_text(json.dumps(manifest, indent=2)+"\n")
 (OUT / "firmware" / "SHA256SUMS").write_text("".join(f"{e['sha256']}  {e['file']}\n" for e in firmware.values()))
-if manifest["version"].startswith("WIND"):
+if manifest.get("modelCount"):
     demos = sorted((ROOT / "build" / "wind-demos").glob("*.wav"))
-    if len(demos) != 10:
-        raise ValueError("Expected ten generated waveguide auditions")
+    if len(demos) != manifest["modelCount"]:
+        raise ValueError("Incorrect number of waveguide auditions")
     (OUT / "demos").mkdir()
     for demo in demos:
         with wave.open(str(demo)) as wav:

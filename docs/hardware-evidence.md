@@ -136,3 +136,10 @@ hardware recovery is claimed.
 
 All generated files are newly compiled BrainGuide code or its original empty
 resource record. No stock or decoded manufacturer program data is distributed.
+
+## GUIDE-0.3 update
+
+The active preview extends WIND-0.2 with ten string models in the same two
+delay lines. Host register tests cover twenty choices, both indicator banks,
+retrigger and overrun mute. See [string bank](string-models.md). The recovery
+blocker and physical testing requirements above remain unchanged.

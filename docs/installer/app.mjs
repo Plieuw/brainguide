@@ -33,7 +33,7 @@ async function load(){
       $('previewLink').style.display='inline-block';
     }
     if(!manifest.installApproved||!manifest.stock?.program?.sha256){
-      status('Wacht op herstelbestand','De WIND-0.2-testbuild is gebouwd. De originele 1.0.3-programmafirmware is nog niet bevestigd; installeren is daarom vergrendeld.');
+      status('Wacht op herstelbestand','De '+manifest.version+'-testbuild is gebouwd. De originele 1.0.3-programmafirmware is nog niet bevestigd; installeren is daarom vergrendeld.');
     } else if(!support){
       status('Browser niet geschikt','Open de pagina in Chrome of Edge op een computer.','bad');
     } else if(!firmware){

@@ -8,10 +8,14 @@ extern "C" {
 #define BG_WIND_RATE UINT32_C(48000)
 #define BG_WIND_CAPACITY 2048u
 #define BG_WIND_MODELS 10u
+#define BG_STRING_MODELS 10u
+#define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)
 enum bg_wind_model {
     BG_TRUMPET, BG_TROMBONE, BG_FLUGELHORN, BG_TUBA,
     BG_RECORDER, BG_PANFLUTE, BG_CLARINET, BG_TRANSVERSE_FLUTE,
-    BG_BRASS_REED, BG_BREATH_PRISM
+    BG_BRASS_REED, BG_BREATH_PRISM,
+    BG_GUITAR, BG_VIOLIN, BG_CELLO, BG_CONTRABASS, BG_SITAR,
+    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_GLASS_BOW, BG_GRAVITY_HARP
 };
 typedef struct {
     const char *name;
@@ -36,12 +40,18 @@ typedef struct {
     int32_t exc_x, exc_y;
     int32_t dc_x, dc_y;
     int16_t pressure, color, previous_out, jet;
-    uint8_t model, gate;
+    /* String family retains the same two delay lines; extra scalars only. */
+    int32_t body_low, body_mid, bridge_previous;
+    uint32_t string_tap_delay_q16;
+    uint16_t pluck_total[2], pluck_remaining[2], pluck_position[2];
+    int16_t pluck_level, string_gain[2];
+    uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
 int bg_wind_init(bg_wind *w, uint32_t rate);
 int bg_wind_select(bg_wind *w, unsigned model);
 int bg_wind_pitch(bg_wind *w, uint32_t millihz);
+void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);
 #ifdef __cplusplus

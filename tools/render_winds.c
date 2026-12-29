@@ -12,9 +12,9 @@ static void u32(FILE *f,uint32_t v){u16(f,(uint16_t)v);u16(f,(uint16_t)(v>>16));
 int main(int argc,char **argv){
     if(argc!=2)return 2;
     const unsigned frames=BG_WIND_RATE*2u;
-    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism"};
+    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism","guitar","violin","cello","contrabass","sitar","mandolin","viola","hollywood-boombass","glass-bow","gravity-harp"};
     if(!bg_wind_init(&w,BG_WIND_RATE))return 2;
-    for(unsigned m=0;m<BG_WIND_MODELS;++m){
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
         char path[512];
         if(snprintf(path,sizeof path,"%s/%02u-%s.wav",argv[1],m+1,names[m])>=(int)sizeof path)return 2;
         FILE *f=fopen(path,"wb");if(!f)return 2;
@@ -24,12 +24,12 @@ int main(int argc,char **argv){
         for(unsigned n=0;n<frames;++n){
             if((n&255u)==0){
                 unsigned t=n<BG_WIND_RATE?n:BG_WIND_RATE;
-                int pressure=15000+(int)(8500u*t/BG_WIND_RATE);
+                int pressure=m<BG_WIND_MODELS?15000+(int)(8500u*t/BG_WIND_RATE):23500;
                 bg_wind_controls(&w,(int16_t)pressure,16384,n<BG_WIND_RATE*5u/4u);
             }
             bg_frame b=bg_wind_tick(&w);u16(f,(uint16_t)b.out1);u16(f,(uint16_t)b.out2);
         }
         int failed=ferror(f);failed|=fclose(f)!=0;if(failed)return 2;
     }
-    puts("Rendered ten original wind-model test tones.");
+    puts("Rendered twenty original waveguide-model test tones.");
 }

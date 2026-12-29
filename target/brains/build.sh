@@ -9,7 +9,7 @@ done
 mkdir -p build/brains
 OUT=build/brains
 case "${1:-wind}" in
-  wind) VERSION=WIND-0.2; MODE=-DBRAIN_WIND; EXTRA=core/wind.c ;;
+  wind) VERSION=GUIDE-0.3; MODE=-DBRAIN_WIND; EXTRA=core/wind.c ;;
   sine) VERSION=SINE-0.1; MODE=; EXTRA= ;;
   *) echo "Unknown preview mode"; exit 1 ;;
 esac

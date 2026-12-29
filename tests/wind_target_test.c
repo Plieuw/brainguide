@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#include "../core/wind.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -14,6 +15,7 @@ extern uint32_t bg_dma[];
 extern void main_loop(int);
 extern int bg_wind_service(void);
 extern unsigned bg_wind_selected(void);
+extern uint32_t bg_model_indicator_word(unsigned);
 static struct{uint32_t a,v;} cells[128];
 static unsigned used;
 static uint32_t *cell(uint32_t a){
@@ -61,14 +63,23 @@ int main(void){
     int peak=0,different=0;
     for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}
     assert(peak>100&&different>0);
-    for(unsigned m=1;m<10;++m){
+    for(unsigned m=1;m<BG_MODEL_COUNT;++m){
         *cell(GPIOD+0x10u)=1u<<9;blocks(110);
         assert(bg_wind_selected()==m);
         *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
     }
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);assert(bg_wind_selected()==0);
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-    *cell(GPIOD+0x10u)=1u<<10;blocks(110);assert(bg_wind_selected()==9);
+    *cell(GPIOD+0x10u)=1u<<10;blocks(110);assert(bg_wind_selected()==BG_MODEL_COUNT-1);
+    assert(bg_model_indicator_word(0)==0xf00001u);
+    assert(bg_model_indicator_word(9)==0xf40000u);
+    assert(bg_model_indicator_word(10)==0xf00002u);
+    assert(bg_model_indicator_word(19)==0xf80000u);
+    /* Both held retriggers, staggered release must not select another model. */
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+    *cell(GPIOD+0x10u)=0;blocks(110);
+    *cell(GPIOD+0x10u)=1u<<9;blocks(110);
+    assert(bg_wind_selected()==BG_MODEL_COUNT-1);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
-    puts("Wind target: all 10 button choices, wraparound, active-half isolation, DMA overrun mute passed.");
+    puts("Wind target: all 20 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
 }

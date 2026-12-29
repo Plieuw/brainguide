@@ -1,5 +1,6 @@
 {
-  "version": "WIND-0.2",
+  "version": "GUIDE-0.3",
+  "modelCount": 20,
   "installApproved": false,
   "stock": {
     "version": "1.0.3",

@@ -27,12 +27,19 @@ and a first-order phase-only all-pass output. The same standalone all-pass
 primitive can later be evaluated for waveguide dispersion; no waveguide is
 linked into this preview.
 
-## Active milestone: WIND-0.2
+## Prior milestone: WIND-0.2
 
 Ten shared driven wind models are integrated into the streaming DMA preview.
 See [model design, controls and measurements](wind-models.md). Initial firmware
 selects models via buttons at fixed default notes; calibrated playing controls
 and real device validation are future milestones, gated on stock recovery.
+
+## Active milestone: GUIDE-0.3
+
+Twenty models share two delay lines; the string bank adds plucked and bowed
+exciters, body radiation, bridge contact and coupled courses. See
+[string models and host measurements](string-models.md). The panel simulation
+selects both banks and retriggers with both buttons. Recovery gate unchanged.
 
 ## Workstreams
 

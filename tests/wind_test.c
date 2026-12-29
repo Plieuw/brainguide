@@ -42,7 +42,7 @@ int main(void){
     /* Distinct brass vs reeds vs air jet, and two explicitly coupled models. */
     assert(fabs(signatures[BG_TRUMPET]-signatures[BG_CLARINET])>.01);
     assert(bg_wind_info(BG_BRASS_REED)->secondary && bg_wind_info(BG_BREATH_PRISM)->secondary);
-    assert(!bg_wind_select(&w,BG_WIND_MODELS));
+    assert(!bg_wind_select(&w,BG_MODEL_COUNT));
     assert(!bg_wind_pitch(&w,0));assert(!bg_wind_pitch(&w,UINT32_MAX));
     for(unsigned m=0;m<BG_WIND_MODELS;++m){
         assert(bg_wind_select(&w,m));assert(bg_wind_pitch(&w,110000));bg_wind_controls(&w,32767,32767,1);
