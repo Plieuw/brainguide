@@ -87,7 +87,7 @@ typedef struct {
     bg_panel panel;
     int16_t mod[BG_MODS];
     int32_t envelope;
-    uint32_t flutter_phase;
+    uint32_t flutter_phase,hum_phase;
     uint8_t panel_on,panel_count;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;

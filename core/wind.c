@@ -55,20 +55,21 @@ static int32_t mix(int32_t a,int32_t b,int32_t t) {return a+mul(b-a,t);}
 enum { PD, COLOR, NOISE, COMB, POINT, RING, STIFF, SIZE, FOCUS, SPREAD, BUZZ, ATTACK, DETUNE, ALLOY, FLUTTER, CHIFF };
 typedef struct {uint8_t target;int8_t low,high;} route;    /* percent at each end */
 typedef struct {const char *name;route to[3];} macro;
+/* For winds ALLOY is a hummed second voice and BUZZ a rattling bell. */
 static const macro macros[BG_MODEL_COUNT][BG_KNOBS]={
- /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,35}}},{"Blare",{{PD,-100,60},{COMB,0,60},{COLOR,0,90}}}},
- /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COLOR,-70,30}}},{"Rasp",{{PD,-100,50},{NOISE,-50,45}}}},
- /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,70},{COLOR,-60,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Edge",{{PD,-100,100}}}},
- /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{PD,-60,30}}},{"Pedal",{{RING,-60,90},{FOCUS,-70,100},{ATTACK,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60}}}},
- /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,60},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{NOISE,-40,55}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
- /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,100},{COLOR,-60,60}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,-60,100},{COMB,-60,60}}}},
- /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{PD,-70,30},{NOISE,-40,45}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{NOISE,-40,60},{SIZE,0,-70}}}},
- /* transverse flute */ {{"Embouchure",{{POINT,-100,40},{COMB,100,-90},{SIZE,80,0}}},{"Air",{{NOISE,-100,80},{COLOR,-50,70}}},{"Tongue",{{FLUTTER,-100,100},{CHIFF,-60,60}}},{"Edge",{{PD,-100,60},{FOCUS,0,60}}}},
+ /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{ATTACK,40,-50},{SIZE,0,-40}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,35}}},{"Blare",{{PD,-100,60},{COMB,0,60},{FOCUS,0,50}}}},
+ /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{CHIFF,-60,60}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COMB,-40,60}}},{"Rasp",{{PD,-80,30},{BUZZ,0,100}}}},
+ /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,70},{COLOR,-100,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Duet",{{PD,-100,20},{ALLOY,0,100}}}},
+ /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{ATTACK,-50,50}}},{"Pedal",{{ALLOY,0,-100},{FOCUS,-70,60},{RING,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60},{BUZZ,0,50}}}},
+ /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,60},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{COMB,0,60}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
+ /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,100},{COLOR,-100,60},{COMB,-40,0}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,0,100},{COMB,-100,60}}}},
+ /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{SIZE,30,-40},{NOISE,-40,60}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{BUZZ,0,80},{SIZE,0,-70}}}},
+ /* transverse flute */ {{"Embouchure",{{POINT,-100,40},{COMB,100,-90},{SIZE,80,0}}},{"Air",{{NOISE,-100,80},{COLOR,-100,70},{FOCUS,-60,0}}},{"Tongue",{{FLUTTER,-100,100},{CHIFF,-60,60}}},{"Sing",{{PD,-100,30},{ALLOY,0,90}}}},
  /* brass reed */ {{"Throat",{{SIZE,100,-80},{FOCUS,20,40}}},{"Reed",{{COLOR,-100,100},{NOISE,-50,30}}},{"Drone",{{SPREAD,-100,100},{RING,-70,90},{ATTACK,-40,80}}},{"Snarl",{{PD,-100,30},{COMB,-60,60}}}},
- /* breath prism */ {{"Vowel",{{SIZE,75,-75},{FOCUS,40,20}}},{"Whisper",{{NOISE,-80,100},{PD,30,-90}}},{"Choir",{{FLUTTER,40,-100},{SPREAD,-100,100},{DETUNE,0,60}}},{"Voice",{{PD,-100,40},{COLOR,-40,60}}}},
+ /* breath prism */ {{"Vowel",{{SIZE,75,-75},{FOCUS,40,20}}},{"Whisper",{{NOISE,-100,100},{PD,0,-70},{FOCUS,-70,0}}},{"Choir",{{FLUTTER,40,-100},{SPREAD,-100,100},{DETUNE,0,60}}},{"Voice",{{PD,-60,40},{COLOR,-80,40},{BUZZ,0,50}}}},
  /* guitar */ {{"Wire",{{STIFF,-100,100},{COLOR,-100,30},{SIZE,30,-20}}},{"Pluck",{{POINT,90,-90},{COLOR,-60,70}}},{"Sustain",{{RING,-65,90}}},{"Fret",{{BUZZ,0,100},{SIZE,80,0},{CHIFF,-100,60}}}},
  /* violin */ {{"Body",{{SIZE,-90,100}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80},{COMB,-90,50}}},{"Rosin",{{NOISE,-100,100},{CHIFF,-100,100},{ATTACK,90,-70}}},{"Grit",{{BUZZ,0,100},{FOCUS,-90,0},{COLOR,-70,0}}}},
- /* cello */ {{"Body",{{SIZE,-100,90},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,45},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,100},{FOCUS,90,0},{COLOR,-90,0}}}},
+ /* cello */ {{"Body",{{SIZE,-100,55},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,45},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,100},{FOCUS,90,0},{COLOR,-90,0}}}},
  /* contrabass */ {{"Body",{{SIZE,-100,70},{RING,-50,60},{FOCUS,40,70}}},{"Bow point",{{POINT,100,-100},{COLOR,-100,100},{COMB,-90,60}}},{"Growl",{{FLUTTER,-80,90},{NOISE,-40,50}}},{"Rattle",{{BUZZ,0,100},{FOCUS,-100,40}}}},
  /* sitar */ {{"Sympathy",{{SPREAD,-100,100},{DETUNE,-60,60},{FOCUS,-50,100}}},{"Mizrab",{{POINT,90,-80},{COLOR,-70,80},{CHIFF,-80,60}}},{"Sustain",{{RING,-65,90}}},{"Jawari",{{BUZZ,-100,80},{STIFF,-60,60},{COLOR,-50,30}}}},
  /* mandolin */ {{"Courses",{{DETUNE,-60,100},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,100},{SIZE,30,-50}}}},
@@ -302,6 +303,14 @@ static int32_t flutter(const bg_wind *w,int32_t breath){
     if(!d)return breath;
     const int32_t depth=d<0?-d*2/3:d,dip=(bg_sine_q15(w->flutter_phase)+32767)/2;
     return breath-mul(mul(breath,depth),dip*7/8);
+}
+/* Singing into the horn: a second voice a fifth (above noon) or an octave below
+ * the note opens and closes the lips. The played pitch stays. */
+static int32_t hum(bg_wind *w,int32_t breath){
+    const int32_t d=w->mod[ALLOY];
+    if(!d)return breath;
+    w->hum_phase+=d>0?(uint32_t)(((uint64_t)w->step*2u)/3u):w->step/2u;
+    return breath-mul(mul(breath,d<0?-d:d),(bg_sine_q15(w->hum_phase)+32767)/2*7/8);
 }
 static int32_t attack_shift(const bg_wind *w,const bg_wind_preset *p){return clip(p->attack_shift+amount(w,ATTACK,5),4,14);}
 /* Decaying articulation envelope, Q15. */
@@ -627,6 +636,7 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
     w->jet=(int16_t)mix(w->jet,v,16500);
     return w->jet;
 }
+static int32_t buzzing_bridge(bg_wind *w,int32_t x,int32_t amount,int32_t rattle);
 static bg_frame pipe_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
     const voice_profile *voice=&voices[w->model];
@@ -637,13 +647,13 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t diff=target-w->breath_q8;
     w->breath_q8+=diff>=0?(diff>>attack_shift(w,p)):-((-diff)>>p->release_shift);
     if(!w->gate&&w->breath_q8<512)w->breath_q8=0;
-    const int32_t breath=flutter(w,w->breath_q8/256);
+    const int32_t breath=hum(w,flutter(w,w->breath_q8/256));
     const int32_t color=w->color_q8/256;
-    const int32_t loss=clip(w->loss-(color-16384)/4,900,16384);
+    const int32_t loss=clip(w->loss-(color-16384)*2/3,900,16384);
     int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     wave_read(w,p,loss,taps);
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
-    const int32_t depth=mul(clip(voice->pd+amount(w,PD,30000),0,32767),breath)+mul(voice->pd_onset,onset)+(color-16384)/3;
+    const int32_t depth=mul(clip(voice->pd+amount(w,PD,30000),0,32767),breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     int32_t s=p->closed?pd_odd(w->phase,w->step,depth):pd_sine(w->phase,w->step,depth);
     w->phase+=w->step;
     const int32_t drive=clip(p->pulse+(color-16384)/2+breath/8,1500,30000);
@@ -668,7 +678,8 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t raw=mul(bore,22000)+mul(inject,10500)+mul(bore-w->previous_out,p->radiation);
     w->previous_out=(int16_t)bore;
     raw=clip(raw,-32767,32767);
-    raw=voice_body(w,voice,raw);
+    if(w->mod[BUZZ]>0)raw=buzzing_bridge(w,raw/2,0,w->mod[BUZZ])*2;
+    raw=voice_body(w,voice,clip(raw,-32767,32767));
     /* DC blocker 0.995; normalized headroom for the phase-only stereo path. */
     int32_t hp=clip(raw-w->dc_x+mul(w->dc_y,32604),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;
