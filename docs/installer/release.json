@@ -1,0 +1,10 @@
+{
+  "version": "SINE-0",
+  "installApproved": false,
+  "stock": {
+    "version": "1.0.3",
+    "data": {"size": 932632, "sha256": "9536c7e1e414a0e7497ef1ba1600739eac1edb513b01cb0221f8d0146f5459b9"},
+    "program": {"size": 262208, "sha256": null}
+  },
+  "firmware": null
+}

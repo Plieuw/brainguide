@@ -8,6 +8,14 @@ The earlier waveguide experiments are preserved, but are not linked into the
 active core. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
+## Browser installer
+
+[Open BrainGuide installation](https://plieuw.github.io/brainguide/). The GitHub Pages
+workflow builds SINE-0 and fingerprints both update records. The installer remains
+locked until the stock 1.0.3 recovery pair and board compatibility are verified.
+Official recovery is linked to SynthTribe; original files are never uploaded or
+redistributed. See [installer policy and protocol notes](docs/installer/README.md).
+
 ## SINE-0
 
 - C99, independent of MCU/toolchain, hardware, operating system and vendor DSP.

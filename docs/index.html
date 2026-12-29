@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainGuide — installatie</title>
+<style>
+:root{color-scheme:dark;--bg:#141716;--panel:#1d211f;--line:#353c37;--fg:#e8eee8;--muted:#a9b5ad;--accent:#b9fa98;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0}main{max-width:620px;margin:0 auto;padding:52px 22px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:32px}.mark{font-size:30px;font-weight:700;color:var(--accent);line-height:1}h1{font-size:29px;letter-spacing:-.8px;margin:0}header p{margin:0;color:var(--muted);font-size:14px}
+section{padding:21px;background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:14px}h2{font-size:18px;margin:0 0 6px}p{margin:0 0 14px}small,.quiet{color:var(--muted);font-size:14px}button,.button{display:block;width:100%;border:1px solid var(--accent);border-radius:7px;padding:12px 14px;font:inherit;font-weight:650;text-align:center;text-decoration:none;background:var(--accent);color:#152216;cursor:pointer}button:disabled{background:#303732;color:#adb9ae;border-color:#48524a;cursor:not-allowed}a{color:var(--accent)}.button.secondary{color:var(--fg);border-color:#566058;background:transparent}.outline{background:transparent;color:var(--accent)}.status{color:#e6c58e;font-weight:600;margin:0 0 12px}.status[data-kind=ok]{color:var(--accent)}.status[data-kind=bad]{color:#ffb4a9}details{margin-top:16px}summary{cursor:pointer;color:var(--muted)}input[type=file]{font:inherit;width:100%;margin:12px 0;color:var(--muted);font-size:14px}input[type=checkbox]{accent-color:var(--accent)}label{display:block;font-size:14px;margin:14px 0}progress{width:100%;accent-color:var(--accent);height:12px}footer{color:var(--muted);font-size:13px;margin:18px 0;text-align:center}#previewLink{display:none;margin-top:12px}
+</style>
+</head>
+<body><main>
+<header><div class="mark" aria-hidden="true">∿</div><div><h1>BrainGuide</h1><p>Behringer BRAINS · USB-installatie</p></div></header>
+<section aria-labelledby="install-title">
+<h2 id="install-title">SINE-0</h2>
+<p class="quiet">Een minimale sinusoscillator op beide uitgangen. Geen effecten of bediening.</p>
+<p id="status" class="status" role="status" aria-live="polite">Firmware controleren…</p>
+<p id="message" class="quiet">Installatie blijft geblokkeerd totdat de originele herstelset is geverifieerd.</p>
+<label><input id="agree" type="checkbox" disabled> Ik begrijp dat BrainGuide experimentele firmware is.</label>
+<button id="install" disabled>BrainGuide installeren</button>
+<progress id="progress" max="1" value="0" hidden></progress>
+<a id="previewLink" href="firmware/SHA256SUMS">Buildvingerafdrukken bekijken</a>
+<noscript><p>Voor installatie en bestandscontrole is JavaScript nodig.</p></noscript>
+</section>
+<section aria-labelledby="restore-title">
+<h2 id="restore-title">Origineel herstellen</h2>
+<p class="quiet">Gebruik de officiële SynthTribe-app om de fabrieksfirmware te herstellen.</p>
+<a class="button secondary" href="https://www.behringer.com/en/products/0720-ABP" target="_blank" rel="noopener">Open Behringer SynthTribe</a>
+<details><summary>Originele 1.0.3-bestanden controleren</summary>
+<label for="stockFiles">Selecteer beide originele BIN-bestanden. Ze blijven lokaal in je browser.</label>
+<input id="stockFiles" type="file" accept=".bin" multiple>
+<p id="stockInfo" class="quiet" role="status" aria-live="polite">Nog geen herstelset geselecteerd.</p>
+<button id="restore" class="outline" disabled>Origineel herstellen via USB</button>
+</details>
+</section>
+<footer>Chrome of Edge op een computer · <a href="https://github.com/Plieuw/brainguide">Broncode</a><p>Onafhankelijk project; niet verbonden met Behringer.</p></footer>
+</main><script type="module" src="installer/app.mjs"></script></body></html>
