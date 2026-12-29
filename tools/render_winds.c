@@ -14,7 +14,7 @@ int main(int argc,char **argv){
     const int expressive=argc==3&&!strcmp(argv[2],"expressive");
     if(argc==3&&!expressive)return 2;
     const unsigned frames=BG_WIND_RATE*2u;
-    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism","guitar","violin","cello","contrabass","sitar","mandolin","viola","hollywood-boombass","glass-bow","gravity-harp"};
+    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism","guitar","violin","cello","contrabass","sitar","mandolin","viola","hollywood-boombass","singing-bowl","gravity-harp"};
     if(!bg_wind_init(&w,BG_WIND_RATE))return 2;
     for(unsigned m=0;m<BG_MODEL_COUNT;++m){
         char path[512];
@@ -24,7 +24,7 @@ int main(int argc,char **argv){
         u32(f,BG_WIND_RATE);u32(f,BG_WIND_RATE*4u);u16(f,4);u16(f,16);fwrite("data",1,4,f);u32(f,frames*4);
         bg_wind_select(&w,m);
         const uint32_t pitch=bg_wind_info(m)->pitch_millihz;
-        const int plucked=m==BG_GUITAR||m==BG_SITAR||m==BG_MANDOLIN||m==BG_HOLLYWOOD_BOOMBASS||m==BG_GRAVITY_HARP;
+        const int plucked=m==BG_GUITAR||m==BG_SITAR||m==BG_MANDOLIN||m==BG_HOLLYWOOD_BOOMBASS||m==BG_GRAVITY_HARP||m==BG_SINGING_BOWL;
         const unsigned bend=plucked?BG_WIND_RATE/16u:BG_WIND_RATE/3u;
         for(unsigned n=0;n<frames;++n){
             if(expressive){

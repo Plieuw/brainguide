@@ -10,7 +10,7 @@ static uint32_t running_pitch(const bg_wind *a){
     return (uint32_t)(((uint64_t)a->step*a->rate*1000u+(UINT64_C(1)<<31))>>32);
 }
 static int is_pluck(unsigned m){
-    return m==BG_GUITAR||m==BG_SITAR||m==BG_MANDOLIN||m==BG_HOLLYWOOD_BOOMBASS||m==BG_GRAVITY_HARP;
+    return m==BG_GUITAR||m==BG_SITAR||m==BG_MANDOLIN||m==BG_HOLLYWOOD_BOOMBASS||m==BG_GRAVITY_HARP||m==BG_SINGING_BOWL;
 }
 static bg_frame tick(void){
     const uint32_t old_phase=w.phase;

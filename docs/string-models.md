@@ -16,7 +16,7 @@ corner). This is phase stereo, not a measured binaural HRTF.
 | 16 | Mandolin | 392.00 | Two nearly unison plucked courses (~6 cents) |
 | 17 | Viola | 261.63 | Bow friction, warmer midrange |
 | 18 | Hollywood Boombass | 55.00 | Original cinematic pluck, octave-lower coupled string |
-| 19 | Glass Bow | 329.63 | Experimental bowed string, buzzing bridge, higher fifth |
+| 19 | Singing Bowl | 196.00 | Struck bowl, inharmonic beating modes ([details](acoustic-voices.md)); replaced Glass Bow |
 | 20 | Gravity Harp | 146.83 | Experimental pluck, coupled lower fifth and body |
 
 Plucks use a finite displacement/noise burst with no ongoing oscillator drive.
@@ -49,7 +49,6 @@ direct RMS (Q15 units), peak and all-pass RMS ratio:
 | Mandolin | 1772 | 0 | 9698 | 1.0000 |
 | Viola | 4789 | 5185 | 10698 | 0.9995 |
 | Hollywood Boombass | 2396 | 287 | 5621 | 1.0000 |
-| Glass Bow | 4990 | 5367 | 13411 | 0.9998 |
 | Gravity Harp | 1669 | 17 | 7240 | 1.0000 |
 
 Plucks naturally have a lower time-averaged RMS than sustained bows. Tests

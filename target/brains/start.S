@@ -39,6 +39,43 @@ reset:
     str r2, [r0]
     dsb
     isb
+#ifdef BRAIN_WIND
+    /* From BRAINIAC firmware/brains/start.S. The DMA buffer is cleaned to
+     * memory after each rendered half (clean_region in main.c). */
+    movs r1, #0
+    ldr r0, =0xe000ed94      /* memory protection off: default map */
+    dmb
+    str r1, [r0]
+    dsb
+    isb
+    ldr r0, =0xe000ed14      /* data cache: if off, forget its contents and turn it on */
+    ldr r7, [r0]
+    tst r7, #(1 << 16)
+    bne 7f
+    ldr r0, =0xe000ed84
+    str r1, [r0]
+    dsb
+    ldr r0, =0xe000ed80
+    ldr r1, [r0]
+    ubfx r2, r1, #13, #15
+    ubfx r3, r1, #3, #10
+    ldr r0, =0xe000ef60
+5:  mov r4, r3
+6:  lsl r5, r4, #30
+    orr r5, r5, r2, lsl #5
+    str r5, [r0]
+    subs r4, r4, #1
+    bpl 6b
+    subs r2, r2, #1
+    bpl 5b
+    dsb
+    ldr r0, =0xe000ed14
+    orr r7, r7, #(1 << 16)
+    str r7, [r0]
+    dsb
+    isb
+7:
+#endif
     ldr r0, =__bss_start
     ldr r1, =__bss_end
     movs r2, #0

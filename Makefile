@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c dsp/vector_waveguide.c
-WIND_HDR = core/wind.h dsp/vector_waveguide.h
+WIND_SRC = core/wind.c dsp/vector_waveguide.c dsp/resonator.c
+WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -26,7 +26,11 @@ build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sin
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o
+build/resonator.o: dsp/resonator.c dsp/resonator.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
+
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -74,6 +78,13 @@ expressive-test: build/expressive_test
 build/expressive_test: tests/expressive_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/expressive_test.c -lm -o $@
+
+voice-test: build/voice_test
+	./build/voice_test
+
+build/voice_test: tests/voice_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/voice_test.c -lm -o $@
 
 wind-target-test: build/wind_target_test
 	./build/wind_target_test

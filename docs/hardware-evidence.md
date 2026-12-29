@@ -151,3 +151,16 @@ BANK and MODEL selection semantics now follow the stock controls. One model
 uses the shared vector-feedback engine and sample arena; no analog register
 initialization or calibration writes have been introduced. Recovery remains
 blocked.
+
+## GUIDE-0.6-acoustic-dev (development branch)
+
+- The 0.5 tree did not link for ARM: GCC emitted `memset` calls for zeroed
+  local arrays. The adapter now supplies `memset` and `memcpy`.
+- Earlier previews left the CPU on the 64 MHz internal clock with the data
+  cache off: 1333 cycles per 48 kHz model sample, while the heaviest models
+  need about 1500 instructions. The wind/string build now uses 400 MHz
+  (PLL1 M4 N400 P2, voltage scale 1) and enables the data cache, following
+  the pinned BRAINIAC `firmware/brains` sources. That leaves 8333 cycles.
+- The register model checks PLL order, bus dividers before the switch, 400 MHz
+  and an unchanged 95982.1 Hz audio rate. None of this has run on a module.
+- SINE-0.1 deliberately keeps the 64 MHz tone-test sequence.

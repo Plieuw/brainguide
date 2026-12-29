@@ -29,8 +29,10 @@ int main(void){
         double rms=sqrt(sq/48000),fundamental=hypot(c1,s1)/24000;
         double harmonic=hypot(c3,s3)/24000;
         double ratio=sqrt(sqwet/sq);
-        assert(rms>4650 && rms<5350 && peak<=11000 && fabs(dc/48000)<rms*.05);
-        assert(fundamental>rms*.6 && distinct>44000);
+        /* Voiced models are brighter: lower RMS at a higher crest factor. */
+        const int voiced=m==BG_TRUMPET||m==BG_RECORDER;
+        assert(rms>(voiced?3500:4650) && rms<5350 && peak<=(voiced?14000:11000) && fabs(dc/48000)<rms*.05);
+        assert(fundamental>rms*(voiced?.35:.6) && distinct>44000);
         assert(fabs(ratio-1)<.02);
         signatures[m]=harmonic/fundamental;
         printf("%2u %-18s %7.2f Hz RMS %7.1f peak %5d H3/H1 %.3f AP gain %.4f\n",m+1,p->name,p->pitch_millihz*.001,rms,peak,signatures[m],ratio);

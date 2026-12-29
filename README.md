@@ -2,7 +2,7 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Development milestone: **GUIDE-0.5-vector-dev — modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
+Development milestone: **GUIDE-0.6-acoustic-dev — acoustic voices on modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
 community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine uses one shared fixed-point vector-feedback mesh (3–5 internal resonators) for exactly one of twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
@@ -20,16 +20,20 @@ Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transve
 
 ## Bank 2 — string models
 
-Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Glass Bow and Gravity Harp. Separate plucked and bowed string excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
+Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Singing Bowl and Gravity Harp. Separate plucked, bowed and struck excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- 9248 B model state on the 64-bit host (8192 B sample arena), 1024 B double-half DMA buffer.
+- 9528 B model state on the 64-bit host (8192 B sample arena), 1024 B double-half DMA buffer.
 - 48 kHz nominal model DSP, 2x interpolation to stereo output, all-pass on OUT 2.
 - Twenty standalone models with no external resources.
-- `make wind-test string-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
+- `make wind-test string-test voice-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
 
 ## Expressive development (GUIDE-0.4-dev)
 
 Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and attack-latched pluck position. See [expressive design and measurements](docs/expressive-waveguides.md). `make expressive-demos` renders twenty original control-trajectory auditions; no panel CV changes or public deployment.
+
+## Acoustic voices (GUIDE-0.6-acoustic-dev)
+
+Trumpet, Recorder, Violin and the new Singing Bowl (replacing Glass Bow) add phase-distorted excitation, a feed-forward comb, fixed body resonances and their own onset. The other sixteen models are unchanged. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
 ## Modular vector waveguide integration
 
@@ -54,7 +58,7 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of the GUIDE-0.5-vector-dev experimental pair
+make firmware        # ARM cross-build of the GUIDE-0.6-acoustic-dev experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 ```
 
@@ -75,7 +79,7 @@ The separate ARM build produces two experimental records; see
 | --- | --- |
 | Minimal sine engine | Host-tested at 48 and 96 kHz |
 | Portable core library | Host tests pass |
-| STM32H750 target adapter | Host register-model tests pass; ARM cross-build of this milestone pending |
+| STM32H750 target adapter | Host register-model tests pass; ARM cross-build passes |
 | QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
 | Original executable firmware | Not located |
 | MCU, RAM, flash | Community documentation identifies STM32H750VBTx; user's board not verified |

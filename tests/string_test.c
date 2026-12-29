@@ -7,7 +7,7 @@
 static bg_wind w;
 static int16_t samples[96000];
 static int bowed(unsigned m){
-    return m==BG_VIOLIN||m==BG_CELLO||m==BG_CONTRABASS||m==BG_VIOLA||m==BG_GLASS_BOW;
+    return m==BG_VIOLIN||m==BG_CELLO||m==BG_CONTRABASS||m==BG_VIOLA;
 }
 static double amplitude(double f){
     double x=0,y=0;
@@ -49,7 +49,9 @@ int main(void){
             bg_wind_controls(&w,23500,16384,0);
             (void)window(48000);assert(window(24000)<100);
         }else{
-            assert(tail<a*.16);
+            /* The bowl must keep ringing; plucked strings must have decayed. */
+            if(m==BG_SINGING_BOWL)assert(tail>a*.2&&tail<a);
+            else assert(tail<a*.16);
             bg_wind_retrigger(&w);assert(window(12000)>700);
         }
         printf("%-20s %.2f Hz RMS %.0f -> %.0f, peak %d, AP %.4f\n",p->name,f,a,tail,peak,sqrt(wet/e[0]));

@@ -3,6 +3,7 @@
 #define BRAINGUIDE_WIND_H
 #include "sine.h"
 #include "../dsp/vector_waveguide.h"
+#include "../dsp/resonator.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,7 +17,7 @@ enum bg_wind_model {
     BG_RECORDER, BG_PANFLUTE, BG_CLARINET, BG_TRANSVERSE_FLUTE,
     BG_BRASS_REED, BG_BREATH_PRISM,
     BG_GUITAR, BG_VIOLIN, BG_CELLO, BG_CONTRABASS, BG_SITAR,
-    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_GLASS_BOW, BG_GRAVITY_HARP
+    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_SINGING_BOWL, BG_GRAVITY_HARP
 };
 typedef struct {
     const char *name;
@@ -37,6 +38,8 @@ typedef struct {
     int32_t delta[BG_VECTOR_PORTS+4u];
     uint8_t left;
 } bg_wind_glide_state;
+#define BG_VOICE_BODY 4u
+#define BG_VOICE_MODES 6u
 typedef struct {
     int16_t arena[BG_VECTOR_POOL_DEFAULT];
     bg_vector_mesh mesh;
@@ -52,6 +55,10 @@ typedef struct {
     uint32_t string_tap_delay_q16;
     uint16_t pluck_total[2], pluck_remaining[2], pluck_position[2];
     int16_t pluck_level, string_gain[2];
+    /* Optional acoustic voice: fixed body resonances, struck-bowl modes and a
+     * decaying onset. Unused (and free of cost) for models without a voice. */
+    bg_resonator body[BG_VOICE_BODY], modes[BG_VOICE_MODES];
+    int32_t onset;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
