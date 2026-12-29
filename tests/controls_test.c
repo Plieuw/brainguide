@@ -83,9 +83,9 @@ int main(void){
     home();run(60);assert(w.model==BG_CELLO);
     jacks=BG_JACK_TRIG;in[BG_IN_MODEL_CV]=(uint16_t)(32768-7500);run(100);assert(w.model==BG_CELLO);
     in[BG_IN_TRIG]=trig(1);run(6);assert(w.model==moved);
-    fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==17);
+    fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==27);
     /* Every model over the whole pitch range: something always plays. */
-    for(unsigned m=0;m<BG_MODEL_COUNT;++m){fresh(m);for(int s=-30;s<=60;s+=15){in[BG_IN_VOCT]=voct(s);run(12);const double d=semis()-s;assert(d>-13&&fabs(d-12*lrint(d/12))<.05);if(s>=-9&&s<=48)near(d,0,.05);}}
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){fresh(m);for(int s=-30;s<=60;s+=15){in[BG_IN_VOCT]=voct(s);run(12);const double d=semis()-s;if(m<BG_MODEL_COUNT)assert(d>-13&&fabs(d-12*lrint(d/12))<.05);if(m<BG_MODEL_COUNT&&s>=-9&&s<=48)near(d,0,.05);}}
     /* Buttons. */
     fresh(3);bg_controls_model(&c);run(3);assert(w.model==4);bg_controls_bank(&c);run(3);assert(w.model==14);
     n=bg_wind_notes(&w);bg_controls_strike(&c);run(3);assert(bg_wind_notes(&w)==n+1);

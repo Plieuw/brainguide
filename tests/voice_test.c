@@ -64,7 +64,7 @@ static void materials(void){
     assert(stretch[4]>stretch[3]&&stretch[3]>stretch[0]&&stretch[4]>8&&stretch[0]<4);
     assert(t60[4]>t60[0]&&t60[1]>t60[0]);
     for(unsigned i=0;i<BG_MODEL_COUNT;++i)assert(bg_wind_material(i,0)&&bg_wind_material(i,1));
-    assert(!bg_wind_material(BG_MODEL_COUNT,0));
+    assert(!bg_wind_material(BG_ALL_MODELS,0));
 }
 int main(void){
     assert(bg_wind_init(&w,BG_WIND_RATE));

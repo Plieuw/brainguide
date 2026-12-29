@@ -48,7 +48,7 @@ uint32_t bg_pitch_millihz(int32_t s){
     v=octave>=0?v<<octave:v>>-octave;
     return (v+8u)>>4;
 }
-void bg_controls_bank(bg_controls *c){c->anchor=(uint8_t)((c->anchor+BG_WIND_MODELS)%BG_MODEL_COUNT);}
+void bg_controls_bank(bg_controls *c){c->anchor=(uint8_t)((c->anchor+BG_WIND_MODELS)%BG_ALL_MODELS);}
 void bg_controls_model(bg_controls *c){
     c->anchor=(uint8_t)(c->anchor/BG_WIND_MODELS*BG_WIND_MODELS+(c->anchor%BG_WIND_MODELS+1u)%BG_WIND_MODELS);
 }
@@ -65,6 +65,12 @@ static int16_t attenuverter(int32_t q8,int squared){
     const int32_t v=(int32_t)((int64_t)(mag(x)-edge)*32767/(65535-edge));
     const int32_t y=squared?(int32_t)((int64_t)v*v/32767):v;
     return (int16_t)(x<0?-y:y);
+}
+/* 0 V is C3 for everything that plays notes. A drum or cymbal has its own size:
+ * there 0 V is its natural note, and the pitch CV moves from that. */
+static int32_t natural(const bg_wind *w){
+    static const int8_t note[BG_SOLID_MODELS]={-16,6,-3,9,-5,-4,-13,-1,19,-5};
+    return w->model<BG_MODEL_COUNT?0:note[w->model-BG_MODEL_COUNT]*SEMI;
 }
 static int32_t tune(const bg_controls *c){
     const int32_t x=centred(c->input[BG_IN_FREQ]),edge=1300;
@@ -99,10 +105,10 @@ static void models(bg_controls *c,unsigned trig,int rising){
     if(want!=c->model_seen){c->model_seen=(int8_t)want;c->model_wait=0;}
     else if(c->model_wait<30u)++c->model_wait;
     if(want!=c->model_offset&&(trig?rising:c->model_wait>=30u))c->model_offset=(int8_t)want;
-    c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_MODEL_COUNT)%(int)BG_MODEL_COUNT);
+    c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_ALL_MODELS)%(int)BG_ALL_MODELS);
 }
 void bg_controls_selected(bg_controls *c,bg_wind *w){
-    const uint32_t f=fit(w,c->held+tune(c));
+    const uint32_t f=fit(w,c->held+tune(c)+natural(w));
     (void)bg_wind_pitch(w,f);
     c->applied=c->held+tune(c);
     /* Struck models speak when chosen, unless a trigger cable is in charge. The
@@ -164,13 +170,13 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     if(c->queued&&!c->settle){
         c->queued=0;c->held=c->base=pitch;
         c->applied=c->held+tune(c);
-        (void)bg_wind_note(w,fit(w,c->applied));
+        (void)bg_wind_note(w,fit(w,c->applied+natural(w)));
         return c->wanted;
     }
     const int32_t now=c->held+tune(c);
     if(mag(now-c->applied)>10){                    /* a quarter of a cent */
         c->applied=now;
-        (void)bg_wind_glide(w,fit(w,now),2);
+        (void)bg_wind_glide(w,fit(w,now+natural(w)),2);
     }
     return c->wanted;
 }

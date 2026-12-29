@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build/sim
 clang --target=wasm32 -O2 -std=c99 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
     -Wl,--no-entry -Wl,-z,stack-size=65536 sim/sim.c ui/vector_display.c core/wind.c core/sine.c core/allpass.c \
-    dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c -o build/sim/brainguide.wasm
+    dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c -o build/sim/brainguide.wasm
 python3 - <<'PY'
 import base64
 page=open('sim/page.html').read()

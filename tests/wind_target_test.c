@@ -104,7 +104,7 @@ static void block(unsigned flag){
     unsigned offset=(flag&0x800u)?WORDS/2u:0u;
     for(unsigned i=offset;i<offset+WORDS/2u;++i){
         uint32_t w=bg_dma[i];assert((uint16_t)w==(uint16_t)(w>>16));
-        assert(abs((int)(int16_t)w)<=3000);
+        assert(abs((int)(int16_t)w)<=27000);
     }
 }
 static void blocks(unsigned n){for(unsigned i=0;i<n;++i)block(i&1u?0x800u:0x400u);}
@@ -137,34 +137,27 @@ int main(void){
     assert(lit>150&&lit<5000&&!bg_display_service());
     printf("Display: full frame over the wire, %u pixels lit\n",lit);
     int peak=0,different=0;
-    for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}
-    assert(peak>100&&different>0);
-    for(unsigned bank=0;bank<2u;++bank){
+    for(unsigned b=0;b<40;++b){blocks(2);for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}}
+    assert(peak>15000&&different>0);
+    for(unsigned bank=0;bank<3u;++bank){
         for(unsigned slot=1;slot<BG_WIND_MODELS;++slot){
             *cell(GPIOD+0x10u)=1u<<10;blocks(110);
             assert(bg_wind_selected()==bank*BG_WIND_MODELS+slot);
             *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
         }
-        /* BANK preserves the slot, then back. */
-        const unsigned m=bank*BG_WIND_MODELS+9u;
-        for(unsigned k=1;k<=2u;++k){
-            *cell(GPIOD+0x10u)=1u<<9;blocks(110);
-            assert(bg_wind_selected()==(m+k*BG_WIND_MODELS)%BG_MODEL_COUNT);
-            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-        }
         *cell(GPIOD+0x10u)=1u<<10;blocks(110);
         assert(bg_wind_selected()==bank*BG_WIND_MODELS);
         *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-        if(!bank){
-            *cell(GPIOD+0x10u)=1u<<9;blocks(110);
-            assert(bg_wind_selected()==BG_WIND_MODELS);
-            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-        }
+        *cell(GPIOD+0x10u)=1u<<9;blocks(110);
+        assert(bg_wind_selected()==(bank+1u)%3u*BG_WIND_MODELS);
+        *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
     }
+    *cell(GPIOD+0x10u)=1u<<9;blocks(110);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30); /* to the strings */
     assert(bg_model_indicator_word(0)==0xf00001u);
     assert(bg_model_indicator_word(9)==0xf40000u);
     assert(bg_model_indicator_word(10)==0xf00002u);
     assert(bg_model_indicator_word(19)==0xf80000u);
+    assert(bg_model_indicator_word(20)==0xf00003u&&bg_model_indicator_word(29)==0xfc0000u);
     /* Every knob and jack on its own pin arrives where it belongs. */
     static const uint8_t where[4][2]={{2,0},{0,10},{0,16},{0,15}};
     for(unsigned k=0;k<4;++k){
@@ -182,7 +175,7 @@ int main(void){
     plugged=0;pin_value[0][11]=pin_value[0][17]=pin_value[0][15]=32768;
     pin_value[0][3]=20000;blocks(80);assert(bg_target_knob(0)>20000);pin_value[0][3]=32768;
     const unsigned was=bg_wind_selected();
-    pin_value[0][18]=32768-7500;blocks(120);assert(bg_wind_selected()==(was+3u)%BG_MODEL_COUNT);
+    pin_value[0][18]=32768-7500;blocks(120);assert(bg_wind_selected()==(was+3u)%BG_ALL_MODELS);
     pin_value[0][18]=32768;blocks(120);assert(bg_wind_selected()==was);
     assert(converted>1000);
     puts("Knobs, attenuverters, CV, jack detection and MODEL CV reached the engine from their pins.");
@@ -192,7 +185,7 @@ int main(void){
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);
     assert(bg_wind_selected()==BG_WIND_MODELS);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
-    puts("Wind target: all 20 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
+    puts("Wind target: all 30 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
     /* Broken converters or an empty settings memory: it still plays, at noon. */
     dead_adc=1;settings[0x90]=0xff;*cell(DMA2)=0;used=0;
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);

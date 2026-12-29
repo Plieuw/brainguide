@@ -39,7 +39,14 @@ extern void sim_set(uint32_t a, uint32_t v);
 #else
 #define FRAMES BG_DEFAULT_LOOP_FRAMES /* 11 exact cycles on both channels */
 #endif
+#ifdef BRAIN_WIND
+/* Eurorack level: the engine's ceiling comes out at 27000 of 32767. If full scale
+ * is the published 6.2 V maximum, that is about 5 V peak. BRAINIAC uses the
+ * converter's full range as well. */
+#define LEVEL 27000
+#else
 #define LEVEL 3000 /* Q15, about -20.8 dBFS; upstream proven tone-test level */
+#endif
 /* The loop is deliberately static: phase must close and NDTR must fit. */
 #if !defined(BRAIN_WIND) && ((BG_DEFAULT_FREQUENCY_MILLIHZ * UINT64_C(1) * FRAMES) % (BG_DEFAULT_SAMPLE_RATE_HZ * UINT64_C(1000)))
 #error "Phase stereo DMA buffer must contain complete cycles"
@@ -170,8 +177,9 @@ static int wind_fault;
 static unsigned chord_latched;
 static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
-    if(model>=BG_MODEL_COUNT)return UINT32_C(0xf00000);
-    return (UINT32_C(1)<<((model%BG_WIND_MODELS)*2u+model/BG_WIND_MODELS))|UINT32_C(0xf00000);
+    if(model>=BG_ALL_MODELS)return UINT32_C(0xf00000);
+    /* Two bits per light: one colour, the other, and both for the third bank. */
+    return ((model/BG_WIND_MODELS+1u)<<((model%BG_WIND_MODELS)*2u))|UINT32_C(0xf00000);
 }
 static void indicator(unsigned model){
     const uint32_t bits=bg_model_indicator_word(model);

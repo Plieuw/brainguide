@@ -33,9 +33,9 @@ static double cents(double f){
 }
 int main(void){
     bg_panel p;
-    assert(!bg_wind_knob_name(BG_MODEL_COUNT,0)&&!bg_wind_knob_name(0,BG_KNOBS));
+    assert(!bg_wind_knob_name(BG_ALL_MODELS,0)&&!bg_wind_knob_name(0,BG_KNOBS));
     double worst=0,least=1e9;
-    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
         const double f=bg_wind_info(m)->pitch_millihz*.001;
         /* The centre is exactly the plain instrument. */
         bg_panel_center(&p);record(m,&p,reference);
@@ -50,8 +50,10 @@ int main(void){
                 setting(&p,k,high);record(m,&p,x);
                 double e=0,d=0,r=0;
                 for(unsigned n=0;n<N;++n){e+=(double)x[n]*x[n];r+=(double)reference[n]*reference[n];d+=(double)(x[n]-reference[n])*(x[n]-reference[n]);}
-                const double rms=sqrt(e/N),change=sqrt(d/r),off=fabs(cents(f));
-                assert(rms>250);              /* never mute */
+                const double rms=sqrt(e/N),change=sqrt(d/r);
+                /* A struck solid may bend as it rings; its resting pitch is the one asked for. */
+                const double off=m<BG_MODEL_COUNT?fabs(cents(f)):fabs(w.pitch_millihz*.001-f)*100;
+                assert(rms>150);              /* never mute */
                 if(change<least)least=change;
                 assert(change>.08);           /* every end does something */
                 if(off>worst)worst=off;

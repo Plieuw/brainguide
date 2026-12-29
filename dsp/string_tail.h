@@ -18,6 +18,7 @@ typedef struct {
 typedef struct {
     bg_tail_course course[BG_TAIL_COURSES];
     uint32_t pickup;                      /* second pickup position, Q16 */
+    int32_t scale;                        /* Q12, set by the caller */
     int32_t peak;                         /* slowly falling level, Q8 */
     uint8_t courses;                      /* zero: free */
     int16_t line[BG_TAIL_SAMPLES];

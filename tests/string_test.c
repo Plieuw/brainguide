@@ -24,7 +24,7 @@ static double window(unsigned n){
 }
 int main(void){
     assert(bg_wind_init(&w,BG_WIND_RATE));
-    assert(!bg_wind_select(&w,BG_MODEL_COUNT));
+    assert(!bg_wind_select(&w,BG_ALL_MODELS));
     for(unsigned m=BG_WIND_MODELS;m<BG_MODEL_COUNT;++m){
         const bg_wind_preset *p=bg_wind_info(m);assert(p&&bg_wind_select(&w,m));
         bg_wind_controls(&w,23500,16384,1);

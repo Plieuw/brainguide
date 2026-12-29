@@ -5,6 +5,7 @@
 #include "../dsp/vector_waveguide.h"
 #include "../dsp/resonator.h"
 #include "../dsp/string_tail.h"
+#include "../dsp/solid.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -12,13 +13,15 @@ extern "C" {
 #define BG_WIND_CAPACITY 2048u
 #define BG_WIND_MODELS 10u
 #define BG_STRING_MODELS 10u
-#define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)
+#define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)   /* waveguides */
+#define BG_ALL_MODELS (BG_MODEL_COUNT + BG_SOLID_MODELS)     /* and struck solids */
 enum bg_wind_model {
     BG_TRUMPET, BG_TROMBONE, BG_FLUGELHORN, BG_TUBA,
     BG_RECORDER, BG_PANFLUTE, BG_CLARINET, BG_TRANSVERSE_FLUTE,
     BG_BRASS_REED, BG_BREATH_PRISM,
     BG_GUITAR, BG_VIOLIN, BG_CELLO, BG_CONTRABASS, BG_SITAR,
-    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_SINGING_BOWL, BG_GRAVITY_HARP
+    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_SINGING_BOWL, BG_GRAVITY_HARP,
+    BG_KICK, BG_SNARE, BG_TOM, BG_TABLA, BG_CRASH, BG_RIDE, BG_TAM_TAM, BG_STEEL_SHEET, BG_ANVIL, BG_COIL
 };
 typedef struct {
     const char *name;
@@ -81,6 +84,7 @@ typedef struct {
     int16_t loss, ring_gain[2], stiff[2];
     /* Earlier notes. declick absorbs the step when the quietest is replaced. */
     bg_string_tail tail[BG_STRING_NOTES-1u];
+    bg_solid solid;
     int32_t declick;
     uint8_t bank;
     /* Panel macros: smoothed signed amounts, zero is the plain instrument. */
@@ -88,6 +92,7 @@ typedef struct {
     int16_t mod[BG_MODS];
     int32_t envelope;
     uint32_t flutter_phase,hum_phase;
+    int32_t gain,gain_goal;   /* measured loudness correction, Q12 */
     uint8_t panel_on,panel_count;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
