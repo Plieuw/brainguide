@@ -135,7 +135,7 @@ real overflows in the grids.
 | Reverb T60 | 0.12 s to 28 s, then self-sustaining |
 | Overlap at noon | nearest pair Crash and Ride, 3.6 |
 | Random settings closest to their own model | 70 percent |
-| Knob ends that move alike | 61 of 720 pairs |
+| Knob ends that move alike | 63 of 720 pairs |
 
 Instructions are not cycles. If the load passes 90 percent the reverb switches
 itself off and the display says REVERB OFF. Hold BANK to read the load.
