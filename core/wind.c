@@ -641,7 +641,6 @@ int bg_wind_note(bg_wind *w,uint32_t pitch){
     /* The level correction belongs to a pitch: older notes keep their own. */
     for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)
         w->tail[n].scale=clip((int32_t)((int64_t)w->tail[n].scale*w->gain/(w->gain_goal?w->gain_goal:1)),0,65536);
-    w->gain=w->gain_goal;
     bg_wind_retrigger(w);
     return 1;
 }
