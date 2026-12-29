@@ -543,6 +543,8 @@ int bg_wind_note(bg_wind *w,uint32_t pitch){
     bg_wind_retrigger(w);
     return 1;
 }
+int bg_wind_fits(const bg_wind *w,uint32_t pitch){bg_wind_tuning t;return tuning(w,pitch,&t);}
+int bg_wind_struck(unsigned m){return m<BG_MODEL_COUNT&&(presets[m].exciter==PLUCK||presets[m].exciter==MALLET);}
 unsigned bg_wind_notes(const bg_wind *w){
     unsigned n=1;
     if(w->model<BG_WIND_MODELS)return n;

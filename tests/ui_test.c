@@ -12,22 +12,26 @@ static void frames(bg_ui_input *in,unsigned n){while(n--){bg_ui_begin(&u,in,33);
 int main(void){
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_MODEL_COUNT;++m){
-        bg_ui_input in={{0,0,0,0},4000,(uint8_t)m,1};
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1};
         bg_ui_init(&u);frames(&in,1);
-        assert(u.label==4&&u.count>u.scene);          /* model name first */
+        assert(u.label==5&&u.count>u.scene);          /* model name first */
         frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
         memcpy(keep[m],u.frame,1024);
         const unsigned n=lit(u.frame);assert(n>120&&n<5500);
         if(n<least)least=n;
         frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
-            bg_ui_input a={{0,0,0,0},4000,(uint8_t)m,1},b=a;static uint8_t plain[1024];
-            b.knob[k]=26000;
+            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1},b=a;static uint8_t plain[1024];
+            b.knob[k]=b.dial[k]=26000;
             bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
             bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);
             d=differ(plain,u.frame);if(d<=25)printf("%s knob %u only %u pixels\n",bg_wind_info(m)->name,k,d);
             assert(d>25);if(d<turned)turned=d;
         }
+        in.dial[4]=9000;frames(&in,1);assert(u.label==4&&u.label_ms); /* FREQ says Tune */
+        in.knob[0]=20000;frames(&in,60);assert(!u.label_ms);          /* CV moves the picture, not the label */
+        bg_ui_notice(&u,"NO CAL");frames(&in,2);assert(u.label==6&&u.count>u.scene);
+        frames(&in,70);assert(!u.label_ms&&!u.notice);
         for(unsigned c=0;c<64;++c){                   /* corners stay inside the buffers */
             for(unsigned k=0;k<4;++k)in.knob[k]=(int16_t)((c>>k)&1u?32767:-32767);
             in.energy=(uint16_t)(c&16u?65535:0);in.notes=(uint8_t)(c&32u?255:0);frames(&in,6);

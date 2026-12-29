@@ -108,6 +108,10 @@ int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames)
  * monophonic. bg_wind_pitch and bg_wind_glide bend only the current note.
  * An invalid pitch returns zero and leaves the state untouched. */
 int bg_wind_note(bg_wind *w, uint32_t millihz);
+/* Whether the current model can play this pitch, and whether a model is struck
+ * or plucked rather than blown or bowed. */
+int bg_wind_fits(const bg_wind *w,uint32_t millihz);
+int bg_wind_struck(unsigned model);
 /* Notes that still sound, including the current one. */
 unsigned bg_wind_notes(const bg_wind *w);
 /* All controls at the natural position. */

@@ -11,10 +11,10 @@ static bg_wind w;
 static bg_panel p;
 static bg_ui ui,tile[BG_MODEL_COUNT];
 static float left[4096],right[4096];
-static int loudest;
+static int loudest,tuned;
 void OUT(start)(void);int OUT(choose)(unsigned m);void OUT(knob)(unsigned k,int v);
 void OUT(amount)(unsigned k,int v);void OUT(level)(int v);int OUT(note)(unsigned millihz);
-int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(render)(unsigned n);
+int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(dial)(int v);void OUT(render)(unsigned n);
 float *OUT(out)(int c);const uint8_t *OUT(display)(unsigned ms);const uint8_t *OUT(thumb)(unsigned m,unsigned ms,unsigned energy);
 const char *OUT(name)(unsigned m);const char *OUT(knobname)(unsigned m,unsigned k);const char *OUT(material)(unsigned m,int body);
 unsigned OUT(pitch)(unsigned m);unsigned OUT(notes)(void);
@@ -25,6 +25,7 @@ void amount(unsigned k,int v){if(k)p.morph_amount=(int16_t)v;else p.timbre_amoun
 void level(int v){p.level=(int16_t)v;bg_wind_panel(&w,&p);}
 int note(unsigned f){return bg_wind_note(&w,f);}
 int bend(unsigned f){return bg_wind_pitch(&w,f);}
+void dial(int v){tuned=v;}
 void gate(int on){bg_wind_controls(&w,p.level,16384,on);}
 void render(unsigned n){
     if(n>4096u)n=4096u;
@@ -37,13 +38,17 @@ void render(unsigned n){
 float *out(int c){return c?right:left;}
 static const uint8_t *draw(bg_ui *u,const bg_ui_input *in,unsigned ms){bg_ui_begin(u,in,ms);while(bg_ui_raster(u,64)){}return u->frame;}
 const uint8_t *display(unsigned ms){
-    bg_ui_input in;for(unsigned k=0;k<BG_KNOBS;++k)in.knob[k]=(int16_t)bg_wind_knob_value(&w,k);
+    bg_ui_input in;for(unsigned k=0;k<BG_KNOBS;++k){
+        in.knob[k]=(int16_t)bg_wind_knob_value(&w,k);
+        const int d=k==BG_KNOB_BITE?p.knob[k]:2*(p.knob[k]-16384);in.dial[k]=(int16_t)(d>32767?32767:d<-32767?-32767:d);
+    }
+    in.dial[4]=(int16_t)tuned;
     in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);
     return draw(&ui,&in,ms);
 }
 const uint8_t *thumb(unsigned m,unsigned ms,unsigned energy){
     if(m>=BG_MODEL_COUNT)m=0;
-    const bg_ui_input in={{0,0,0,0},(uint16_t)energy,(uint8_t)m,2};
+    const bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)energy,(uint8_t)m,2};
     const uint8_t *f=draw(&tile[m],&in,ms);tile[m].label_ms=0;return f;
 }
 const char *name(unsigned m){const bg_wind_preset *i=bg_wind_info(m);return i?i->name:"";}

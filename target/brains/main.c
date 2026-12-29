@@ -2,12 +2,13 @@
  * BrainGuide SINE-0 / GUIDE-0.6-acoustic-dev BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
- * No ADC, settings, USB or flash operations. */
+ * Settings memory is only read. No USB or flash operations. */
 #include <stdint.h>
 #include "../../core/sine.h"
 #ifdef BRAIN_WIND
 #include "../../core/wind.h"
 #include "../../ui/vector_display.h"
+#include "../../ui/controls.h"
 #endif
 
 #ifdef HOST
@@ -155,14 +156,15 @@ static uint32_t slot(int16_t sample)
 }
 #ifdef BRAIN_WIND
 /* Public BRAINIAC panel evidence: PD10/PD9 active-low buttons; PE4/PE6/PE12
- * latch/data/clock of the 10 model indicators. No ADC or EEPROM access.
- * Polling DMA half flags avoids a new interrupt vector in first bring-up. */
+ * latch/data/clock of the 10 model indicators. */
 static bg_wind wind;
 static bg_frame last;
 static uint32_t fade;
 /* Written by the audio interrupt, read by the display in the foreground. */
 static volatile uint32_t halves;
 static volatile uint16_t loudest;
+static bg_controls controls;
+static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
 static unsigned chord_latched;
@@ -200,11 +202,40 @@ static void keys(void){
     stable_keys=k;
     if(k==0u){chord_latched=0;return;}
     if(chord_latched)return;
-    if(k==3u){chord_latched=1;if(pending==wind.model)bg_wind_retrigger(&wind);return;}
+    if(k==3u){chord_latched=1;bg_controls_strike(&controls);return;}
     /* BANK preserves the ten-position slot; MODEL advances in that bank. */
-    if(k==1u)pending=(pending+BG_WIND_MODELS)%BG_MODEL_COUNT;
-    else if(k==2u)pending=(pending/BG_WIND_MODELS)*BG_WIND_MODELS+
-        (pending%BG_WIND_MODELS+1u)%BG_WIND_MODELS;
+    if(k==1u)bg_controls_bank(&controls);
+    else if(k==2u)bg_controls_model(&controls);
+}
+/* ---------------------------------------------------- knobs and jacks ---
+ * Pins, channels, converter set-up and the jack selector are from BRAINIAC
+ * (docs/wiring.md, firmware/brains/main.c; MIT). */
+#define ADC1 0x40022000u
+#define ADC2 0x40022100u
+#define ADC3 0x58026000u
+#define I2C1 0x40005400u
+static uint16_t reading[BG_INPUTS];
+static unsigned jacks,jack_turn;
+static const uint8_t slow_channel[13]={14,10,16,11,15,17,4,3,8,7,9,5,18}; /* BG_IN_FREQ .. BG_IN_MODEL_CV */
+static uint16_t convert(uint32_t adc,unsigned channel){
+    WR(adc+0x30u,channel<<6);WR(adc+0x08u,RD(adc+0x08u)|4u);
+    for(unsigned n=0;n<4000u&&!(RD(adc)&4u);++n){}
+    return (uint16_t)RD(adc+0x40u);
+}
+static void jack_select(unsigned k){       /* selector inputs 3 to 7 */
+    HI(GPIOD,3);
+    for(unsigned b=0;b<3u;++b){if(((k+3u)>>b)&1u)HI(GPIOD,b);else LO(GPIOD,b);}
+    LO(GPIOD,3);
+}
+static void jack_read(void){
+    if(convert(ADC3,1)>0xE000u)jacks|=1u<<jack_turn;else jacks&=~(1u<<jack_turn);
+    jack_turn=(jack_turn+1u)%5u;jack_select(jack_turn);
+}
+static void read_inputs(void){             /* fifteen conversions, about 20 us */
+    for(unsigned i=0;i<13u;++i)reading[i]=convert(ADC1,slow_channel[i]);
+    reading[BG_IN_VOCT]=convert(ADC2,19);
+    reading[BG_IN_HARMONICS]=convert(ADC3,0);
+    jack_read();                           /* one jack per block, settled since the last */
 }
 static int16_t scale(int32_t v){
     int32_t x=v*LEVEL/16383;
@@ -213,9 +244,12 @@ static int16_t scale(int32_t v){
     return (int16_t)x;
 }
 static void wind_half(uint32_t *to){
+    if(converters)read_inputs();
+    pending=bg_controls_update(&controls,&wind,reading,jacks);
     if(pending!=wind.model&&fade==0){
         bg_wind_select(&wind,pending);
-        last=(bg_frame){0,0};
+        bg_controls_selected(&controls,&wind);
+        last=(bg_frame){0,0};fade=32767u;  /* the new model starts from silence */
         indicator(wind.model);
     }
     for(unsigned n=0;n<HALF_FRAMES/2u;++n){
@@ -236,11 +270,19 @@ static void wind_half(uint32_t *to){
 }
 static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
-    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};
+    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};converters=0;jacks=0;jack_turn=0;
+    /* Until the converters run: all knobs at noon, nothing patched, C3. */
+    bg_controls_init(&controls);
+    for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
+    reading[BG_IN_VOCT]=46810u;
     panel();wind_half(bg_dma);wind_half(bg_dma+HALF_FRAMES*2u);
     return 1;
 }
 unsigned bg_wind_selected(void){return wind.model;}
+#ifdef HOST
+int32_t bg_target_knob(unsigned k){return bg_wind_knob_value(&wind,k);}
+int bg_target_calibrated(void){return controls.calibrated&&converters;}
+#endif
 /* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
  * reset. Wiring, start-up bytes and the two-column offset are from BRAINIAC. */
 static bg_ui ui;
@@ -254,7 +296,67 @@ static void oled(unsigned data,uint8_t byte){
     HI(GPIOB,12);
 }
 static void rest(unsigned ms){
-    for(unsigned i=0;i<ms*400u;++i)short_wait();
+    for(unsigned i=0;i<ms*1600u;++i)short_wait();
+}
+static void analog(uint32_t port,uint32_t n){pin(port,n,3);WR(port+0x0Cu,RD(port+0x0Cu)&~(3u<<(2u*n)));}
+static int converter_on(uint32_t adc,uint32_t channels){
+    WR(adc+0x08u,0);WR(adc+0x08u,1u<<28);rest(1);                 /* wake, regulator */
+    WR(adc+0x08u,(1u<<28)|(3u<<8)|(1u<<16));
+    WR(adc+0x08u,RD(adc+0x08u)|(1u<<31));
+    if(!until(adc+0x08u,1u<<31,0))return 0;                        /* self-calibration */
+    WR(adc,1u);WR(adc+0x08u,RD(adc+0x08u)|1u);
+    if(!until(adc,1u,1u))return 0;
+    WR(adc+0x1Cu,channels);WR(adc+0x0Cu,1u<<12);WR(adc+0x10u,0);
+    WR(adc+0x14u,0x24924924u);WR(adc+0x18u,0x24924924u);           /* 32.5 clocks to settle */
+    return 1;
+}
+static int inputs_start(void){
+    uint32_t channels=0;
+    WR(RCC+0x4Cu,RD(RCC+0x4Cu)&~(3u<<28));                         /* "per" clock: internal 64 MHz */
+    WR(RCC+0x58u,(RD(RCC+0x58u)&~(3u<<16))|(2u<<16));              /* .. for the converters */
+    WR(RCC+0xE0u,RD(RCC+0xE0u)|0x1Fu|(1u<<24));
+    WR(RCC+0xD8u,RD(RCC+0xD8u)|(1u<<5));
+    WR(RCC+0xF4u,RD(RCC+0xF4u)|(1u<<1));(void)RD(RCC+0xF4u);
+    for(unsigned i=0;i<8u;++i)analog(GPIOA,i);
+    analog(GPIOC,0);analog(GPIOC,1);analog(GPIOC,4);analog(GPIOC,5);analog(GPIOB,0);analog(GPIOB,1);
+    for(unsigned i=0;i<4u;++i)pin(GPIOD,i,1);
+    WR(0x58000404u,RD(0x58000404u)|(3u<<26));                      /* PC2_C, PC3_C straight to ADC3 */
+    WR(RCC+0x80u,RD(RCC+0x80u)|(1u<<5));WR(RCC+0x80u,RD(RCC+0x80u)&~(1u<<5));
+    WR(RCC+0x88u,RD(RCC+0x88u)|(1u<<24));WR(RCC+0x88u,RD(RCC+0x88u)&~(1u<<24));
+    WR(0x40022308u,1u<<18);WR(0x58026308u,1u<<18);                 /* 64 MHz / 2 */
+    for(unsigned i=0;i<13u;++i)channels|=1u<<slow_channel[i];
+    if(!converter_on(ADC1,channels)||!converter_on(ADC2,1u<<19)||!converter_on(ADC3,3u))return 0;
+    jack_select(0);
+    for(unsigned i=0;i<5u;++i){rest(1);jack_read();}
+    return 1;
+}
+/* The module's own calibration. Only an address goes out before each read;
+ * no data byte is ever written to the settings memory. */
+static int settings_read(uint32_t at,uint8_t *to,uint32_t n){
+    WR(I2C1+0x1Cu,0x3F38u);
+    WR(I2C1+0x04u,0xA0u|(2u<<16)|(1u<<13));
+    for(unsigned i=0;i<2u;++i){
+        if(!until(I2C1+0x18u,2u,2u))return 0;
+        WR(I2C1+0x28u,i?at&255u:at>>8);
+    }
+    if(!until(I2C1+0x18u,1u<<6,1u<<6))return 0;
+    WR(I2C1+0x04u,0xA0u|(1u<<10)|(n<<16)|(1u<<13)|(1u<<25));
+    for(uint32_t i=0;i<n;++i){
+        if(!until(I2C1+0x18u,4u,4u))return 0;
+        to[i]=(uint8_t)RD(I2C1+0x24u);
+    }
+    return until(I2C1+0x18u,1u<<5,1u<<5);
+}
+static int calibration(void){
+    uint8_t mark=0,raw[BG_CAL_BYTES];
+    WR(RCC+0x54u,RD(RCC+0x54u)&~(3u<<12));WR(RCC+0xE8u,RD(RCC+0xE8u)|(1u<<21));(void)RD(RCC+0xE8u);
+    WR(GPIOB+0x20u,(RD(GPIOB+0x20u)&0x00FFFFFFu)|0x44000000u);     /* PB6, PB7: I2C1, open drain */
+    WR(GPIOB+0x04u,RD(GPIOB+0x04u)|(3u<<6));WR(GPIOB+0x0Cu,RD(GPIOB+0x0Cu)&~(15u<<12));
+    WR(GPIOB,(RD(GPIOB)&~(15u<<12))|(10u<<12));
+    WR(RCC+0x90u,RD(RCC+0x90u)|(1u<<21));WR(RCC+0x90u,RD(RCC+0x90u)&~(1u<<21));
+    WR(I2C1,0);WR(I2C1+0x10u,0x009034B6u);WR(I2C1,1u);
+    return settings_read(0x90u,&mark,1u)&&mark==0xBBu&&settings_read(0x40u,raw,BG_CAL_BYTES)&&
+        bg_controls_calibrate(&controls,raw);
 }
 static void oled_start(void){
     static const uint8_t start[]={0xAE,0x00,0x10,0x40,0x81,0x80,0xA1,0xC8,0xA6,0xA8,0x3F,0xD3,0x01,0xD5,
@@ -274,6 +376,7 @@ int bg_display_service(void){
     if(passed<50u)return 0;                 /* 2/3 ms each */
     before+=passed;
     bg_ui_input in;
+    for(unsigned i=0;i<5u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_value(&wind,i);
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
@@ -386,6 +489,11 @@ void main_loop(int once)
     }
 #ifdef BRAIN_WIND
     oled_start();
+    const int measured=calibration();
+    controls.started=0;                    /* take the first real readings as they are */
+    converters=inputs_start();
+    if(!converters)bg_ui_notice(&ui,"NO KNOBS");
+    else if(!measured)bg_ui_notice(&ui,"NO CAL");  /* tuning is approximate */
 #endif
     audio();
     LO(GPIOE, 11u);

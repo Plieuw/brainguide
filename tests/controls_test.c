@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "../ui/controls.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static bg_wind w;static bg_controls c;static uint16_t in[BG_INPUTS];static unsigned jacks;
+static uint16_t voct(double s){return (uint16_t)lrint((((25.71-s)/60)+1)/2*65535);} /* stock default */
+static uint16_t trig(int on){return on?20000:60000;}
+static void home(void){for(unsigned i=0;i<BG_INPUTS;++i)in[i]=32768;in[BG_IN_VOCT]=voct(0);in[BG_IN_TRIG]=trig(0);in[BG_IN_MODEL_CV]=32768;jacks=0;}
+static double energy;
+static void run(unsigned halves){
+    energy=0;
+    for(unsigned h=0;h<halves;++h){
+        const unsigned m=bg_controls_update(&c,&w,in,jacks);
+        if(m!=w.model){assert(bg_wind_select(&w,m));bg_controls_selected(&c,&w);}
+        for(unsigned i=0;i<32;++i){const int v=bg_wind_tick(&w).out1;assert(abs(v)<=16383);energy+=(double)v*v;}
+    }
+    energy=sqrt(energy/(halves*32.));
+}
+static double semis(void){return 12*log2((double)w.step*48000/4294967296./130.8127827);}
+static void fresh(unsigned model){home();bg_controls_init(&c);assert(bg_wind_init(&w,48000));c.anchor=(uint8_t)model;run(3);assert(w.model==model);}
+static void near(double got,double want,double room){if(fabs(got-want)>room)printf("got %.4f, want %.4f\n",got,want);assert(fabs(got-want)<=room);}
+static void put(uint8_t *p,float f){memcpy(p,&f,4);}
+int main(void){
+    double worst=0;
+    for(int s=-36*4096;s<=60*4096;s+=37){const double e=fabs(1200*log2(bg_pitch_millihz(s)/130812.7827)-s*100/4096.);if(e>worst)worst=e;}
+    assert(worst<.25);
+    /* V/OCT: one volt an octave from C3, FREQ one octave either way. */
+    fresh(BG_CLARINET);
+    double error=0;
+    for(int s=-12;s<=36;s+=3){in[BG_IN_VOCT]=voct(s);run(60);error=fmax(error,fabs(semis()-s));}
+    assert(error<.03);
+    in[BG_IN_VOCT]=voct(0);in[BG_IN_FREQ]=65535;run(200);near(semis(),12,.02);
+    in[BG_IN_FREQ]=0;run(200);near(semis(),-12,.02);
+    in[BG_IN_FREQ]=33100;run(300);near(semis(),0,.01); /* noon has a resting place */
+    /* Noise of +-12 counts stays under two cents. */
+    double lo=99,hi=-99;for(unsigned i=0;i<400;++i){in[BG_IN_VOCT]=(uint16_t)(voct(7)+rand()%25-12);run(1);if(i>100){lo=fmin(lo,semis());hi=fmax(hi,semis());}}
+    assert(hi-lo<.02);
+    /* No other input moves the pitch. */
+    home();run(100);
+    for(unsigned i=0;i<BG_INPUTS;++i)if(i!=BG_IN_FREQ&&i!=BG_IN_VOCT&&i!=BG_IN_MODEL_CV)for(unsigned e=0;e<2;++e){
+        home();jacks=BG_JACK_LEVEL|BG_JACK_TIMBRE|BG_JACK_FM|BG_JACK_MORPH;in[i]=e?65535:0;run(40);near(semis(),0,.01);}
+    /* Knobs, noon, attenuverters and CV reach the right macro. */
+    home();run(60);for(unsigned k=0;k<BG_KNOBS;++k)assert(bg_wind_knob_value(&w,k)==0);
+    const unsigned knob[3]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH};
+    for(unsigned k=0;k<3;++k){home();in[knob[k]]=65535;run(60);assert(bg_wind_knob_value(&w,k)>32000&&c.dial[k]>32000);in[knob[k]]=0;run(60);assert(bg_wind_knob_value(&w,k)<-32000);}
+    home();in[BG_IN_FM_AMOUNT]=65535;run(60);assert(bg_wind_knob_value(&w,BG_KNOB_BITE)>32000);
+    jacks=BG_JACK_FM;run(60);assert(abs(bg_wind_knob_value(&w,BG_KNOB_BITE))<300);
+    in[BG_IN_FM_CV]=20000;run(60);assert(bg_wind_knob_value(&w,BG_KNOB_BITE)>15000);
+    home();jacks=BG_JACK_TIMBRE;in[BG_IN_TIMBRE_CV]=15000;run(60);assert(abs(bg_wind_knob_value(&w,1))<300);
+    in[BG_IN_TIMBRE_AMOUNT]=65535;run(60);assert(bg_wind_knob_value(&w,1)>20000);
+    in[BG_IN_TIMBRE_AMOUNT]=0;run(60);assert(bg_wind_knob_value(&w,1)<-20000);
+    home();in[BG_IN_HARMONICS_CV]=20000;run(60);assert(bg_wind_knob_value(&w,0)>20000);
+    /* LEVEL plays a wind like a breath; unplugged it is a steady middle. */
+    home();run(200);const double middle=energy;
+    jacks=BG_JACK_LEVEL;in[BG_IN_LEVEL_CV]=60000;run(200);run(100);assert(energy<middle/50);
+    in[BG_IN_LEVEL_CV]=3000;run(300);if(energy<middle*.8)printf("level %.0f of %.0f\n",energy,middle);assert(energy>=middle*.8);
+    /* TRIG: silent until it comes, a short pulse still sounds, then stops. */
+    fresh(BG_TRUMPET);jacks=BG_JACK_TRIG;run(600);run(100);assert(energy<30);
+    in[BG_IN_TRIG]=trig(1);run(2);in[BG_IN_TRIG]=trig(0);run(90);assert(energy>800);
+    run(900);run(100);assert(energy<30);
+    /* A string waits for its trigger: an early pitch step leaves the ringing
+     * note alone, the trigger takes the new pitch, and bends are followed. */
+    fresh(BG_GUITAR);jacks=BG_JACK_TRIG;run(50);
+    in[BG_IN_TRIG]=trig(1);run(5);in[BG_IN_TRIG]=trig(0);run(100);assert(energy>500);near(semis(),0,.03);
+    unsigned n=bg_wind_notes(&w);in[BG_IN_VOCT]=voct(7);run(20);near(semis(),0,.03);assert(bg_wind_notes(&w)<=n);
+    in[BG_IN_TRIG]=trig(1);run(5);near(semis(),7,.03);
+    in[BG_IN_TRIG]=trig(0);in[BG_IN_VOCT]=voct(7.4);run(60);near(semis(),7.4,.03);
+    in[BG_IN_FREQ]=65535;run(200);near(semis(),19.4,.05);
+    /* Pitch CV that lands after the trigger, within a millisecond, still counts. */
+    home();jacks=BG_JACK_TRIG;run(200);in[BG_IN_TRIG]=trig(1);run(1);in[BG_IN_VOCT]=voct(12);run(5);near(semis(),12,.03);
+    /* Fast melody: five notes overlap. */
+    for(unsigned k=0;k<8;++k){in[BG_IN_TRIG]=trig(0);run(75);in[BG_IN_VOCT]=voct((int)k*2);in[BG_IN_TRIG]=trig(1);run(75);}
+    assert(bg_wind_notes(&w)==5);
+    /* Without a trigger cable a pitch step strikes, once. */
+    fresh(BG_MANDOLIN);run(20);n=bg_wind_notes(&w);in[BG_IN_VOCT]=voct(5);run(20);assert(bg_wind_notes(&w)==n+1);near(semis(),5,.03);run(200);assert(bg_wind_notes(&w)<=n+1);
+    /* MODEL CV: moves around the button's choice, steady under noise, and with
+     * a trigger cable only on the trigger. */
+    fresh(BG_CELLO);for(unsigned i=0;i<300;++i){in[BG_IN_MODEL_CV]=(uint16_t)(32768+rand()%800-400);run(1);assert(w.model==BG_CELLO);}
+    in[BG_IN_MODEL_CV]=(uint16_t)(32768-7500);run(60);const unsigned moved=w.model;assert(moved==BG_CELLO+3);
+    home();run(60);assert(w.model==BG_CELLO);
+    jacks=BG_JACK_TRIG;in[BG_IN_MODEL_CV]=(uint16_t)(32768-7500);run(100);assert(w.model==BG_CELLO);
+    in[BG_IN_TRIG]=trig(1);run(6);assert(w.model==moved);
+    fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==17);
+    /* Every model over the whole pitch range: something always plays. */
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m){fresh(m);for(int s=-30;s<=60;s+=15){in[BG_IN_VOCT]=voct(s);run(12);const double d=semis()-s;assert(d>-13&&fabs(d-12*lrint(d/12))<.05);if(s>=-9&&s<=48)near(d,0,.05);}}
+    /* Buttons. */
+    fresh(3);bg_controls_model(&c);run(3);assert(w.model==4);bg_controls_bank(&c);run(3);assert(w.model==14);
+    n=bg_wind_notes(&w);bg_controls_strike(&c);run(3);assert(bg_wind_notes(&w)==n+1);
+    /* Calibration: the module's own values are used, nonsense is refused. */
+    uint8_t raw[BG_CAL_BYTES]={0};const float good[8][2]={{.02f,-1.01f},{25.1f,-59.2f},{.3f,-60.5f},{.01f,-.99f},{0,-1.61f},{0,-1.58f},{.41f,-.6f},{.48f,-.61f}};
+    for(unsigned i=0;i<8;++i){put(raw+10*i,good[i][0]);put(raw+10*i+4,good[i][1]);}
+    fresh(BG_CLARINET);assert(bg_controls_calibrate(&c,raw)&&c.calibrated);
+    in[BG_IN_VOCT]=(uint16_t)lrint((((25.1-14)/59.2)+1)/2*65535);run(80);near(semis(),14,.02);
+    const float bad[5]={NAN,INFINITY,1e30f,0.f,59.f};
+    for(unsigned i=0;i<5;++i){uint8_t b[BG_CAL_BYTES];memcpy(b,raw,sizeof b);put(b+14,bad[i]);bg_controls_init(&c);const int32_t before=c.slope[1];assert(!bg_controls_calibrate(&c,b)&&!c.calibrated&&c.slope[1]==before);}
+    memset(raw,255,sizeof raw);assert(!bg_controls_calibrate(&c,raw));memset(raw,0,sizeof raw);assert(!bg_controls_calibrate(&c,raw));
+    printf("Controls: pitch table %.2f cent, V/OCT within %.1f cent over four octaves, triggers, CV, models and calibration passed.\n",worst,error*100);
+}

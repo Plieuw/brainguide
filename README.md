@@ -16,7 +16,7 @@ redistributed. See [installer policy and protocol notes](docs/installer/README.m
 
 ## Bank 1 — wind models (WIND-0.2 retained)
 
-Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. The DSP can set pitch, pressure, color and gate, but in this build panel CV and pitch control are not connected. See [model design and validation](docs/wind-models.md).
+Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. Panel knobs, CV, V/OCT and TRIG are connected on the development branch. See [model design and validation](docs/wind-models.md).
 
 ## Bank 2 — string models
 
@@ -39,7 +39,7 @@ Materials, up to five overlapping string notes, per-model knobs and twenty anima
 
 ## Modular vector waveguide integration
 
-The integrated 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. All twenty models now use the same vector-feedback implementation; at most one model is active. The [Eurorack interface research](docs/eurorack-interface.md) specifies proposed CV and trigger mapping. Analog controls are not yet enabled.
+The integrated 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. All twenty models now use the same vector-feedback implementation; at most one model is active. The [Eurorack interface research](docs/eurorack-interface.md) specifies proposed CV and trigger mapping.
 
 ## Retained SINE-0.1 all-pass stereo
 

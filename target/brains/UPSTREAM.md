@@ -38,3 +38,7 @@ and memory-protection startup code come from `firmware/brains/main.c` and
 
 The OLED pins, start-up bytes and column offset, and the use of interrupt 57 for
 audio, also come from `firmware/brains/main.c` and `start.S` (MIT).
+
+Converter set-up, input channels, jack selector, default scaling, trigger
+thresholds and the calibration layout come from `docs/wiring.md` and
+`firmware/brains/main.c` (MIT); the controls layer is our own.

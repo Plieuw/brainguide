@@ -163,4 +163,9 @@ blocked.
   the pinned BRAINIAC `firmware/brains` sources. That leaves 8333 cycles.
 - The register model checks PLL order, bus dividers before the switch, 400 MHz
   and an unchanged 95982.1 Hz audio rate. None of this has run on a module.
+- Knobs, jacks, plug detection and calibration are read as in the pinned BRAINIAC
+  sources. The settings memory is addressed for reading only.
+- Recovery: BRAINIAC states that the loader is never written and that SynthTribe
+  installs the original firmware. Our installer writes the same two regions with
+  the same commands. Not yet tried on the user's module.
 - SINE-0.1 deliberately keeps the 64 MHz tone-test sequence.

@@ -11,6 +11,7 @@
 #define BG_UI_LABEL_SEGMENTS 160u
 typedef struct {
     int16_t knob[4];     /* HARMONICS, TIMBRE, MORPH, BITE; -32767..32767 */
+    int16_t dial[5];     /* the same knobs without CV, then FREQ: these show labels */
     uint16_t energy;     /* output peak since the last frame, 0..16384 */
     uint8_t model,notes;
 } bg_ui_input;
@@ -21,13 +22,16 @@ typedef struct {
     uint16_t scene,count,drawn;
     uint32_t turn,time;
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
-    int16_t knob[4],shown[4];
+    int16_t knob[4],shown[5];
+    const char *notice;
     uint16_t label_ms;
     uint8_t model,label,ready;
 } bg_ui;
 void bg_ui_init(bg_ui *u);
 /* Advances the animation by ms and builds the line list; clears the frame. */
 void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms);
+/* Shows a short message for two seconds; the text must stay valid. */
+void bg_ui_notice(bg_ui *u,const char *text);
 /* Draws at most n segments. Returns nonzero while lines remain. */
 int bg_ui_raster(bg_ui *u,unsigned n);
 #endif

@@ -16,7 +16,7 @@ extern void main_loop(int);
 extern int bg_wind_service(void);
 extern unsigned bg_wind_selected(void);
 extern uint32_t bg_model_indicator_word(unsigned);
-static struct{uint32_t a,v;} cells[128];
+static struct{uint32_t a,v;} cells[256];
 static unsigned used;
 #define GPIOB 0x58020400u
 static uint8_t shift,screen[1024];
@@ -24,14 +24,50 @@ static unsigned bits,pixels,commands;
 extern int bg_display_service(void);
 static uint32_t *cell(uint32_t a){
     for(unsigned i=0;i<used;++i)if(cells[i].a==a)return &cells[i].v;
-    assert(used<128);cells[used].a=a;cells[used].v=0;return &cells[used++].v;
+    assert(used<256);cells[used].a=a;cells[used].v=0;return &cells[used++].v;
 }
-volatile uint32_t *reg(uint32_t a){return cell(a);}
+/* Converters, jack selector and settings memory of a make-believe module. */
+#define ADC1 0x40022000u
+#define ADC2 0x40022100u
+#define ADC3 0x58026000u
+#define I2C1 0x40005400u
+static uint16_t pin_value[3][20];
+static unsigned plugged,ee_bytes,ee_at,converted;
+static int dead_adc;
+static uint8_t settings[256];
+extern int32_t bg_target_knob(unsigned);
+extern int bg_target_calibrated(void);
+static int adc_of(uint32_t a){return a>=ADC1&&a<ADC1+0x100u?0:a>=ADC2&&a<ADC2+0x100u?1:a>=ADC3&&a<ADC3+0x100u?2:-1;}
+static const uint32_t adc_base[3]={ADC1,ADC2,ADC3};
+volatile uint32_t *reg(uint32_t a){
+    static uint32_t temporary;const int k=adc_of(a);
+    if(k>=0&&a==adc_base[k]){temporary=dead_adc?0u:5u;return &temporary;}
+    if(k>=0&&a==adc_base[k]+0x40u){
+        const unsigned ch=(*cell(adc_base[k]+0x30u)>>6)&31u;
+        assert((*cell(adc_base[k]+0x1Cu)>>ch)&1u);     /* only preselected pins */
+        assert(*cell(adc_base[k]+0x08u)&1u);++converted;
+        temporary=pin_value[k][ch];
+        if(k==2&&ch==1u){
+            const uint32_t o=*cell(GPIOD+0x14u);assert(!(o&8u)&&(o&7u)>=3u);
+            temporary=(plugged>>((o&7u)-3u))&1u?65000u:300u;
+        }
+        return &temporary;
+    }
+    if(a==I2C1+0x18u){temporary=0x66u;return &temporary;}
+    if(a==I2C1+0x24u){temporary=settings[ee_at++&255u];return &temporary;}
+    return cell(a);
+}
 void sim_set(uint32_t a,uint32_t v){
     assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
-           a==0x5802480cu||a==0xE000E104u||a==0x58024818u||a==0x40020824u||a==0x58004800u);
+           a==0x5802480cu||a==0xE000E104u||a==0x58000404u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
     if(a==0x58024818u)v|=1u<<13;
+    if(adc_of(a)>=0&&(a&0xffu)==0x08u)v&=~((1u<<31)|4u);
+    if(a==I2C1+0x04u&&(v&(1u<<13))){
+        if(!(v&(1u<<10))){assert(((v>>16)&255u)==2u);ee_bytes=0;} /* an address, never data */
+    }
+    if(a==I2C1+0x28u){assert(++ee_bytes<=2u);ee_at=(ee_at<<8|(v&255u))&0xffffu;}
+    if(a==GPIOD+0x18u){uint32_t *o=cell(GPIOD+0x14u);*o=(*o|(v&0xffffu))&~(v>>16);return;}
     /* Dividers and PLL factors only change while the PLLs are stopped. */
     if(a==RCC+0x28u||a==RCC+0x30u)assert(!(*cell(RCC)&(1u<<24)));
     if(a==RCC+0x38u)assert(!(*cell(RCC)&(1u<<26)));
@@ -72,9 +108,16 @@ static void block(unsigned flag){
     }
 }
 static void blocks(unsigned n){for(unsigned i=0;i<n;++i)block(i&1u?0x800u:0x400u);}
+static void put(unsigned at,float f){memcpy(settings+at,&f,4);}
 int main(void){
+    for(unsigned k=0;k<3;++k)for(unsigned i=0;i<20;++i)pin_value[k][i]=32768;
+    pin_value[1][19]=46810;pin_value[0][5]=60000;     /* 0 V, no trigger */
+    settings[0x90]=0xBB;
+    static const float cal[8][2]={{.025f,-1.03f},{25.71f,-60.f},{0,-60.f},{0,-1.f},{0,-1.6f},{0,-1.6f},{.4f,-.6f},{.49f,-.6f}};
+    for(unsigned i=0;i<8;++i){put(0x40+10*i,cal[i][0]);put(0x44+10*i,cal[i][1]);}
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
     main_loop(1);
+    assert(bg_target_calibrated());
     assert(bg_wind_selected()==0);
     {
         const uint32_t ck=*cell(RCC+0x28u),d1=*cell(RCC+0x30u),d2=*cell(RCC+0x38u);
@@ -122,6 +165,27 @@ int main(void){
     assert(bg_model_indicator_word(9)==0xf40000u);
     assert(bg_model_indicator_word(10)==0xf00002u);
     assert(bg_model_indicator_word(19)==0xf80000u);
+    /* Every knob and jack on its own pin arrives where it belongs. */
+    static const uint8_t where[4][2]={{2,0},{0,10},{0,16},{0,15}};
+    for(unsigned k=0;k<4;++k){
+        pin_value[where[k][0]][where[k][1]]=65535;blocks(80);
+        for(unsigned j=0;j<4;++j)assert(j==k?bg_target_knob(j)>32000:bg_target_knob(j)==0);
+        pin_value[where[k][0]][where[k][1]]=32768;blocks(80);assert(bg_target_knob(k)==0);
+    }
+    pin_value[0][11]=pin_value[0][17]=pin_value[0][15]=65535;  /* all attenuverters up */
+    static const uint8_t cv[3]={8,7,4};
+    plugged=4u|8u|16u;                                        /* TIMBRE, FM, MORPH */
+    for(unsigned k=0;k<3;++k){
+        blocks(80);const int32_t rest=bg_target_knob(k+1);assert(abs((int)rest)<400);
+        pin_value[0][cv[k]]=18000;blocks(80);assert(bg_target_knob(k+1)>16000);pin_value[0][cv[k]]=32768;
+    }
+    plugged=0;pin_value[0][11]=pin_value[0][17]=pin_value[0][15]=32768;
+    pin_value[0][3]=20000;blocks(80);assert(bg_target_knob(0)>20000);pin_value[0][3]=32768;
+    const unsigned was=bg_wind_selected();
+    pin_value[0][18]=32768-7500;blocks(120);assert(bg_wind_selected()==(was+3u)%BG_MODEL_COUNT);
+    pin_value[0][18]=32768;blocks(120);assert(bg_wind_selected()==was);
+    assert(converted>1000);
+    puts("Knobs, attenuverters, CV, jack detection and MODEL CV reached the engine from their pins.");
     /* Both held retriggers, staggered release must not select another model. */
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
     *cell(GPIOD+0x10u)=0;blocks(110);
@@ -129,4 +193,10 @@ int main(void){
     assert(bg_wind_selected()==BG_WIND_MODELS);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
     puts("Wind target: all 20 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
+    /* Broken converters or an empty settings memory: it still plays, at noon. */
+    dead_adc=1;settings[0x90]=0xff;*cell(DMA2)=0;used=0;
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);
+    assert(!bg_target_calibrated()&&(*cell(GPIOE+0x14u)&(1u<<11))==0);
+    blocks(200);for(unsigned k=0;k<4;++k)assert(bg_target_knob(k)==0);
+    puts("Falls back to noon without converters or calibration.");
 }

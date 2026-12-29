@@ -65,11 +65,32 @@ display. All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.
 
+## Inputs
+
+`ui/controls.c` turns readings into playing; `target/brains/main.c` takes them.
+All fifteen inputs are read before every audio block, 1500 times a second.
+
+| Input | Behaviour |
+| --- | --- |
+| FREQ | One octave down to one octave up, with a resting place at noon |
+| V/OCT | One volt an octave; 0 V is C3. A note too low for a model plays an octave higher |
+| TRIG, cable in | Winds and bows sound while it is high, at least 80 ms. Strings and bowl strike |
+| TRIG, no cable | Winds and bows sound continuously. A pitch step of over half a semitone strikes strings and bowl |
+| V/OCT with TRIG on strings | A step waits for the trigger, so the ringing note does not jump. Bends under 0.8 semitone are followed |
+| LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
+| MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger |
+| BANK / MODEL | Other bank, same slot / next slot. Both: strike |
+
+Plug detection exists for TRIG, LEVEL, TIMBRE, FM and MORPH. The module's own
+calibration is read from its settings memory and never written; implausible
+values are refused and stock defaults used, with NO CAL on the display. If the
+converters fail, NO KNOBS shows and everything stays at noon.
+
 ## Status
 
-The knob, attenuverter, V/OCT, TRIG and CV inputs are **not read from the ADC
-yet**; the firmware runs with every control at noon. Buttons, display code and
-audio are in the build. Nothing has run on a module.
+Everything on the panel is connected in the firmware and tested against a
+register model. **Nothing has run on a module.** Pins, scaling and the jack
+selector come from BRAINIAC. The MODEL CV scale is our own guess.
 
 ## Simulator
 

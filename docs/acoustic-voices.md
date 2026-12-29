@@ -39,10 +39,9 @@ the gate closes. Rubbing the rim is not modelled.
 ## Limits
 
 Values are hand-voiced starting points, not measurements of real instruments,
-and need listening. No panel CV is connected yet. The heaviest case, five
-harp notes with moving knobs, takes about 4400 emulated instructions per sample
-plus about 700 at a note start; the budget is 8333 cycles at 400 MHz. Real cycles
-are unmeasured.
+and need listening. The heaviest
+audio block (harp, five notes, moving knobs, a bend and a trigger) takes about
+159,000 emulated instructions against 266,700 cycles. Real cycles are unmeasured.
 
 Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
 [front-panel.md](front-panel.md).

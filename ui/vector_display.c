@@ -310,17 +310,22 @@ static int32_t width(const char *s){int32_t n=0;while(s[n])++n;return n*6-1;}
 void bg_ui_init(bg_ui *u){
     uint8_t *p=(uint8_t *)u;for(unsigned i=0;i<sizeof *u;++i)p[i]=0;
 }
+void bg_ui_notice(bg_ui *u,const char *s){u->notice=s;}
 void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(in->model>=BG_MODEL_COUNT)return;
     if(ms>100u)ms=100u;
     if(!u->ready||u->model!=in->model){
-        u->model=in->model;u->label=4;u->label_ms=1600;
-        for(unsigned i=0;i<4u;++i){u->shown[i]=in->knob[i];if(!u->ready)u->knob[i]=in->knob[i];}
+        u->model=in->model;u->label=5;u->label_ms=1600;
+        for(unsigned i=0;i<5u;++i)u->shown[i]=in->dial[i];
+        if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
     }
+    for(unsigned i=0;i<5u;++i){
+        const int32_t d=in->dial[i]-u->shown[i];
+        if(d>600||d<-600){u->shown[i]=in->dial[i];u->label=(uint8_t)i;u->label_ms=1300;}
+    }
+    if(u->notice&&u->label!=6u){u->label=6;u->label_ms=2000;}
     for(unsigned i=0;i<4u;++i){
-        const int32_t d=in->knob[i]-u->shown[i];
-        if(d>500||d<-500){u->shown[i]=in->knob[i];u->label=(uint8_t)i;u->label_ms=1300;}
         const int32_t e=in->knob[i]-u->knob[i];
         u->knob[i]=(int16_t)(u->knob[i]+(e/4?e/4:e));
     }
@@ -339,11 +344,13 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->scene=u->count;
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
-    if(u->label==4u){
-        const char *s=bg_wind_info(u->model)->name;
+    if(u->label>=5u){
+        const char *s=u->label==6u?u->notice:bg_wind_info(u->model)->name;
+        if(!s)return;
+        if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        const char *s=bg_wind_knob_name(u->model,u->label);
+        const char *s=u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
         const int32_t x=96*PX+u->shown[u->label]*28/2048;

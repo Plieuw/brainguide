@@ -91,7 +91,7 @@ function set(o,v){o.v=Math.max(-1,Math.min(1,Math.abs(v)<.03?0:v));alive=perform
  if(o.k===3)X.knob(3,o.v*32767);else if(o.k!==undefined)X.knob(o.k,16384+o.v*16383);
  else if(o.a!==undefined)X.amount(o.a,o.v*32767);
  else if(o.id==='l')X.level(o.v<0?23500+o.v*20000:23500+o.v*9267);
- else{tune=o.v*12;X.bend(freq(semi))}show(o)}
+ else{tune=o.v*12;X.dial(o.v*32767);X.bend(freq(semi))}show(o)}
 function freq(s){const p=X.pitch(model)/1000,oct=Math.max(0,Math.floor(Math.log2(p/65.4)+.02));let f=65.406*2**(oct+(s+tune)/12);while(f<(model===17?56:60))f*=2;return Math.min(3900,f)*1000|0}
 for(const o of K){const e=$('k-'+o.id);let y=0,x=0,v=0,last=0;
  e.onpointerdown=v0=>{e.setPointerCapture(v0.pointerId);y=v0.clientY;x=v0.clientX;v=o.v;const n=performance.now();if(n-last<320){set(o,0);v=0}last=n;v0.preventDefault();e.focus({preventScroll:true})};
