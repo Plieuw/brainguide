@@ -92,39 +92,42 @@ static const macro macros[BG_ALL_MODELS][BG_KNOBS]={
 /* Another world. Noon is the instrument; from there every knob also pulls it
  * into a feedback network (dsp/warp.h) and, with W_GEOM, stretches the vector
  * waveguide itself. Slowly at first and completely at the ends, so the
- * instrument is where a sound starts and not where it has to stay. */
+ * instrument is where a sound starts and not where it has to stay.
+ * Each knob has its own destination: HARMONICS bends the partials and the
+ * geometry, TIMBRE adds very short loops that answer the touch, MORPH the
+ * longest loops that climb or sink, FM drives the instrument from inside. */
 typedef struct {uint8_t kind,stretch;uint16_t ratio;route to[BG_KNOBS][3];} world;
 static const world worlds[BG_ALL_MODELS]={
- /* trumpet */ {BG_WARP_NEST,3,2531,{{{W_FEED,-60,75},{W_GEOM,-60,80},{W_BEND,-70,60}},{{W_FEED,55,60},{W_FOLD,40,90},{W_BACK,-50,60}},{{W_FEED,80,85},{W_SHIFT,-50,45},{W_BEND,0,70}},{{W_FEED,-75,85},{W_SPAN,-100,50},{W_BACK,0,70}}}},
- /* trombone */ {BG_WARP_TWIN,1,6627,{{{W_FEED,70,-75},{W_SPAN,70,-60},{W_GEOM,60,-70}},{{W_FEED,50,65},{W_BEND,-60,90},{W_FOLD,0,80}},{{W_FEED,85,80},{W_SHIFT,-100,15},{W_BACK,40,50}},{{W_FEED,-80,80},{W_FOLD,30,100},{W_SPAN,0,-50}}}},
- /* flugelhorn */ {BG_WARP_SPRING,5,4096,{{{W_FEED,70,-70},{W_BEND,90,-60},{W_SPAN,0,50}},{{W_FEED,60,75},{W_SHIFT,10,58},{W_BACK,-40,40}},{{W_FEED,85,85},{W_SPAN,-100,100},{W_GEOM,0,60}},{{W_FEED,-70,80},{W_FOLD,50,90},{W_BACK,50,80}}}},
- /* tuba */ {BG_WARP_BRAID,7,2731,{{{W_FEED,-80,75},{W_SPAN,-50,100},{W_GEOM,-80,60}},{{W_FEED,60,65},{W_FOLD,50,100},{W_BEND,-50,50}},{{W_FEED,80,85},{W_SHIFT,-100,30},{W_BACK,60,60}},{{W_FEED,-75,85},{W_BEND,-90,90},{W_BACK,0,80}}}},
- /* recorder */ {BG_WARP_TWIN,1,2531,{{{W_FEED,-70,75},{W_GEOM,90,-60},{W_BEND,60,-60}},{{W_FEED,70,70},{W_SHIFT,58,100},{W_BACK,0,40}},{{W_FEED,60,80},{W_SPAN,100,-100},{W_FOLD,0,60}},{{W_FEED,-85,85},{W_BEND,-90,90},{W_BACK,60,80}}}},
- /* panflute */ {BG_WARP_NEST,2,3277,{{{W_FEED,80,-80},{W_SPAN,80,-80},{W_GEOM,50,70}},{{W_FEED,65,80},{W_BEND,-90,90},{W_SHIFT,0,8}},{{W_FEED,75,75},{W_FOLD,60,100},{W_SPAN,0,50}},{{W_FEED,-80,85},{W_SHIFT,-58,58},{W_BACK,50,70}}}},
- /* clarinet */ {BG_WARP_BRAID,4,5461,{{{W_FEED,-75,75},{W_BEND,-80,80},{W_GEOM,-60,90}},{{W_FEED,60,70},{W_BACK,-70,80},{W_FOLD,0,60}},{{W_FEED,80,80},{W_SHIFT,-20,25},{W_SPAN,-60,60}},{{W_FEED,-85,80},{W_FOLD,60,100},{W_BEND,0,90}}}},
- /* flute */ {BG_WARP_SPRING,2,4096,{{{W_FEED,75,-75},{W_SPAN,90,-90},{W_GEOM,60,60}},{{W_FEED,70,70},{W_BEND,-90,90},{W_SHIFT,8,58}},{{W_FEED,80,85},{W_SHIFT,-100,100},{W_FOLD,0,50}},{{W_FEED,-80,80},{W_BACK,80,90},{W_FOLD,40,80}}}},
- /* brass reed */ {BG_WARP_TWIN,1,4137,{{{W_FEED,-75,80},{W_SPAN,-100,60},{W_BEND,-50,80}},{{W_FEED,65,75},{W_FOLD,60,100},{W_BACK,-40,60}},{{W_FEED,90,90},{W_GEOM,-90,90},{W_SHIFT,-6,6}},{{W_FEED,-85,85},{W_BEND,-90,90},{W_BACK,70,90}}}},
- /* breath prism */ {BG_WARP_BRAID,3,3068,{{{W_FEED,-70,75},{W_SHIFT,-42,58},{W_GEOM,-80,80}},{{W_FEED,75,80},{W_SPAN,60,-100},{W_BEND,70,-50}},{{W_FEED,85,90},{W_SHIFT,-8,8},{W_GEOM,60,-90}},{{W_FEED,-80,85},{W_FOLD,70,100},{W_BACK,60,90}}}},
- /* guitar */ {BG_WARP_SPRING,8,4096,{{{W_FEED,-65,75},{W_BEND,-80,90},{W_GEOM,-80,90}},{{W_FEED,60,70},{W_SPAN,60,-90},{W_FOLD,20,70}},{{W_FEED,-80,88},{W_SHIFT,-100,100},{W_BACK,0,60}},{{W_FEED,-85,80},{W_FOLD,70,100},{W_BACK,70,80}}}},
- /* violin */ {BG_WARP_NEST,4,2531,{{{W_FEED,-75,75},{W_GEOM,-90,90},{W_SPAN,40,-60}},{{W_FEED,60,75},{W_BEND,-80,90},{W_BACK,-50,70}},{{W_FEED,75,80},{W_SHIFT,58,-58},{W_FOLD,0,60}},{{W_FEED,-80,85},{W_FOLD,60,100},{W_BACK,60,90}}}},
- /* cello */ {BG_WARP_TWIN,1,2531,{{{W_FEED,-75,80},{W_SPAN,-70,100},{W_GEOM,-80,60}},{{W_FEED,65,70},{W_FOLD,-50,90},{W_BEND,-60,80}},{{W_FEED,88,88},{W_SHIFT,-8,100},{W_BACK,40,40}},{{W_FEED,-80,80},{W_BACK,90,90},{W_BEND,-80,80}}}},
- /* contrabass */ {BG_WARP_BRAID,9,3277,{{{W_FEED,-80,75},{W_SPAN,-60,100},{W_BEND,-70,70}},{{W_FEED,60,70},{W_GEOM,-90,90},{W_FOLD,0,70}},{{W_FEED,85,80},{W_SHIFT,-100,42},{W_BACK,50,60}},{{W_FEED,-75,85},{W_FOLD,80,100},{W_SPAN,-50,50}}}},
- /* sitar */ {BG_WARP_SPRING,11,4096,{{{W_FEED,-80,88},{W_GEOM,-100,100},{W_SHIFT,-4,5}},{{W_FEED,65,70},{W_BEND,-90,90},{W_SPAN,50,-60}},{{W_FEED,-85,88},{W_SPAN,-100,80},{W_BACK,0,50}},{{W_FEED,-75,80},{W_FOLD,60,100},{W_BACK,60,80}}}},
- /* mandolin */ {BG_WARP_BRAID,2,4343,{{{W_FEED,-75,80},{W_GEOM,-70,90},{W_SHIFT,-5,6}},{{W_FEED,60,70},{W_SPAN,70,-100},{W_FOLD,0,80}},{{W_FEED,-85,88},{W_SHIFT,58,100},{W_BACK,0,30}},{{W_FEED,-80,80},{W_BEND,-90,90},{W_FOLD,50,90}}}},
- /* viola */ {BG_WARP_SPRING,3,4096,{{{W_FEED,-70,75},{W_BEND,-90,70},{W_SPAN,-50,70}},{{W_FEED,65,70},{W_BACK,-60,80},{W_GEOM,-80,80}},{{W_FEED,88,90},{W_SHIFT,-42,42},{W_FOLD,0,40}},{{W_FEED,-80,80},{W_FOLD,70,100},{W_BEND,50,-90}}}},
- /* boombass */ {BG_WARP_NEST,13,6627,{{{W_FEED,-80,80},{W_SPAN,-100,100},{W_GEOM,-60,80}},{{W_FEED,65,75},{W_FOLD,50,100},{W_BEND,-60,80}},{{W_FEED,-85,88},{W_SHIFT,-100,-30},{W_BACK,0,70}},{{W_FEED,-75,85},{W_BACK,80,90},{W_FOLD,60,90}}}},
- /* bowl */ {BG_WARP_TWIN,1,6627,{{{W_FEED,-80,85},{W_SPAN,-80,100},{W_BEND,-90,60}},{{W_FEED,65,75},{W_FOLD,40,90},{W_GEOM,-60,80}},{{W_FEED,-85,90},{W_SHIFT,-30,100},{W_BACK,0,40}},{{W_FEED,-80,80},{W_SHIFT,-3,4},{W_BACK,50,70}}}},
- /* harp */ {BG_WARP_BRAID,15,2531,{{{W_FEED,-80,85},{W_SPAN,-100,100},{W_GEOM,-90,90}},{{W_FEED,65,75},{W_BEND,-90,90},{W_FOLD,30,80}},{{W_FEED,-88,90},{W_SHIFT,-100,58},{W_BACK,0,50}},{{W_FEED,-75,85},{W_FOLD,60,100},{W_SHIFT,6,8}}}},
- /* kick */ {BG_WARP_NEST,6,2531,{{{W_FEED,-75,85},{W_SPAN,-80,100},{W_BACK,0,60}},{{W_FEED,65,75},{W_BEND,-80,90},{W_FOLD,0,80}},{{W_FEED,-80,90},{W_SHIFT,-100,42},{W_SPAN,0,30}},{{W_FEED,-85,85},{W_FOLD,70,100},{W_BACK,60,80}}}},
- /* snare */ {BG_WARP_BRAID,5,3277,{{{W_FEED,-75,80},{W_SPAN,70,-90},{W_BEND,-80,80}},{{W_FEED,65,80},{W_SHIFT,30,100},{W_FOLD,0,70}},{{W_FEED,-85,90},{W_BACK,30,70},{W_SPAN,0,40}},{{W_FEED,-80,80},{W_FOLD,70,100},{W_SHIFT,-42,-100}}}},
- /* tom */ {BG_WARP_TWIN,1,2731,{{{W_FEED,-80,85},{W_SPAN,-80,100},{W_BEND,-70,70}},{{W_FEED,65,75},{W_FOLD,40,100},{W_BACK,0,50}},{{W_FEED,-80,90},{W_SHIFT,-58,58},{W_SPAN,30,40}},{{W_FEED,-85,80},{W_BACK,70,90},{W_SHIFT,-20,25}}}},
- /* tabla */ {BG_WARP_TWIN,1,3277,{{{W_FEED,80,-80},{W_SPAN,60,-60},{W_BEND,90,-90}},{{W_FEED,65,75},{W_FOLD,30,90},{W_BACK,-50,50}},{{W_FEED,-85,90},{W_SHIFT,25,-42},{W_SPAN,0,50}},{{W_FEED,-75,85},{W_SHIFT,-100,100},{W_FOLD,50,80}}}},
- /* crash */ {BG_WARP_BRAID,10,5461,{{{W_FEED,-80,80},{W_SPAN,-60,90},{W_BEND,-90,90}},{{W_FEED,70,75},{W_FOLD,40,90},{W_SHIFT,-10,10}},{{W_FEED,-80,90},{W_SHIFT,-100,58},{W_BACK,0,50}},{{W_FEED,-80,80},{W_BACK,60,90},{W_FOLD,70,100}}}},
- /* ride */ {BG_WARP_TWIN,1,5793,{{{W_FEED,-80,85},{W_SPAN,-100,60},{W_BEND,-60,90}},{{W_FEED,65,75},{W_FOLD,30,100},{W_BACK,0,50}},{{W_FEED,-85,90},{W_SHIFT,58,-58},{W_SPAN,0,40}},{{W_FEED,-80,80},{W_BACK,70,80},{W_FOLD,60,90}}}},
- /* tamtam */ {BG_WARP_NEST,9,6627,{{{W_FEED,-80,88},{W_SPAN,-100,80},{W_BEND,-80,80}},{{W_FEED,70,75},{W_FOLD,50,100},{W_SHIFT,-3,3}},{{W_FEED,-85,90},{W_SHIFT,-100,42},{W_BACK,0,50}},{{W_FEED,-80,85},{W_BACK,70,90},{W_BEND,70,-90}}}},
- /* sheet */ {BG_WARP_SPRING,14,4096,{{{W_FEED,-80,85},{W_BEND,-90,90},{W_SHIFT,-20,30}},{{W_FEED,65,75},{W_SPAN,-60,100},{W_FOLD,30,90}},{{W_FEED,-85,90},{W_SHIFT,-58,-100},{W_BACK,0,50}},{{W_FEED,-80,80},{W_FOLD,80,100},{W_BACK,60,90}}}},
- /* anvil */ {BG_WARP_BRAID,1,2531,{{{W_FEED,-80,85},{W_SPAN,-100,60},{W_SHIFT,-30,42}},{{W_FEED,65,80},{W_BEND,-90,90},{W_FOLD,30,80}},{{W_FEED,-85,90},{W_SPAN,60,100},{W_BACK,0,50}},{{W_FEED,-80,80},{W_FOLD,70,100},{W_SHIFT,-100,100}}}},
- /* coil */ {BG_WARP_SPRING,15,4096,{{{W_FEED,-80,88},{W_BEND,-90,90},{W_SPAN,-60,100}},{{W_FEED,65,75},{W_SHIFT,42,100},{W_BACK,-40,60}},{{W_FEED,-85,90},{W_SPAN,-100,60},{W_FOLD,0,50}},{{W_FEED,-80,85},{W_FOLD,80,100},{W_BACK,70,90}}}}
+ /* trumpet */ {BG_WARP_NEST,3,2531,{{{W_FEED,-60,75},{W_BEND,-100,100},{W_GEOM,-60,80}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,40,90}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-50,45}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* trombone */ {BG_WARP_TWIN,1,6627,{{{W_FEED,70,-75},{W_BEND,-100,100},{W_GEOM,60,-70}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-60,90}},{{W_FEED,85,80},{W_SPAN,70,100},{W_SHIFT,-100,15}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* flugelhorn */ {BG_WARP_SPRING,5,4096,{{{W_FEED,70,-70},{W_BEND,100,-100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_SHIFT,10,58}},{{W_FEED,85,85},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* tuba */ {BG_WARP_BRAID,7,2731,{{{W_FEED,-80,75},{W_BEND,-100,100},{W_GEOM,-80,60}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,50,100}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-100,30}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* recorder */ {BG_WARP_TWIN,1,2531,{{{W_FEED,-70,75},{W_BEND,100,-100},{W_GEOM,90,-60}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_SHIFT,58,100}},{{W_FEED,60,80},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* panflute */ {BG_WARP_NEST,2,3277,{{{W_FEED,80,-80},{W_BEND,-100,100},{W_GEOM,50,70}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-90,90}},{{W_FEED,75,75},{W_SPAN,70,100},{W_SHIFT,-12,58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* clarinet */ {BG_WARP_BRAID,4,5461,{{{W_FEED,-75,75},{W_BEND,-100,100},{W_GEOM,-60,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BACK,-70,80}},{{W_FEED,80,80},{W_SPAN,70,100},{W_SHIFT,-20,25}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* flute */ {BG_WARP_SPRING,2,4096,{{{W_FEED,75,-75},{W_BEND,-100,100},{W_GEOM,60,60}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-90,90}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-100,100}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* brass reed */ {BG_WARP_TWIN,1,4137,{{{W_FEED,-75,80},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,60,100}},{{W_FEED,90,90},{W_SPAN,70,100},{W_SHIFT,-6,6}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* breath prism */ {BG_WARP_BRAID,3,3068,{{{W_FEED,-70,75},{W_BEND,-100,100},{W_GEOM,-80,80}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,70,-50}},{{W_FEED,85,90},{W_SPAN,70,100},{W_SHIFT,-8,8}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* guitar */ {BG_WARP_SPRING,8,4096,{{{W_FEED,-65,75},{W_BEND,-100,100},{W_GEOM,-80,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,20,70}},{{W_FEED,-80,88},{W_SPAN,70,100},{W_SHIFT,-100,100}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* violin */ {BG_WARP_NEST,4,2531,{{{W_FEED,-75,75},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-80,90}},{{W_FEED,75,80},{W_SPAN,70,100},{W_SHIFT,58,-58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* cello */ {BG_WARP_TWIN,1,2531,{{{W_FEED,-75,80},{W_BEND,-100,100},{W_GEOM,-80,60}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,-50,90}},{{W_FEED,88,88},{W_SPAN,70,100},{W_SHIFT,-8,100}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* contrabass */ {BG_WARP_BRAID,9,3277,{{{W_FEED,-80,75},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_GEOM,-90,90}},{{W_FEED,85,80},{W_SPAN,70,100},{W_SHIFT,-100,42}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* sitar */ {BG_WARP_SPRING,11,4096,{{{W_FEED,-80,88},{W_BEND,-100,100},{W_GEOM,-100,100}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BEND,-90,90}},{{W_FEED,-85,88},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* mandolin */ {BG_WARP_BRAID,2,4343,{{{W_FEED,-75,80},{W_BEND,-100,100},{W_GEOM,-70,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,0,80}},{{W_FEED,-85,88},{W_SPAN,70,100},{W_SHIFT,58,100}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* viola */ {BG_WARP_SPRING,3,4096,{{{W_FEED,-70,75},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BACK,-60,80}},{{W_FEED,88,90},{W_SPAN,70,100},{W_SHIFT,-42,42}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* boombass */ {BG_WARP_NEST,13,6627,{{{W_FEED,-80,80},{W_BEND,-100,100},{W_GEOM,-60,80}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,50,100}},{{W_FEED,-85,88},{W_SPAN,70,100},{W_SHIFT,-100,-30}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* bowl */ {BG_WARP_TWIN,1,6627,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,40,90}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-30,100}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* harp */ {BG_WARP_BRAID,15,2531,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-90,90}},{{W_FEED,-88,90},{W_SPAN,70,100},{W_SHIFT,-100,58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* kick */ {BG_WARP_NEST,6,2531,{{{W_FEED,-75,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BEND,-80,90}},{{W_FEED,-80,90},{W_SPAN,70,100},{W_SHIFT,-100,42}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* snare */ {BG_WARP_BRAID,5,3277,{{{W_FEED,-75,80},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_SHIFT,30,100}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-12,25}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* tom */ {BG_WARP_TWIN,1,2731,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,40,100}},{{W_FEED,-80,90},{W_SPAN,70,100},{W_SHIFT,-58,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* tabla */ {BG_WARP_TWIN,1,3277,{{{W_FEED,80,-80},{W_BEND,100,-100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,30,90}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,25,-42}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* crash */ {BG_WARP_BRAID,10,5461,{{{W_FEED,-80,80},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,40,90}},{{W_FEED,-80,90},{W_SPAN,70,100},{W_SHIFT,-100,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* ride */ {BG_WARP_TWIN,1,5793,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,30,100}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,58,-58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* tamtam */ {BG_WARP_NEST,9,6627,{{{W_FEED,-80,88},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,50,100}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-100,42}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* sheet */ {BG_WARP_SPRING,14,4096,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,30,90}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-58,-100}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* anvil */ {BG_WARP_BRAID,1,2531,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BEND,-90,90}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
+ /* coil */ {BG_WARP_SPRING,15,4096,{{{W_FEED,-80,88},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_SHIFT,42,100}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-12,58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}}
 };
 /* What two knobs do together and neither does alone. HARMONICS is the body,
  * TIMBRE the touch, MORPH time and FM tension, in every model; the amounts
@@ -184,36 +187,36 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 };
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
-    {  17, -24},
-    { -37, -30},
-    { -24, -74},
-    {   1,  35},
-    {  -9, -50},
-    { -18, -24},
-    { -25, -73},
-    {   7, -71},
-    { -53,-116},
-    {  18, -73},
-    {  26,  46},
-    {  42,-105},
-    {  54, -12},
-    {  18,  15},
-    { -51, -46},
-    {  13,  29},
-    {  60, -10},
-    {  -1,  27},
-    {  10,  11},
-    {  16,  -8},
-    { -34,-120},
-    { -34,  -6},
-    { -14, -41},
-    {  25,-106},
-    { -20, -41},
-    { -25, -39},
-    { -19, -76},
-    {  -4, -64},
+    {  13, -23},
+    { -47, -16},
+    { -28, -58},
+    {   4,  25},
+    { -17, -55},
+    { -24,   6},
+    { -26, -69},
+    {  -3, -53},
+    { -56, -96},
+    {  25, -89},
+    {  26,  44},
+    {  30, -88},
+    {  41,   0},
+    {  31, -35},
+    {  -5, -47},
+    {  28,  37},
+    {  60, -21},
+    {  -4,  33},
+    {  11,   0},
+    {  18,  12},
+    { -35,-111},
+    { -12, -15},
+    { -22, -41},
+    {  22, -93},
+    {   3, -23},
+    {  11,  -9},
+    { -19, -56},
+    {   2, -53},
     {-120,-120},
-    { -28, -23},
+    { -13, -19},
 };
 const char *bg_wind_knob_name(unsigned model,unsigned knob){
     return model<BG_ALL_MODELS&&knob<BG_KNOBS?macros[model][knob].name:0;
@@ -426,8 +429,10 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
         if(both>300||both<-300)send(&p,meet[i],2u,both);
     }
     for(unsigned i=0;i<BG_MODS;++i){
-        const int32_t told=bg_organism_tells(&w->life,i);if(told)push(&p,i,told);
-        goal[i]=clip(p.up[i],0,32767)-clip(p.down[i],0,32767);
+        /* Mostly it stretches and shrinks what the knobs already do, so each keeps
+         * its own direction; a small part reaches every parameter. */
+        const int32_t told=bg_organism_tells(&w->life,i),x=clip(p.up[i],0,32767)-clip(p.down[i],0,32767);
+        goal[i]=told?clip(x+mul(x,told)*2+told/5,-32767,32767):x;
     }
 }
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned k){
@@ -726,15 +731,15 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 113, 113, 107, 119, 120, 120, 120},
     { 103,  82,  74,  83, 103, 116, 110},
     { 120, 120, 102, 107, 119, 120, 120},
-    { 107,  84, 111, 107, 120, 120, 120},
+    { 108,  84, 111, 107, 120, 120, 120},
     { 102,  79,  93, 102, 120, 120, 120},
     {  67,  71,  78, 120, 120, 120, 120},
-    {  53,  58,  82, 120, 120, 120, 120},
-    {  22,   1,   1,   1,   1,   1,   1},
-    {  48,  31,  31,  31,  31,  31,  31},
+    {  53,  58,  82,  82,  82,  82,  82},
+    {  25,   9,   9,   9,   9,   9,   9},
+    {  67,  37,  37,  37,  37,  37,  37},
     {  61,  63,  63,  63,  63,  63,  63},
     {  33,  45,  45,  45,  45,  45,  45},
-    {  90,  90,  90, 120, 120, 107, 120},
+    {  93,  93,  93, 120, 120, 120, 120},
     {  35,  35,  73,  73,  73,  73,  73},
 };
 static void level_for(bg_wind *w,uint32_t pitch){

@@ -76,7 +76,7 @@ int main(void){
             for(unsigned n=0;n<4000;++n)assert(abs(bg_wind_tick(&w).out1)<=16383);
         }
     }
-    assert(worst<=30);
+    assert(worst<=25);
     /* One whole: every pair of knobs does something neither does alone, and no
      * knob goes dead because the others are already far. */
     double dead=9;int least_pair=99999;

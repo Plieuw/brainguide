@@ -33,7 +33,7 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 
 ## Acoustic voices (GUIDE-0.6-acoustic-dev)
 
-All twenty models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
+All wind and string models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
 Three banks of ten: winds, strings and struck solids (FDTD). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
 
@@ -98,3 +98,7 @@ of [TD3Mod](https://github.com/Plieuw/td3mod). It is independent of Behringer an
 Music Tribe. Trademark names identify target hardware only. Repository license:
 GPLv3 (see [LICENSE](LICENSE)). Manufacturer firmware and extracted binaries
 are excluded.
+
+## Continuing this work
+
+[AGENTS.md](AGENTS.md) is the hand-over: state, architecture, rules, measurements and open points.

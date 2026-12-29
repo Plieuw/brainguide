@@ -55,5 +55,5 @@ direct RMS (Q15 units), peak and all-pass RMS ratio:
 Plucks naturally have a lower time-averaged RMS than sustained bows. Tests
 check fundamental energy, sub and fifth components, release/retrigger, phase
 gain, bounds, pitch/control range and 20 model selections in register
-simulation. Shared model state is 9528 bytes on the host. No physical panel,
+simulation. Shared model state is about 70 KB on the host, for all models together. No physical panel,
 analog level, subjective realism or real-time deadline has been verified.

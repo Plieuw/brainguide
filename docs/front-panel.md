@@ -103,8 +103,10 @@ lines instead of all-pass filters. The coefficients can follow the sound itself,
 and every round trip can come back higher or lower. The side resonators of the
 vector waveguide now change length by an octave and a half either way, and their
 coupling runs from inverted to several times the original. The amount grows with
-the square of the knob: up to halfway the pitch stays within 28 cents (Mandolin
-courses; others within 20), and beyond that it may go anywhere.
+the square of the knob: up to halfway the pitch stays within 20 cents, and beyond
+that it may go anywhere. Each knob has its own destination: HARMONICS bends the
+partials and the geometry, TIMBRE adds very short loops, MORPH the longest loops
+that climb or sink, FM drives the instrument from inside.
 
 ## One organism
 
@@ -113,8 +115,9 @@ touch, MORPH time and FM tension. Each pair of knobs opens something neither
 does alone. Behind them `core/organism.c` runs eight coupled organs: those four
 plus breath, loudness, brightness and space. They listen to the knobs, to the
 force of playing, to the sound that comes out and to all 23 parameters, and all
-parameters listen to them. Every model has its own fixed wiring. At noon the
-network is silent. The further the knobs go, the more it moves by itself, slower
+parameters listen to them. Every model has its own fixed wiring. Mostly the network
+stretches and shrinks what the knobs already do, so each knob keeps its own
+direction. At noon it is silent. The further the knobs go, the more it moves by itself, slower
 with MORPH to the right.
 
 ## Third bank: struck solids

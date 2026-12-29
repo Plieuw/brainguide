@@ -1,0 +1,183 @@
+# BrainGuide: hand-over for agents
+
+State of 30 December 2026. Branch `feature/acoustic-voices`, draft PR #1 onto
+`feature/expressive-waveguides`. Version string `GUIDE-0.6-acoustic-dev`.
+
+**Nothing in this repository has ever run on a module.** All claims below come
+from host tests, emulation and reading. Do not write otherwise until the owner
+reports a result.
+
+## What it is
+
+Custom firmware for the Behringer BRAINS Eurorack module (STM32H750, 400 MHz
+Cortex-M7, 128 x 64 OLED). Thirty physically inspired models in three banks of
+ten. One model plays at a time. The instrument at noon is only the starting
+point: the owner wants acoustics "from another world", expression first.
+
+The owner (Plieuw, maker signature `plieuwski`) writes Dutch, tersely, often from
+a phone. Answer in Dutch and briefly. Code and docs are in English.
+
+## What the owner decided
+
+- Tune stays tune. FREQ and V/OCT are the only pitch controls. Other knobs may
+  bend pitch only in their outer half.
+- Singing bowl, not marimba. Phase distortion, not FM.
+- Equalize all models first, then one ceiling. No clipping as an effect.
+- Output at Eurorack level.
+- LEVEL runs from soft to far overblown, strings too. TRIG is force, not a gate.
+- Every knob may shift the whole concept, and all parameters influence each other
+  as one organism.
+- The display need not depict the instrument. It should impress and react.
+- Reverb from cross-fed delay lines, small to gigantic, set with MODEL held.
+- Recovery through SynthTribe is acceptable.
+- Hardware order: the SINE build first, then this one. Neighbours: start quietly.
+
+## Signal path
+
+```
+converters -> ui/controls.c -> bg_panel, force, notes
+bg_wind_tick (core/wind.c)
+  model_tick: pipe_tick | string_tick | bg_solid_tick
+  loudness correction (loudness[][], strain_level[][])
+  bg_warp_tick   feedback network; returns into the model next sample
+  bg_space_tick  reverb
+  ceiling        the only limiter
+target/brains/main.c: 48 kHz -> 96 kHz I2S, 64 frames per half buffer
+```
+
+| File | Role |
+|---|---|
+| `core/wind.c` | Engine, all model tables, macros, notes, force, control tick |
+| `core/organism.c` | Eight coupled organs behind all parameters |
+| `dsp/vector_waveguide.c` | Scattering mesh of 3 to 5 delay lines, one shared pool |
+| `dsp/string_tail.c` | Karplus-Strong tails: four old notes ring under the new one |
+| `dsp/resonator.c` | Body formants, bowl modes, feedback partial |
+| `dsp/solid.c` | FDTD grids: skins, plates, bar, coil |
+| `dsp/warp.c` | All-pass and delay network, four wirings |
+| `dsp/space.c` | Sixteen-line reverb |
+| `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
+| `ui/vector_display.c` | Thirty scenes plus the reverb scene |
+| `target/brains/` | Registers, DMA, OLED, startup, link, build |
+| `sim/` | The same engine and display as WebAssembly in one page |
+
+### Tables to edit in `core/wind.c`
+
+- `presets`, `strings`, `voices`, `vectors`, `materials`, `made_of`: the plain
+  instruments.
+- `macros[model][knob]`: what a knob does inside the instrument, three routes.
+- `worlds[model]`: wiring and routes into the feedback network. They grow with
+  the square of the knob.
+- `meetings[family]`: what each pair of knobs does together.
+- `strains[model]`: four routes for force, at soft, halfway past and end.
+- `beyond[model]`: winds, the two partials after a break; bows, the whistling
+  harmonic and the period count of the growl; plucked, the feedback partial and
+  the pitch bend.
+- `loudness`, `strain_level`: **generated**. Never edit by hand. Run
+  `python3 tools/level_models.py --write` after any change to sound. If a value
+  sticks at +-120, reset that row to zero and run again.
+
+Targets 0 to 15 are shared by winds and strings (`PD` to `CHIFF`); solids reuse
+the same slots as `BG_S_*`. Targets 16 to 22 are `W_*`, the network and geometry.
+
+### Control tick, once per 32 samples
+
+`strain()` turns pressure into effort and force routes. `live()` feeds the organs
+with knobs, breath, loudness, brightness, space and all parameters.
+`macro_goals()` combines everything: same direction as a + b - ab, opposite
+directions subtract, then the organs scale the result. Expensive retuning takes
+turns between ticks (`todo`, `beat`), so no block pays for all of it.
+
+## Rules that keep it working
+
+- C99, integers only, no heap, no libc in `core`, `dsp` and `ui`.
+- With every knob at noon and natural force the panel path must equal the plain
+  engine bit for bit. `panel-test` checks this.
+- New state must be reset in `fresh()`, or it leaks into the next model.
+- The pressure 23500 (`BG_NATURAL`) is natural playing. Loudness is measured there.
+- Keep the block budget: 266,722 cycles.
+- Update records are fingerprinted. Do not touch the first bytes or the layout in
+  `tools/pack_sine0.py` without reading `docs/hardware-evidence.md`.
+- Never write the module's calibration EEPROM. It is read only.
+- Do not commit vendor firmware. Binaries are ignored by git.
+- Reference: BRAINIAC by Nuno Zimas (MIT), https://github.com/nzimas/brainiac.
+  Pin map, converter scaling, OLED start-up and clock sequence come from there.
+  Keep the credits.
+
+## Build and check
+
+```
+make firmware-sine     quiet 440 Hz test build
+make firmware          this firmware, two update files in build/brains
+make core test target-test wind-test string-test voice-test overlap-test \
+     panel-test ui-test controls-test space-test force-test expressive-test \
+     wind-target-test model-vector-test vector-test pack-test
+sh sim/build.sh        build/sim/index.html
+sh tools/bench/run.sh overlap
+sh tools/bench/run.sh load
+```
+
+Tools: gcc, python3 with numpy, gcc-arm-none-eabi, qemu-system-arm, and clang
+with lld for the simulator. CI runs the tests, also with address and undefined
+behaviour sanitizers. Run the sanitizer line from
+`.github/workflows/dsp-tests.yml` before pushing DSP changes: it has caught
+real overflows in the grids.
+
+## Measured
+
+| What | Result |
+|---|---|
+| Image | 85 KB, 156 KB RAM |
+| Heaviest block with reverb | 235,000 emulated instructions of 266,722 cycles (Gravity Harp, Steel Sheet) |
+| Model loudness at noon | means 69 to 73 dB |
+| Loudness when forced | +1 dB halfway, about +2 dB at the end; Anvil +5 dB |
+| Knob ends against noon | 5 dB spread, average within about 4 dB per end |
+| Pitch at half knob travel | within 20 cents |
+| Reverb T60 | 0.12 s to 28 s, then self-sustaining |
+| Overlap at noon | nearest pair Crash and Ride, 3.6 |
+| Random settings closest to their own model | 70 percent |
+| Knob ends that move alike | 61 of 720 pairs |
+
+Instructions are not cycles. If the load passes 90 percent the reverb switches
+itself off and the display says REVERB OFF. Hold BANK to read the load.
+
+## Status of the requests
+
+| Request | State |
+|---|---|
+| Comb filter, phase distortion, distinct models | Done |
+| Singing bowl, materials | Done |
+| Up to five overlapping string notes | Done |
+| Knobs per model, all inputs, plug detection, calibration | Done, untested on hardware |
+| Vector scene per model | Done; brightness and speed on the real OLED unknown |
+| Ten FDTD instruments | Done |
+| Equal loudness, then ceiling, Eurorack level | Done; about 5 V peak is an estimate |
+| Reverb with MODEL held | Done; settings are lost at power-off |
+| Force on TRIG and LEVEL | Done; voltages assume 8 V full scale |
+| Feedback with all-passes and delays, wider waveguides | Done |
+| One coupled whole | Done |
+| Overlap check after all this | Done. Wider knobs cost distinctness: 87 to 70 percent. The owner asked for wild, so this was accepted by the agent, not by the owner |
+
+## Open
+
+1. Hardware test. Order: prove that SynthTribe can restore the original firmware,
+   then SINE, then this build with the mixer closed.
+2. Read back: pitch at 0 V, real load, gate voltages, output level, button feel,
+   any NO CAL, NO KNOBS or REVERB OFF notice.
+3. The installer page stays locked (`docs/installer/release.json`,
+   `installApproved: false`) because the stock program hash is unknown. The test
+   kit uses BRAINIAC's web installer with self-chosen files. That route is
+   untested with our files.
+4. Crash and Ride are close at noon. Transverse Flute and Breath Prism lose their
+   identity most easily.
+5. Model choice and reverb settings are not stored.
+6. Nobody has judged the sound by ear on speakers. The simulator is the quickest
+   way: high on a key is soft, low on a key is too hard.
+
+## Traps already met
+
+- `bg_warp_set` must clear before it stores its goals, or the network never runs.
+- A tension that follows a low skin within one swing pumps it up forever.
+- Free bars rock as a whole and overflow; `solid.c` brakes on distance too.
+- The organs once pulled every knob toward one common state. They now scale what
+  the knobs do; only a fifth is added directly.
+- `git push` through this proxy needed `git -c push.negotiate=true push`.
