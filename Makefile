@@ -98,3 +98,15 @@ expressive-demos: build/render_winds
 build/render_winds: tools/render_winds.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tools/render_winds.c -o $@
+
+# Experimental vector network; intentionally not part of firmware/core archive.
+.PHONY: vector-test vector-spectrum
+vector-test: build/vector_test
+	./build/vector_test
+
+build/vector_test: tests/vector_waveguide_test.c dsp/vector_waveguide.c dsp/vector_waveguide.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 dsp/vector_waveguide.c core/sine.c core/allpass.c tests/vector_waveguide_test.c -o $@
+
+vector-spectrum: build/vector_test
+	python3 tools/vector_spectrum.py build/vector_test

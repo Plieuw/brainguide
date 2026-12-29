@@ -31,6 +31,10 @@ Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, G
 
 Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and attack-latched pluck position. See [expressive design and measurements](docs/expressive-waveguides.md). `make expressive-demos` renders twenty original control-trajectory auditions; no panel CV changes or public deployment.
 
+## Modular vector waveguide research
+
+An opt-in 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum`. The active firmware still uses the existing twenty-model engine.
+
 ## Retained SINE-0.1 all-pass stereo
 
 - C99, independent of MCU/toolchain, hardware, operating system and vendor DSP.
