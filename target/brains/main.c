@@ -25,8 +25,15 @@ extern void sim_set(uint32_t a, uint32_t v);
 #define BSRR 0x18u
 #define HI(p, n) WR((p) + BSRR, 1u << (n))
 #define LO(p, n) WR((p) + BSRR, 1u << ((n) + 16))
-#define FRAMES 2400u /* 11 exact cycles at 440 Hz / nominal 96 kHz */
+#define FRAMES BG_DEFAULT_LOOP_FRAMES /* 11 exact cycles on both channels */
 #define LEVEL 3000 /* Q15, about -20.8 dBFS; upstream proven tone-test level */
+/* The loop is deliberately static: phase must close and NDTR must fit. */
+#if ((BG_DEFAULT_FREQUENCY_MILLIHZ * UINT64_C(1) * FRAMES) % (BG_DEFAULT_SAMPLE_RATE_HZ * UINT64_C(1000)))
+#error "Phase stereo DMA buffer must contain complete cycles"
+#endif
+#if FRAMES * 2u > 65535u
+#error "DMA transfer count exceeds NDTR"
+#endif
 
 #ifdef HOST
 uint32_t bg_dma[FRAMES * 2u];
@@ -95,9 +102,10 @@ static int fill(void)
 {
     bg_state state;
     if (!bg_init(&state, BG_DEFAULT_SAMPLE_RATE_HZ)) return 0;
-    /* 2400 samples is an integer 11-cycle loop at nominal 96 kHz.
-     * With the stock-like PLL2, measured/derived rate is about 95982 Hz,
-     * so physical pitch is about 439.918 Hz, pending device measurement. */
+    /* Let the all-pass settle for one 25 ms loop before writing the buffer.
+     * Both channels share 11 exact cycles; relative phase ~ -90 degrees.
+     * Stock-like clock rate gives ~439.918 Hz on each. No runtime DSP/IRQ. */
+    for (uint32_t i = 0; i < FRAMES; ++i) (void)bg_tick(&state);
     for (uint32_t i = 0; i < FRAMES; ++i) {
         bg_frame f = bg_tick(&state);
         bg_dma[i * 2u] = slot((int16_t)((int32_t)f.out1 * LEVEL / 16383));

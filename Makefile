@@ -8,12 +8,16 @@ CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
 all: core
 core: build/libbrainguide-core.a
 
-build/sine.o: core/sine.c core/sine.h
+build/sine.o: core/sine.c core/sine.h core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/sine.c -o $@
 
-build/libbrainguide-core.a: build/sine.o
-	$(AR) rcs $@ $<
+build/allpass.o: core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/allpass.c -o $@
+
+build/libbrainguide-core.a: build/sine.o build/allpass.o
+	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
 	$(CC) $(CFLAGS) -std=c99 tests/sine_test.c build/libbrainguide-core.a -lm -o $@
@@ -29,9 +33,9 @@ build/waveguide_test: tests/waveguide_test.cpp dsp/waveguide.hpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 tests/waveguide_test.cpp -o $@
 
-build/brains_target_test: tests/brains_target_test.c target/brains/main.c core/sine.c core/sine.h
+build/brains_target_test: tests/brains_target_test.c target/brains/main.c core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -DHOST target/brains/main.c core/sine.c tests/brains_target_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -DHOST target/brains/main.c core/sine.c core/allpass.c tests/brains_target_test.c -o $@
 
 target-test: build/brains_target_test
 	./build/brains_target_test

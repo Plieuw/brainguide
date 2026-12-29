@@ -44,7 +44,8 @@ int bg_init(bg_state *state, uint32_t sample_rate_hz)
     state->phase = 0u;
     state->step = 0u;
     state->sample_rate_hz = 0u;
-    if (sample_rate_hz < 8000u || sample_rate_hz > 192000u) return 0;
+    if (!bg_allpass_init(&state->spatial, sample_rate_hz, BG_DEFAULT_PHASE_CORNER_MILLIHZ))
+        return 0;
     state->sample_rate_hz = sample_rate_hz;
     return bg_set_frequency_millihz(state, BG_DEFAULT_FREQUENCY_MILLIHZ);
 }
@@ -55,15 +56,22 @@ int bg_set_frequency_millihz(bg_state *state, uint32_t frequency_millihz)
     /* Strictly below Nyquist; invalid input leaves previous pitch intact. */
     if (frequency_millihz >= state->sample_rate_hz * 500u) return 0;
     state->step = phase_step(state->sample_rate_hz, frequency_millihz);
+    if (!state->step) bg_allpass_clear(&state->spatial);
     return 1;
+}
+
+int bg_set_phase_corner_millihz(bg_state *state, uint32_t corner_millihz)
+{
+    return bg_allpass_set_corner(&state->spatial, state->sample_rate_hz, corner_millihz);
 }
 
 bg_frame bg_tick(bg_state *state)
 {
-    /* Zero frequency is mute, not a held DC offset. */
-    const int16_t sample = state->step ? (int16_t)(bg_sine_q15(state->phase) / 2) : 0;
-    state->phase += state->step; /* Defined unsigned wrap. */
-    const bg_frame result = {sample, sample};
+    if (!state->step) return (bg_frame){0, 0};
+    const int16_t dry = (int16_t)(bg_sine_q15(state->phase) / 2);
+    const int16_t shifted = bg_allpass_tick(&state->spatial, dry);
+    state->phase += state->step;
+    const bg_frame result = {dry, shifted};
     return result;
 }
 

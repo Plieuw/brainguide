@@ -9,7 +9,8 @@
 #define DMA2 0x40020400u
 #define SPI3 0x40003C00u
 #define GPIOE 0x58021000u
-#define FRAMES 2400u
+#include "../core/sine.h"
+#define FRAMES BG_DEFAULT_LOOP_FRAMES
 
 static struct { uint32_t a, v; } cells[128];
 static size_t used;
@@ -85,20 +86,36 @@ static void run(int dead)
     const double pll = 8000000.0 / ((ck >> 12) & 63u) * ((d2 & 511u) + 1u) / (((d2 >> 9) & 127u) + 1u);
     const double rate = pll / 256.0 / (2u * ((i2 >> 16) & 255u) + ((i2 >> 24) & 1u));
     assert(rate > 95980.0 && rate < 95984.0);
-    int peak = 0, crossings = 0, max_step = 0;
-    int prev = (int16_t)bg_dma[2u * (FRAMES - 1u)];
+    int peak[2] = {0,0}, crossings[2] = {0,0}, max_step[2] = {0,0}, differences = 0;
+    int64_t dot=0, energy[2]={0,0};
+    int prev[2] = {(int16_t)bg_dma[2u * (FRAMES - 1u)],
+                   (int16_t)bg_dma[2u * (FRAMES - 1u) + 1u]};
     for (unsigned i = 0; i < FRAMES; ++i) {
-        const uint32_t w = bg_dma[i * 2u];
-        assert(bg_dma[i * 2u + 1u] == w && (uint16_t)w == (uint16_t)(w >> 16));
-        const int s = (int16_t)w;
-        if (s >= 0 && prev < 0) ++crossings;
-        if (abs(s) > peak) peak = abs(s);
-        if (abs(s - prev) > max_step) max_step = abs(s - prev);
-        prev = s;
+        differences += bg_dma[2u*i] != bg_dma[2u*i+1u];
+        dot+=(int64_t)(int16_t)bg_dma[2u*i]*(int16_t)bg_dma[2u*i+1u];
+        for (unsigned c = 0; c < 2; ++c) {
+            const uint32_t w = bg_dma[i * 2u + c];
+            assert((uint16_t)w == (uint16_t)(w >> 16));
+            const int s = (int16_t)w;
+            energy[c]+=(int64_t)s*s;
+            if (s >= 0 && prev[c] < 0) ++crossings[c];
+            if (abs(s) > peak[c]) peak[c] = abs(s);
+            if (abs(s - prev[c]) > max_step[c]) max_step[c] = abs(s - prev[c]);
+            prev[c] = s;
+        }
     }
-    assert(crossings == 11 && peak >= 2999 && peak <= 3000 && max_step <= 90);
-    printf("DMA: %u frames, %d cycles, peak %d, largest step %d; derived %.3f Hz at %.3f Hz sample rate.\n",
-           FRAMES, crossings, peak, max_step, rate * crossings / FRAMES, rate);
+    assert(crossings[0] == 11 && crossings[1] == 11);
+    assert(llabs(dot)*1000 < energy[0]); /* quadrature at default pitch */
+    assert(llabs(energy[1]-energy[0])*1000 < energy[0]); /* all-pass unity gain */
+    assert(abs((int16_t)bg_dma[0])<2 && (int16_t)bg_dma[1]<-2990);
+    assert(differences > (int)FRAMES * 9 / 10);
+    for(unsigned c=0;c<2;++c) {
+        assert(peak[c] >= 2998 && peak[c] <= 3001 && max_step[c] <= 92);
+    }
+    printf("DMA: %u frames, %d/%d cycles, peaks %d/%d, max steps %d/%d; "
+           "%.3f / %.3f Hz, quadrature at %.3f Hz sample rate.\n",
+           FRAMES,crossings[0],crossings[1],peak[0],peak[1],max_step[0],max_step[1],
+           rate*crossings[0]/FRAMES,rate*crossings[1]/FRAMES,rate);
 }
 int main(void) {
     run(0); run(1); puts("BRAINS target register-model tests passed.");

@@ -2,8 +2,8 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Current milestone: **SINE-0 — minimal firmware preview**, targeting the
-community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine is deliberately a single sine oscillator.
+Current milestone: **SINE-0.1 — all-pass phase-stereo preview**, targeting the
+community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine is deliberately a single sine oscillator routed directly and through a first-order all-pass filter.
 The earlier waveguide experiments are preserved, but are not linked into the
 active core. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
@@ -11,20 +11,22 @@ and must not be installed until stock recovery is confirmed.
 ## Browser installer
 
 [Open BrainGuide installation](https://plieuw.github.io/brainguide/). The GitHub Pages
-workflow builds SINE-0 and fingerprints both update records. The installer remains
+workflow builds SINE-0.1 and fingerprints both update records. The installer remains
 locked until the stock 1.0.3 recovery pair and board compatibility are verified.
 Official recovery is linked to SynthTribe; original files are never uploaded or
 redistributed. See [installer policy and protocol notes](docs/installer/README.md).
 
-## SINE-0
+## SINE-0.1 all-pass stereo
 
 - C99, independent of MCU/toolchain, hardware, operating system and vendor DSP.
 - One 32-bit phase accumulator, pitch supplied in millihertz at control rate.
 - 65-entry Q15 quarter-wave table (130 bytes), with linear interpolation.
 - Default 96 kHz, configurable to the verified actual audio rate.
-- Default 440 Hz, identical OUT 1/OUT 2 at half normalized full scale.
+- Same 440 Hz nominal pitch on both outputs; OUT 1 direct, OUT 2 all-pass.
+- 440 Hz default phase corner (~90° relative lag); other pitches naturally receive other phase shifts, with unity steady-state magnitude.
+- One 25 ms circular DMA loop (2400 frames, 19,200 B). No runtime DSP/IRQ.
 - No FX, envelopes, model selection, waveguide or display driver.
-- 12 bytes of oscillator state; no heap or floating-point math in audio callback.
+- 24 bytes of oscillator + all-pass state; no heap or floating-point math in audio callback.
 - Explicit hardware integration boundary: [target bring-up contract](docs/target-bringup.md).
 
 ```sh
@@ -42,7 +44,7 @@ The separate ARM build produces two experimental records; see
 
 ## Research and next steps
 
-- [SINE-0 implementation](core/sine.c) and [C interface](core/sine.h)
+- [SINE-0 implementation](core/sine.c), [C interface](core/sine.h), and [standalone fixed-point all-pass](core/allpass.c) for later waveguide experiments.
 - [Target bring-up contract](docs/target-bringup.md)
 - [Hardware evidence and SINE-0 preview](docs/hardware-evidence.md)
 - [Hardware and application research](docs/qspi-research.md)

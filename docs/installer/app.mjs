@@ -33,7 +33,7 @@ async function load(){
       $('previewLink').style.display='inline-block';
     }
     if(!manifest.installApproved||!manifest.stock?.program?.sha256){
-      status('Wacht op herstelbestand','SINE-0 is gebouwd. De originele 1.0.3-programmafirmware is nog niet bevestigd; installeren is daarom vergrendeld.');
+      status('Wacht op herstelbestand','SINE-0.1 is gebouwd. De originele 1.0.3-programmafirmware is nog niet bevestigd; installeren is daarom vergrendeld.');
     } else if(!support){
       status('Browser niet geschikt','Open de pagina in Chrome of Edge op een computer.','bad');
     } else if(!firmware){

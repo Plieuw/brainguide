@@ -22,7 +22,10 @@ CV mapping, or UI.
 
 Public BRAINIAC / brain_surgery evidence now supplies a candidate STM32H750
 RAM application and audio layout. See [hardware-evidence.md](hardware-evidence.md).
-SINE-0 target preview uses the existing sine core and does not add waveguides.
+SINE-0.1 target preview routes a shared 440 Hz nominal sine to a dry output
+and a first-order phase-only all-pass output. The same standalone all-pass
+primitive can later be evaluated for waveguide dispersion; no waveguide is
+linked into this preview.
 
 ## Workstreams
 

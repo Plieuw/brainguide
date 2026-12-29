@@ -12,10 +12,10 @@ OUT=build/brains
     -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -fno-unwind-tables -fno-asynchronous-unwind-tables \
     -ffunction-sections -fdata-sections -nostdlib -T target/brains/link.ld \
     -Wl,--gc-sections,--build-id=none,-Map,"$OUT/sine0.map" \
-    target/brains/start.S target/brains/main.c core/sine.c -lgcc -o "$OUT/sine0.elf"
+    target/brains/start.S target/brains/main.c core/sine.c core/allpass.c -lgcc -o "$OUT/sine0.elf"
 "$ARM-objcopy" -O binary -j .text "$OUT/sine0.elf" "$OUT/sine0.raw"
 "$ARM-size" "$OUT/sine0.elf"
 "$ARM-nm" -n "$OUT/sine0.elf" > "$OUT/sine0.symbols"
-python3 tools/pack_sine0.py "$OUT/sine0.raw" "$OUT/BrainGuide_SINE-0_PREVIEW_program.bin" "$OUT/BrainGuide_SINE-0_PREVIEW_data.bin"
+python3 tools/pack_sine0.py "$OUT/sine0.raw" "$OUT/BrainGuide_SINE-0.1_PREVIEW_program.bin" "$OUT/BrainGuide_SINE-0.1_PREVIEW_data.bin"
 cp target/brains/PREVIEW-NOTICE.md "$OUT/"
-(cd "$OUT" && sha256sum BrainGuide_SINE-0_PREVIEW_*.bin > SHA256SUMS)
+(cd "$OUT" && sha256sum BrainGuide_SINE-0.1_PREVIEW_*.bin > SHA256SUMS)

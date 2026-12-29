@@ -14,8 +14,8 @@ jobs:
       - run: make core test target-test pack-test
       - name: Portable core object report
         run: |
-          size build/sine.o
-          nm -u build/sine.o
+          size build/sine.o build/allpass.o
+          nm -u build/sine.o build/allpass.o
       - name: Address and undefined-behavior checks
         run: |
           make clean
@@ -37,6 +37,6 @@ jobs:
       - name: Archive experimental record pair (not device tested)
         uses: actions/upload-artifact@v4
         with:
-          name: BrainGuide-SINE-0-PREVIEW-UNTESTED
+          name: BrainGuide-SINE-0.1-ALLPASS-PREVIEW-UNTESTED
           path: build/brains/
           if-no-files-found: error

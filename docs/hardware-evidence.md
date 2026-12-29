@@ -42,13 +42,16 @@ The MCU family parameters are independently documented in the
 [STMicroelectronics product page](https://www.st.com/en/microcontrollers-microprocessors/stm32h750-value-line.html).
 The per-device mapping is community evidence, not an official service manual.
 
-## SINE-0 preview
+## SINE-0.1 all-pass preview
 
 The target adapter intentionally uses a static circular DMA buffer rather than
 interrupt-driven streaming for initial fixed-tone bring-up. It is generated once
-by our existing 12-byte sine core. 2400 frames x 2 channels x 32 bits = 19200
-bytes. At nominal 96 kHz there are exactly 11 cycles; the documented PLL2 rate
-yields approximately 439.918 Hz. The device output voltage remains unmeasured.
+by the 24-byte sine + all-pass core. 2400 frames x 2 channels x 32 bits = 19200
+bytes. A 25 ms warm-up runs before rendering the shared 25 ms DMA loop, containing
+exactly 11 cycles on both channels. The documented PLL2 rate yields approximately
+439.918 Hz on each output. OUT 1 is dry, OUT 2 is first-order all-pass with
+approximately -90° relative phase at nominal 440 Hz. No runtime synthesis or
+interrupt streaming; voltage and physical channel order remain unmeasured.
 
 - Target startup, bounded linker script and I2S/DMA setup, no UI, ADC, EEPROM,
   USB or flash writes in the running application.
@@ -56,16 +59,38 @@ yields approximately 439.918 Hz. The device output voltage remains unmeasured.
   proved on hardware. Conservative peak = 3000/32767 (-20.8 dBFS).
 - Outputs held muted until generated audio is ready; modelled crystal
   failure leaves mute asserted.
-- Host register test verifies clock order, DMA count/destination, sample
-  duplication, 11 cycles, peak, seamless loop and forbidden-write exclusions.
+- Host register test verifies clock order, DMA count/destination, 16-bit slot
+  duplication, same pitch (11/11 cycles), quadrature, unity gain, equal peaks,
+  seamless wrap on both channels and forbidden-write exclusions.
 - Offline packer validates raw vectors, program checksum/header/padding,
   generates an empty resource record and decrypts both to verify them.
-- [GitHub Actions build 52535543372](https://github.com/Plieuw/brainguide/actions/runs/52535543372) passed the host tests and GNU Arm 14.2.1 cross-build.
-  Actual ELF sections: text 2824 B, data 0 B, BSS 19200 B. Raw RAM application
+- Historical mono SINE-0 reference: [GitHub Actions build 52535543372](https://github.com/Plieuw/brainguide/actions/runs/52535543372) passed the host tests and GNU Arm 14.2.1 cross-build.
+  Original mono ELF sections: text 2824 B, data 0 B, BSS 19200 B. Raw RAM application
   2824 B; packaged program 262208 B, empty data 932632 B. These are build
   results, not a physical module test.
-- [Experimental artifact pair and diagnostics](https://github.com/Plieuw/brainguide/actions/runs/52535543372/artifacts/18150313895)
+- [Historical mono artifact pair and diagnostics](https://github.com/Plieuw/brainguide/actions/runs/52535543372/artifacts/18150313895)
   (do not install until recovery is confirmed).
+- Current SINE-0.1 build and firmware fingerprints: [GitHub Actions](https://github.com/Plieuw/brainguide/actions)
+  and [installer](https://plieuw.github.io/brainguide/). The 19200 B DMA BSS and
+  256 KiB region are unchanged. Register tests verify 11/11 cycles, equal
+  digital peaks of 3000, max steps of 87/87 counts, and near-zero channel dot
+  product at default quadrature. No physical-device test yet.
+
+## Phase measurements
+
+At nominal 96 kHz, with the phase corner fixed at 440 Hz:
+
+| Pitch (both channels) | OUT 2 phase relative to OUT 1 |
+| --- | --- |
+| 110 Hz | -28.071° |
+| 220 Hz | -53.128° |
+| 440 Hz | -90.000° |
+| 880 Hz | -126.880° |
+| 1760 Hz | -151.955° |
+
+Measured steady-state gain ratio is within 0.000002 of unity at these pitches.
+The fixed-point all-pass can also be used independently of the sine generator
+for future waveguide dispersion experiments.
 
 ## Remaining blocker: stock recovery
 

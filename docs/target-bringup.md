@@ -14,24 +14,29 @@ The first on-device application, when the target is proven, should do only this:
 1. Start the MCU and preserve the original bootloader and calibration storage.
 2. Initialize the verified clocks and audio peripheral/codec; keep outputs muted
    until their timing and numerical format are configured.
-3. Initialize the portable sine core at the **actual** audio sample rate.
-4. Deliver identical normalized sine samples to OUT 1 and OUT 2.
+3. Initialize the sine core; the fixed circular DMA preview uses nominal 96 kHz
+   to give integer-length cycles, with actual pitch derived from the audio clock.
+4. Deliver a shared 440 Hz nominal sine directly to OUT 1 and through a
+   first-order all-pass to OUT 2; 90° phase lag at the nominal 440 Hz corner.
 5. Keep an authorized recovery/update path available.
 
 The first version deliberately has no waveguide, model registry, envelopes,
 effects, screens, LED animation, or parameter mapping. The core accepts a
-frequency value; the first hardware test can stay at the default 440 Hz.
+shared frequency and a separate all-pass corner; the hardware test stays at
+fixed nominal 440 Hz for both outputs.
 FREQ and calibrated V/OCT, LEVEL, other CVs and OLED are separate milestones
 after fixed-tone output and recovery are verified.
 
 ## Stable audio interface
 
-The portable C99 core includes a state structure (12 bytes), init,
-control-rate frequency, sample tick and block rendering:
+The portable C99 core includes a state structure (24 bytes), init,
+shared pitch, independent all-pass corner, sample tick and block rendering:
 
 ```c
 bg_state core;
-bg_init(&core, 96000u); // use actual verified sample rate
+bg_init(&core, 96000u); // nominal static-loop rate
+bg_set_frequency_millihz(&core, 440000u);
+bg_set_phase_corner_millihz(&core, 440000u);
 // From the audio task, with frames owned by that task:
 bg_render(&core, frames, count);
 ```
@@ -41,7 +46,7 @@ The first-sine peak is 16383/32767 in normalized units. This is **not** a
 claim about voltage or module headroom; scaling and analog polarity must be
 measured. There is no CV ADC conversion, clock initialization, DMA,
 interrupt vector, bootloader, linker script, USB device stack or flash routine
-in this core. Pitch updates are made by the owner of the audio state at a block
+in this core. Pitch and phase-corner updates are made by the owner of the audio state at a block
 boundary. A future adapter must marshal asynchronous controls appropriately.
 
 ## Measured host implementation
@@ -50,20 +55,24 @@ GCC on x86-64, `-Os -ffreestanding -fno-builtin`:
 
 | Measurement | Result |
 | --- | --- |
-| State | 12 B |
+| State | 24 B (including 12 B all-pass) |
 | Quarter sine table | 130 B |
-| Object reported text (includes read-only sections / metadata) | 573 B |
+| Object reported text (includes read-only sections / metadata) | 1215 B combined (750 B sine + 465 B all-pass) |
 | Object writable data / BSS | 0 / 0 B |
-| Undefined symbols (host object) | None |
+| External runtime dependencies (host core library) | None; sine calls the bundled all-pass object |
 | Maximum sine error over 65,536 test phases | 0.00009528 normalized |
 | Audio sample peak | ±16383 Q15 |
 | Pitch | 55, 110, 440, 880, 5000 and 20000 Hz; 48 and 96 kHz |
-| Output | Both channels identical; no DC at tested steady pitches |
+| Output | Same pitch, all-pass frequency-dependent relative phase; unity steady-state gain |
 
 These are host measurements, not firmware size or target-cycle measurements.
 In particular, the control-rate 64-bit division may require a compiler
-runtime helper on a 32-bit MCU. The sample path needs no division other than
-constant power-of-two scaling.
+runtime helper on a 32-bit MCU. The sample path uses fixed-point arithmetic and only power-of-two scaling.
+The all-pass is reusable as a standalone state in core/allpass.h. Its corner
+can be set at control rate; valid range 10 Hz to sample rate / 8. Pitch changes
+do not retune the all-pass; the frequency-dependent phase is intentional.
+No fixed delay (Haas) or oscillator detune is used. It is phase stereo, not a
+complete head-related binaural spatial simulation.
 
 ## Hardware evidence / blockers
 
@@ -101,7 +110,7 @@ is required for this step.
 3. **Target link**: verified startup, hardware adapter and memory layout;
    explicitly validate all sections and reserved ranges.
 4. **Update package**: verified stock-compatible application format and recovery.
-5. **Device validation**: fixed 440 Hz, sample timing, output scaling,
+5. **Device validation**: shared 440 Hz nominal, phase relation, sample timing, output scaling,
    calibration preservation and recovery. Hardware tests only after gates 2–4.
 6. **Panel controls**: FREQ/V/OCT first, then LEVEL, other CVs and display.
 7. **Waveguide research**: introduce one model at a time after the sine base

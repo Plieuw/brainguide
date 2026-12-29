@@ -1,4 +1,4 @@
-# BrainGuide SINE-0 engineering preview
+# BrainGuide SINE-0.1 all-pass phase-stereo preview
 
 This is an experimental STM32H750 RAM application for Behringer BRAINS,
 based on public, community-tested BRAINIAC hardware documentation. It has
@@ -12,5 +12,7 @@ would replace existing application/resources and could require restoration.
 No bootloader replacement, calibration write, or hardware installation is
 implemented here.
 
-Expected output: fixed ~439.918 Hz on each output at -20.8 dBFS digital peak.
+Expected outputs: both ~439.918 Hz, OUT 1 dry and OUT 2 through a first-order
+all-pass with approximately -90 degrees relative phase at the default nominal
+440 Hz corner. Equal -20.8 dBFS digital peaks.
 No UI, button handling, CV controls or display. Analog level is not measured.

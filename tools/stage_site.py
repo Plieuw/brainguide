@@ -18,7 +18,7 @@ shutil.copytree(WEB / "installer", OUT / "installer")
 manifest = json.loads((WEB / "installer" / "release.json").read_text())
 firmware = {}
 for part in ("data", "program"):
-    filename = f"BrainGuide_SINE-0_PREVIEW_{part}.bin"
+    filename = f"BrainGuide_{manifest['version']}_PREVIEW_{part}.bin"
     source = BIN / filename
     data = source.read_bytes()
     expected = {"data": 932632, "program": 262208}[part]
