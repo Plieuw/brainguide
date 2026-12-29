@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test firmware clean
+.PHONY: all core test research-test target-test pack-test wind-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -16,7 +16,11 @@ build/allpass.o: core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/allpass.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o
+build/wind.o: core/wind.c core/wind.h core/sine.h core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/wind.c -o $@
+
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -43,9 +47,36 @@ target-test: build/brains_target_test
 pack-test:
 	python3 tests/pack_test.py
 
+# Ten models and real-time DMA service tests (no connected hardware).
+wind-test: build/wind_test
+	./build/wind_test
+
+build/wind_test: tests/wind_test.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tests/wind_test.c -lm -o $@
+
+wind-target-test: build/wind_target_test
+	./build/wind_target_test
+
+build/wind_target_test: tests/wind_target_test.c target/brains/main.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c core/wind.c core/sine.c core/allpass.c tests/wind_target_test.c -o $@
+
 # Offline preview only: no USB write or bootloader replacement.
 firmware:
-	sh target/brains/build.sh
+	sh target/brains/build.sh wind
+
+firmware-sine:
+	sh target/brains/build.sh sine
 
 clean:
 	rm -rf build
+
+.PHONY: wind-demos
+wind-demos: build/render_winds
+	mkdir -p build/wind-demos
+	./build/render_winds build/wind-demos
+
+build/render_winds: tools/render_winds.c core/wind.c core/wind.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/wind.c core/sine.c core/allpass.c tools/render_winds.c -o $@

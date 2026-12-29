@@ -12,7 +12,7 @@ rate. Its source is a reference for reusable synthesis primitives and not a
 flashable BRAINS image. Identical resource tables do not establish an
 identical implementation.
 
-## Immediate milestone: SINE-0
+## Baseline milestone: SINE-0
 
 The active build now targets the smallest possible sine-only C99 application
 core. The earlier waveguide implementation is retained as opt-in research,
@@ -26,6 +26,13 @@ SINE-0.1 target preview routes a shared 440 Hz nominal sine to a dry output
 and a first-order phase-only all-pass output. The same standalone all-pass
 primitive can later be evaluated for waveguide dispersion; no waveguide is
 linked into this preview.
+
+## Active milestone: WIND-0.2
+
+Ten shared driven wind models are integrated into the streaming DMA preview.
+See [model design, controls and measurements](wind-models.md). Initial firmware
+selects models via buttons at fixed default notes; calibrated playing controls
+and real device validation are future milestones, gated on stock recovery.
 
 ## Workstreams
 

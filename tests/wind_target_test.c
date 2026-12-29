@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define RCC 0x58024400u
+#define DMA2 0x40020400u
+#define GPIOE 0x58021000u
+#define GPIOD 0x58020C00u
+#define SPI3 0x40003c00u
+#define WORDS 256u
+extern uint32_t bg_dma[];
+extern void main_loop(int);
+extern int bg_wind_service(void);
+extern unsigned bg_wind_selected(void);
+static struct{uint32_t a,v;} cells[128];
+static unsigned used;
+static uint32_t *cell(uint32_t a){
+    for(unsigned i=0;i<used;++i)if(cells[i].a==a)return &cells[i].v;
+    assert(used<128);cells[used].a=a;cells[used].v=0;return &cells[used++].v;
+}
+volatile uint32_t *reg(uint32_t a){return cell(a);}
+void sim_set(uint32_t a,uint32_t v){
+    assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
+           (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
+           a==0x40020824u||a==0x58004800u);
+    if(a==GPIOE+0x18u){
+        uint32_t *o=cell(GPIOE+0x14u);*o=(*o|(v&0xffffu))&~(v>>16);return;
+    }
+    if(a==RCC){
+        v&=~((1u<<2)|(1u<<17)|(1u<<25)|(1u<<27)|(1u<<29));
+        if(v&1u)v|=1u<<2;
+        if(v&(1u<<16))v|=1u<<17;
+        for(unsigned p=24;p<=28;p+=2)if(v&(1u<<p))v|=1u<<(p+1);
+    }
+    if(a==RCC+0x10u)v=(v&~(7u<<3))|((v&7u)<<3);
+    if(a==DMA2+0x08u){*cell(DMA2)&=~v;return;}
+    *cell(a)=v;
+}
+static void block(unsigned flag){
+    uint32_t copy[WORDS/2u];unsigned inactive=(flag&0x800u)?0u:WORDS/2u;
+    memcpy(copy,bg_dma+inactive,sizeof copy);
+    *cell(DMA2)=flag;assert(bg_wind_service()==1);
+    assert(memcmp(copy,bg_dma+inactive,sizeof copy)==0); /* never overwrite active half */
+    assert((*cell(DMA2)&flag)==0);
+    unsigned offset=(flag&0x800u)?WORDS/2u:0u;
+    for(unsigned i=offset;i<offset+WORDS/2u;++i){
+        uint32_t w=bg_dma[i];assert((uint16_t)w==(uint16_t)(w>>16));
+        assert(abs((int)(int16_t)w)<=3000);
+    }
+}
+static void blocks(unsigned n){for(unsigned i=0;i<n;++i)block(i&1u?0x800u:0x400u);}
+int main(void){
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
+    main_loop(1);
+    assert(bg_wind_selected()==0);
+    assert(*cell(DMA2+0x2cu)==WORDS);
+    assert((*cell(GPIOE+0x14u)&(1u<<11))==0);
+    blocks(200);
+    int peak=0,different=0;
+    for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}
+    assert(peak>100&&different>0);
+    for(unsigned m=1;m<10;++m){
+        *cell(GPIOD+0x10u)=1u<<9;blocks(110);
+        assert(bg_wind_selected()==m);
+        *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+    }
+    *cell(GPIOD+0x10u)=1u<<9;blocks(110);assert(bg_wind_selected()==0);
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+    *cell(GPIOD+0x10u)=1u<<10;blocks(110);assert(bg_wind_selected()==9);
+    *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
+    puts("Wind target: all 10 button choices, wraparound, active-half isolation, DMA overrun mute passed.");
+}

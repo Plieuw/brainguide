@@ -1,18 +1,20 @@
-# BrainGuide SINE-0.1 all-pass phase-stereo preview
+# BrainGuide WIND-0.2 / SINE-0.1 engineering previews
 
-This is an experimental STM32H750 RAM application for Behringer BRAINS,
-based on public, community-tested BRAINIAC hardware documentation. It has
-not been tested on the user's particular device. The two BIN files form an
-offline candidate pair; they are not an official Behringer update.
+Experimental STM32H750 RAM application for Behringer BRAINS, based on public
+BRAINIAC hardware documentation. No physical-device test of BrainGuide.
+Do not install until exact board compatibility and the complete, version-matched
+original application + resource recovery pair have been confirmed. Installation
+replaces external contents; the manufacturer loader and calibration EEPROM
+are not intentionally modified. No original firmware is distributed.
 
-Do not install this preview until exact board compatibility and a complete,
-version-matched stock application + resource recovery package are confirmed.
-The data record intentionally contains no stock resources. A real update
-would replace existing application/resources and could require restoration.
-No bootloader replacement, calibration write, or hardware installation is
-implemented here.
+WIND-0.2: ten reduced driven waveguide models, 48 kHz nominal synthesis,
+2x interpolation to the nominal 96 kHz stereo DMA output. OUT 1 direct, OUT 2
+first-order all-pass (frequency-dependent phase). Buttons cycle models
+(left next, right previous); the ten indicators identify the candidate model.
+Each model has its own fixed default pitch. No calibrated V/OCT, trigger,
+knobs, external CV or OLED driver yet. Digital output is conservatively scaled;
+analog levels, real panel behavior, CPU deadline margin and sound realism
+require hardware/listening validation.
 
-Expected outputs: both ~439.918 Hz, OUT 1 dry and OUT 2 through a first-order
-all-pass with approximately -90 degrees relative phase at the default nominal
-440 Hz corner. Equal -20.8 dBFS digital peaks.
-No UI, button handling, CV controls or display. Analog level is not measured.
+SINE-0.1 remains an independent baseline via make firmware-sine:
+one fixed 440 Hz nominal sine, all-pass phase-stereo and static DMA.

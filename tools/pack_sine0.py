@@ -17,7 +17,7 @@ TAIL = 64
 DATA_SIZE = 932632
 MAGIC = 0xEFACEFAC
 MIN_SIZE = 0x12000
-DATA_MARKER = b"BrainGuide SINE-0: no external resources"
+DATA_MARKER = b"BrainGuide: no external resources"
 
 
 def validate_image(image):

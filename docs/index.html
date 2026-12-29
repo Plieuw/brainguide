@@ -14,14 +14,31 @@ section{padding:21px;background:var(--panel);border:1px solid var(--line);border
 <body><main>
 <header><div class="mark" aria-hidden="true">∿</div><div><h1>BrainGuide</h1><p>Behringer BRAINS · USB-installatie</p></div></header>
 <section aria-labelledby="install-title">
-<h2 id="install-title">SINE-0.1 · All-pass stereo</h2>
-<p class="quiet">Eén sinus van 440 Hz. OUT 1 is direct, OUT 2 via een all-passfilter. Zelfde toonhoogte, frequentieafhankelijk faseverschil.</p>
+<h2 id="install-title">WIND-0.2 · Tien waveguide-modellen</h2>
+<p class="quiet">Acht blaasinstrumenten en twee gekoppelde experimenten. Links/rechts selecteert het model; OUT 2 volgt het all-pass-stereoconcept. Voorlopig vaste modeltonen.</p>
 <p id="status" class="status" role="status" aria-live="polite">Firmware controleren…</p>
 <p id="message" class="quiet">Installatie blijft geblokkeerd totdat de originele herstelset is geverifieerd.</p>
 <label><input id="agree" type="checkbox" disabled> Ik begrijp dat BrainGuide experimentele firmware is.</label>
 <button id="install" disabled>BrainGuide installeren</button>
 <progress id="progress" max="1" value="0" hidden></progress>
 <a id="previewLink" href="firmware/SHA256SUMS">Buildvingerafdrukken bekijken</a>
+<details><summary>Beluister de tien modellen (DSP-testtonen)</summary>
+<label for="windDemo">Kies een instrument</label>
+<select id="windDemo" style="width:100%;padding:10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;margin:6px 0 12px">
+<option value="01-trumpet.wav">1 · Trompet</option>
+<option value="02-trombone.wav">2 · Trombone</option>
+<option value="03-flugelhorn.wav">3 · Flugelhorn</option>
+<option value="04-tuba.wav">4 · Tuba</option>
+<option value="05-recorder.wav">5 · Blokfluit</option>
+<option value="06-panflute.wav">6 · Panfluit</option>
+<option value="07-clarinet.wav">7 · Klarinet</option>
+<option value="08-transverse-flute.wav">8 · Dwarsfluit</option>
+<option value="09-brass-reed.wav">9 · Brass Reed</option>
+<option value="10-breath-prism.wav">10 · Breath Prism</option>
+</select>
+<audio id="windAudio" style="width:100%" controls preload="none" src="demos/01-trumpet.wav"></audio>
+<p class="quiet">Origineel gerenderd door de nieuwe DSP-kern; geen opname van werkende BRAINS-hardware.</p>
+</details>
 <noscript><p>Voor installatie en bestandscontrole is JavaScript nodig.</p></noscript>
 </section>
 <section aria-labelledby="restore-title">

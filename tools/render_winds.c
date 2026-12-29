@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Host-only, original model auditions. One articulated test tone per model.
+ * WAVE PCM16 little endian, interleaved direct/all-pass stereo. */
+#include "../core/wind.h"
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+static bg_wind w;
+static void u16(FILE *f,uint16_t v){fputc(v&255,f);fputc(v>>8,f);}
+static void u32(FILE *f,uint32_t v){u16(f,(uint16_t)v);u16(f,(uint16_t)(v>>16));}
+int main(int argc,char **argv){
+    if(argc!=2)return 2;
+    const unsigned frames=BG_WIND_RATE*2u;
+    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism"};
+    if(!bg_wind_init(&w,BG_WIND_RATE))return 2;
+    for(unsigned m=0;m<BG_WIND_MODELS;++m){
+        char path[512];
+        if(snprintf(path,sizeof path,"%s/%02u-%s.wav",argv[1],m+1,names[m])>=(int)sizeof path)return 2;
+        FILE *f=fopen(path,"wb");if(!f)return 2;
+        fwrite("RIFF",1,4,f);u32(f,36+frames*4);fwrite("WAVEfmt ",1,8,f);u32(f,16);u16(f,1);u16(f,2);
+        u32(f,BG_WIND_RATE);u32(f,BG_WIND_RATE*4u);u16(f,4);u16(f,16);fwrite("data",1,4,f);u32(f,frames*4);
+        bg_wind_select(&w,m);
+        for(unsigned n=0;n<frames;++n){
+            if((n&255u)==0){
+                unsigned t=n<BG_WIND_RATE?n:BG_WIND_RATE;
+                int pressure=15000+(int)(8500u*t/BG_WIND_RATE);
+                bg_wind_controls(&w,(int16_t)pressure,16384,n<BG_WIND_RATE*5u/4u);
+            }
+            bg_frame b=bg_wind_tick(&w);u16(f,(uint16_t)b.out1);u16(f,(uint16_t)b.out2);
+        }
+        int failed=ferror(f);failed|=fclose(f)!=0;if(failed)return 2;
+    }
+    puts("Rendered ten original wind-model test tones.");
+}

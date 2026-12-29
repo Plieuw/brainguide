@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "site"
@@ -30,5 +31,15 @@ for part in ("data", "program"):
 manifest["firmware"] = firmware
 (OUT / "installer" / "release.json").write_text(json.dumps(manifest, indent=2)+"\n")
 (OUT / "firmware" / "SHA256SUMS").write_text("".join(f"{e['sha256']}  {e['file']}\n" for e in firmware.values()))
+if manifest["version"].startswith("WIND"):
+    demos = sorted((ROOT / "build" / "wind-demos").glob("*.wav"))
+    if len(demos) != 10:
+        raise ValueError("Expected ten generated waveguide auditions")
+    (OUT / "demos").mkdir()
+    for demo in demos:
+        with wave.open(str(demo)) as wav:
+            if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth(), wav.getnframes()) != (2, 48000, 2, 96000):
+                raise ValueError(f"{demo.name}: incorrect audition format")
+        shutil.copy2(demo, OUT / "demos" / demo.name)
 (OUT / ".nojekyll").touch()
 print("Installer staged; installation approved:", manifest["installApproved"])

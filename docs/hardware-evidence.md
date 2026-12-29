@@ -65,7 +65,7 @@ interrupt streaming; voltage and physical channel order remain unmeasured.
 - Offline packer validates raw vectors, program checksum/header/padding,
   generates an empty resource record and decrypts both to verify them.
 - Historical mono SINE-0 reference: [GitHub Actions build 52535543372](https://github.com/Plieuw/brainguide/actions/runs/52535543372) passed the host tests and GNU Arm 14.2.1 cross-build.
-  Original mono ELF sections: text 2824 B, data 0 B, BSS 19200 B. Raw RAM application
+    Original mono ELF sections: text 2824 B, data 0 B, BSS 19200 B. Raw RAM application
   2824 B; packaged program 262208 B, empty data 932632 B. These are build
   results, not a physical module test.
 - [Historical mono artifact pair and diagnostics](https://github.com/Plieuw/brainguide/actions/runs/52535543372/artifacts/18150313895)
@@ -91,6 +91,18 @@ At nominal 96 kHz, with the phase corner fixed at 440 Hz:
 Measured steady-state gain ratio is within 0.000002 of unity at these pitches.
 The fixed-point all-pass can also be used independently of the sine generator
 for future waveguide dispersion experiments.
+
+## WIND-0.2 streaming extension (not hardware validated)
+
+The active preview replaces the static sine DMA loop with two 64-frame halves,
+48 kHz nominal fixed-point waveguide synthesis and 2x interpolation to I2S.
+Half-transfer/completion flags are polled; deadline/error detection mutes the
+module. The original SINE-0.1 build remains available. PD10/PD9 and model
+indicator pins follow the pinned BRAINIAC panel source; host tests exercise
+all ten selections and confirm writes stay in the inactive half. The real
+module's physical channel order, buttons, indicator mapping, timing and CPU
+headroom have not been tested. No ADC/EEPROM writes are introduced.
+See [wind-models.md](wind-models.md).
 
 ## Remaining blocker: stock recovery
 

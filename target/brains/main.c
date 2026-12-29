@@ -1,10 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0, minimal BRAINS audio adapter.
+ * BrainGuide SINE-0 / WIND-0.2 BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * No display, ADC, settings, USB or flash operations. */
 #include <stdint.h>
 #include "../../core/sine.h"
+#ifdef BRAIN_WIND
+#include "../../core/wind.h"
+#endif
 
 #ifdef HOST
 extern volatile uint32_t *reg(uint32_t a);
@@ -21,14 +24,20 @@ extern void sim_set(uint32_t a, uint32_t v);
 #define DMA2 0x40020400u
 #define GPIOA 0x58020000u
 #define GPIOC 0x58020800u
+#define GPIOD 0x58020C00u
 #define GPIOE 0x58021000u
 #define BSRR 0x18u
 #define HI(p, n) WR((p) + BSRR, 1u << (n))
 #define LO(p, n) WR((p) + BSRR, 1u << ((n) + 16))
+#ifdef BRAIN_WIND
+#define HALF_FRAMES 64u
+#define FRAMES (HALF_FRAMES * 2u)
+#else
 #define FRAMES BG_DEFAULT_LOOP_FRAMES /* 11 exact cycles on both channels */
+#endif
 #define LEVEL 3000 /* Q15, about -20.8 dBFS; upstream proven tone-test level */
 /* The loop is deliberately static: phase must close and NDTR must fit. */
-#if ((BG_DEFAULT_FREQUENCY_MILLIHZ * UINT64_C(1) * FRAMES) % (BG_DEFAULT_SAMPLE_RATE_HZ * UINT64_C(1000)))
+#if !defined(BRAIN_WIND) && ((BG_DEFAULT_FREQUENCY_MILLIHZ * UINT64_C(1) * FRAMES) % (BG_DEFAULT_SAMPLE_RATE_HZ * UINT64_C(1000)))
 #error "Phase stereo DMA buffer must contain complete cycles"
 #endif
 #if FRAMES * 2u > 65535u
@@ -38,14 +47,15 @@ extern void sim_set(uint32_t a, uint32_t v);
 #ifdef HOST
 uint32_t bg_dma[FRAMES * 2u];
 #define BUFADDR 0x24001000u
-static void clean(void) {}
+static void clean_region(uint32_t *p, uint32_t words) {(void)p;(void)words;}
 #else
 static uint32_t bg_dma[FRAMES * 2u] __attribute__((aligned(32)));
 #define BUFADDR ((uint32_t)bg_dma)
-static void clean(void)
+static void clean_region(uint32_t *p, uint32_t words)
 {
     __asm__ volatile("dsb" ::: "memory");
-    for (uint32_t a = BUFADDR; a < BUFADDR + sizeof bg_dma; a += 32u)
+    const uint32_t base=(uint32_t)p;
+    for (uint32_t a = base; a < base + words * 4u; a += 32u)
         WR(0xE000EF68u, a);
     __asm__ volatile("dsb" ::: "memory");
 }
@@ -98,6 +108,102 @@ static uint32_t slot(int16_t sample)
     uint32_t bits = (uint16_t)sample;
     return (bits << 16) | bits;
 }
+#ifdef BRAIN_WIND
+/* Public BRAINIAC panel evidence: PD10/PD9 active-low buttons; PE4/PE6/PE12
+ * latch/data/clock of the 10 model indicators. No ADC or EEPROM access.
+ * Polling DMA half flags avoids a new interrupt vector in first bring-up. */
+static bg_wind wind;
+static bg_frame last;
+static uint32_t fade;
+static unsigned pending,stable_keys,key_count,key_candidate;
+static int wind_fault;
+static void short_wait(void){for(volatile unsigned i=0;i<24u;++i){}}
+static void indicator(unsigned model){
+    const uint32_t bits=(UINT32_C(1)<<(model*2u))|UINT32_C(0xf00000);
+    LO(GPIOE,4);
+    for(unsigned i=24;i>0;--i){
+        if(bits&(UINT32_C(1)<<(i-1u))) HI(GPIOE,6); else LO(GPIOE,6);
+        short_wait();HI(GPIOE,12);short_wait();LO(GPIOE,12);
+    }
+    HI(GPIOE,4);
+}
+static unsigned read_keys(void){
+    const uint32_t r=RD(GPIOD+0x10u);
+    return ((r&(1u<<10))?0u:1u)|((r&(1u<<9))?0u:2u);
+}
+static void panel(void){
+    WR(RCC+0xE0,RD(RCC+0xE0)|(1u<<3)|(1u<<4));
+    HI(GPIOE,4);LO(GPIOE,6);LO(GPIOE,12);
+    pin(GPIOE,4,1);pin(GPIOE,6,1);pin(GPIOE,12,1);
+    pin(GPIOD,10,0);pin(GPIOD,9,0);
+    stable_keys=key_candidate=read_keys();key_count=24;
+    indicator(wind.model);
+}
+static void keys(void){
+    const unsigned k=read_keys();
+    if(k!=key_candidate){key_candidate=k;key_count=0;return;}
+    if(key_count<24u){++key_count;return;}
+    if(k==stable_keys)return;
+    stable_keys=k;
+    if(k==1u)pending=(pending+1u)%BG_WIND_MODELS;
+    else if(k==2u)pending=(pending+BG_WIND_MODELS-1u)%BG_WIND_MODELS;
+}
+static int16_t scale(int32_t v){
+    int32_t x=v*LEVEL/16383;
+    if(x>LEVEL)x=LEVEL;
+    if(x<-LEVEL)x=-LEVEL;
+    return (int16_t)x;
+}
+static void wind_half(uint32_t *to){
+    if(pending!=wind.model&&fade==0){
+        bg_wind_select(&wind,pending);
+        last=(bg_frame){0,0};
+        indicator(wind.model);
+    }
+    for(unsigned n=0;n<HALF_FRAMES/2u;++n){
+        /* 48 kHz model -> 96 kHz stereo via symmetric linear interpolation. */
+        const bg_frame f=bg_wind_tick(&wind);
+        if(pending!=wind.model)fade=fade>64u?fade-64u:0;
+        else fade=fade<32703u?fade+64u:32767u;
+        bg_frame v={(int16_t)((int32_t)f.out1*(int32_t)fade/32768),
+                    (int16_t)((int32_t)f.out2*(int32_t)fade/32768)};
+        to[4u*n]=slot(scale(((int32_t)last.out1+v.out1)/2));
+        to[4u*n+1u]=slot(scale(((int32_t)last.out2+v.out2)/2));
+        to[4u*n+2u]=slot(scale(v.out1));to[4u*n+3u]=slot(scale(v.out2));
+        last=v;
+    }
+    clean_region(to,HALF_FRAMES*2u);
+}
+static int fill(void){
+    if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
+    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};
+    panel();wind_half(bg_dma);wind_half(bg_dma+HALF_FRAMES*2u);
+    return 1;
+}
+unsigned bg_wind_selected(void){return wind.model;}
+int bg_wind_service(void){
+    if(wind_fault)return -1;
+    const uint32_t flags=RD(DMA2)&0xfc0u;
+    if(!flags)return 0;
+    WR(DMA2+0x08u,flags);
+    /* Both halves pending or transfer errors mean a missed deadline.
+     * Fail muted rather than overwrite a half currently playing. */
+    if((flags&0x340u)||((flags&0xc00u)==0xc00u)){
+        HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
+        wind_fault=1;return -1;
+    }
+    if(flags&0xc00u){
+        keys();
+        wind_half(bg_dma+((flags&0x800u)?HALF_FRAMES*2u:0u));
+        if(RD(DMA2)&0xfc0u){
+            HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
+            wind_fault=1;return -1;
+        }
+        return 1;
+    }
+    return 0;
+}
+#else
 static int fill(void)
 {
     bg_state state;
@@ -111,9 +217,10 @@ static int fill(void)
         bg_dma[i * 2u] = slot((int16_t)((int32_t)f.out1 * LEVEL / 16383));
         bg_dma[i * 2u + 1u] = slot((int16_t)((int32_t)f.out2 * LEVEL / 16383));
     }
-    clean();
+    clean_region(bg_dma,FRAMES*2u);
     return 1;
 }
+#endif
 
 static void audio(void)
 {
@@ -128,6 +235,9 @@ static void audio(void)
     af6(GPIOC, 7u); af6(GPIOC, 10u); af6(GPIOC, 12u); af6(GPIOA, 15u);
     WR(0x40020824u, 62u);
     WR(DMA2 + 0x2C, FRAMES * 2u);
+#ifdef BRAIN_WIND
+    WR(DMA2 + 0x08u, 0xfc0u);
+#endif
     WR(DMA2 + 0x30, SPI3 + 0x20);
     WR(DMA2 + 0x34, BUFADDR);
     WR(DMA2 + 0x3C, 0);
@@ -159,5 +269,12 @@ void main_loop(int once)
     }
     audio();
     LO(GPIOE, 11u);
+#ifdef BRAIN_WIND
+    do {
+        WR(0x58004800u,0xAAAAu);
+        if(!once && bg_wind_service()<0)idle(once);
+    } while(!once);
+#else
     idle(once);
+#endif
 }

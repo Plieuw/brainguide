@@ -25,3 +25,9 @@ inside one particular official SynthTribe 2.5.9 Windows executable.
 We do not use or distribute the replacement bootloader, vendor images or
 device-writing code. The upstream hardware notes are evidence for the
 candidate, not physical verification of this user's revision.
+
+WIND-0.2 panel and DMA service: source evidence from
+[firmware/brains/main.c at the pinned BRAINIAC commit](https://github.com/nzimas/brainiac/blob/09b0ea7004bf3344ddaf422cd2f41ba635fb05b1/firmware/brains/main.c).
+PD10/PD9 active-low buttons; PE4/PE6/PE12 indicator latch/data/clock; DMA2
+stream 1 half/full flags. BrainGuide independently implements a polling service
+and model switch fade, rather than copying the upstream synthesis or UI.

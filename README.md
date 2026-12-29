@@ -2,21 +2,28 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Current milestone: **SINE-0.1 — all-pass phase-stereo preview**, targeting the
-community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine is deliberately a single sine oscillator routed directly and through a first-order all-pass filter.
-The earlier waveguide experiments are preserved, but are not linked into the
-active core. An offline ARM update-record build is now defined; it is not device-tested
+Current milestone: **WIND-0.2 — ten driven wind waveguide models**, targeting the
+community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine shares a fixed-point wind waveguide core across ten selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
 ## Browser installer
 
 [Open BrainGuide installation](https://plieuw.github.io/brainguide/). The GitHub Pages
-workflow builds SINE-0.1 and fingerprints both update records. The installer remains
+workflow builds WIND-0.2, fingerprints both update records, and publishes ten original model auditions. The installer remains
 locked until the stock 1.0.3 recovery pair and board compatibility are verified.
 Official recovery is linked to SynthTribe; original files are never uploaded or
 redistributed. See [installer policy and protocol notes](docs/installer/README.md).
 
-## SINE-0.1 all-pass stereo
+## WIND-0.2 wind models
+
+Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: selected by the two buttons in the untested hardware preview. The DSP can set pitch, pressure, color and gate, but in this build panel CV and pitch control are not connected. See [model design and validation](docs/wind-models.md).
+
+- 8280 B model state, 1024 B double-half DMA buffer.
+- 48 kHz nominal model DSP, 2x interpolation to stereo output, all-pass on OUT 2.
+- Ten loudness-matched standalone models with no external resources.
+- `make wind-test wind-target-test wind-demos firmware` builds/tests the active version.
+
+## Retained SINE-0.1 all-pass stereo
 
 - C99, independent of MCU/toolchain, hardware, operating system and vendor DSP.
 - One 32-bit phase accumulator, pitch supplied in millihertz at control rate.
@@ -35,7 +42,8 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of experimental update-record pair
+make firmware        # ARM cross-build of the WIND-0.2 experimental pair
+make firmware-sine   # separate SINE-0.1 baseline
 ```
 
 The default archive is a host development library, not an update.
