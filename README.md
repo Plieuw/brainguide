@@ -35,7 +35,7 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 
 All twenty models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
-Materials, up to five overlapping string notes, per-model knobs and twenty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
+Three banks of ten: winds, strings and struck solids (FDTD). Materials, up to five overlapping string notes, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
 
 ## Modular vector waveguide integration
 

@@ -21,6 +21,11 @@ typedef struct {
     uint8_t started,calibrated,anchor,wanted,gate,queued,settle,steady,model_wait;
     int8_t model_offset,model_seen;
     uint8_t hold;
+    /* While MODEL is held the knobs set the space; afterwards each knob waits
+     * until it is turned back to where its own setting was left. */
+    int32_t frozen[4],pressed[4];
+    int16_t space[4];                        /* size, tone, decay, mix */
+    uint8_t shift,waiting,touched;
 } bg_controls;
 void bg_controls_init(bg_controls *c);
 /* Eight records of two little-endian floats (offset, slope) in ten bytes each.
@@ -30,6 +35,9 @@ int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]);
 void bg_controls_bank(bg_controls *c);
 void bg_controls_model(bg_controls *c);
 void bg_controls_strike(bg_controls *c);
+/* MODEL held (1) or let go (0). Letting go returns nonzero if a knob was used,
+ * in which case the press should not also change the model. */
+int bg_controls_shift(bg_controls *c,int held);
 /* Call every 2/3 ms, before rendering. Returns the model that should play. The
  * caller fades out, selects it and calls bg_controls_selected; notes wait. */
 unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUTS],unsigned jacks);

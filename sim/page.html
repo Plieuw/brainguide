@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>BrainGuide simulator</title>
-<meta name="claude:search" content="Playable browser simulator of the BrainGuide physical modelling synth module. Turn the knobs and play the keys to hear twenty wind and string models, each with its own animated vector scene on a small black and white display. Orange page with a large pixel screen, knobs, a keyboard and a wall of twenty live displays. Also: eurorack synth emulator, OLED visualizer.">
+<meta name="claude:search" content="Playable browser simulator of the BrainGuide physical modelling synth module. Turn the knobs and play the keys to hear thirty wind, string and percussion models with a large reverb, each with its own animated vector scene on a small black and white display. Orange page with a large pixel screen, knobs, a keyboard and a wall of thirty live displays. Also: eurorack synth emulator, OLED visualizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ h1{font-size:clamp(32px,7vw,52px)}
 </style>
 <div class="wrap" id="knobs"></div>
 <section class="play"><div class="wrap">
-<div class="row"><button id="auto" aria-pressed="true">Speelt zelf</button><button id="hold" aria-pressed="false">Vasthouden</button><button id="reset">Knoppen naar midden</button><button id="wild">Verras me</button></div>
+<div class="row"><button id="auto" aria-pressed="true">Speelt zelf</button><button id="hold" aria-pressed="false">Vasthouden</button><button id="room" aria-pressed="false">MODEL ingedrukt: ruimte</button><button id="reset">Knoppen naar midden</button><button id="wild">Verras me</button></div>
 <div id="keys" aria-label="Toetsen"></div>
 </div></section>
 <style>
@@ -84,19 +84,23 @@ let model=0,tune=0,semi=0,ctx=null,hold=false,auto=!calm,down=new Set(),alive=1e
 const K=[{id:'tune',t:'Tune'},{id:'h',t:'Harmonics',k:0},{id:'t',t:'Timbre',k:1},{id:'m',t:'Morph',k:2},
  {id:'b',t:'FM',k:3},{id:'ta',t:'Timbre env',s:1,a:0},{id:'ma',t:'Morph env',s:1,a:1},{id:'l',t:'Level',s:1}].map(o=>({...o,v:0}));
 $('knobs').innerHTML=K.map(o=>`<div class="k${o.s?' s':''}" id="k-${o.id}" tabindex="0" role="slider" aria-valuemin="-100" aria-valuemax="100"><i></i><b></b><small></small></div>`).join('');
+const R=[['Size',11000],['Tone',21000],['Decay',10000],['Mix',6500]].map(([t,d])=>({t,d,v:d}));let space=false;
 const label=o=>o.id==='tune'?(o.v?(o.v*12).toFixed(1)+' st':'toonhoogte'):o.k!==undefined?str(X.knobname(model,o.k)):o.id==='l'?'kracht':'diepte';
-function show(o){const e=$('k-'+o.id);e.style.setProperty('--r',o.v*140+'deg');e.children[1].textContent=o.k!==undefined?label(o):o.t;e.children[2].textContent=o.k!==undefined?o.t:label(o);
+function show(o){if(space&&o.k!==undefined){const q=R[o.k],e=$('k-'+o.id);e.style.setProperty('--r',(q.v/16384-1)*140+'deg');e.children[1].textContent=q.t;e.children[2].textContent='ruimte';e.setAttribute('aria-label','Ruimte: '+q.t);e.setAttribute('aria-valuenow',Math.round((q.v/16384-1)*100));return}
+ const e=$('k-'+o.id);e.style.setProperty('--r',o.v*140+'deg');e.children[1].textContent=o.k!==undefined?label(o):o.t;e.children[2].textContent=o.k!==undefined?o.t:label(o);
  e.setAttribute('aria-label',o.t+(o.k!==undefined?': '+label(o):''));e.setAttribute('aria-valuenow',Math.round(o.v*100))}
-function set(o,v){o.v=Math.max(-1,Math.min(1,Math.abs(v)<.03?0:v));alive=performance.now()+2500;
+const val=o=>space&&o.k!==undefined?R[o.k].v/16384-1:o.v;
+function set(o,v){if(space&&o.k!==undefined){R[o.k].v=Math.round((Math.max(-1,Math.min(1,v))+1)*16383.5);X.reverb(o.k,R[o.k].v);alive=performance.now()+4000;return show(o)}
+ o.v=Math.max(-1,Math.min(1,Math.abs(v)<.03?0:v));alive=performance.now()+2500;
  if(o.k===3)X.knob(3,o.v*32767);else if(o.k!==undefined)X.knob(o.k,16384+o.v*16383);
  else if(o.a!==undefined)X.amount(o.a,o.v*32767);
  else if(o.id==='l')X.level(o.v<0?23500+o.v*20000:23500+o.v*9267);
  else{tune=o.v*12;X.dial(o.v*32767);X.bend(freq(semi))}show(o)}
-function freq(s){const p=X.pitch(model)/1000,oct=Math.max(0,Math.floor(Math.log2(p/65.4)+.02));let f=65.406*2**(oct+(s+tune)/12);while(f<(model===17?56:60))f*=2;return Math.min(3900,f)*1000|0}
+function freq(s){if(model>=20)return Math.min(3900000,X.pitch(model)*2**((s>6?s-12:s)/12*.5+tune/12))|0;const p=X.pitch(model)/1000,oct=Math.max(0,Math.floor(Math.log2(p/65.4)+.02));let f=65.406*2**(oct+(s+tune)/12);while(f<(model===17?56:60))f*=2;return Math.min(3900,f)*1000|0}
 for(const o of K){const e=$('k-'+o.id);let y=0,x=0,v=0,last=0;
- e.onpointerdown=v0=>{e.setPointerCapture(v0.pointerId);y=v0.clientY;x=v0.clientX;v=o.v;const n=performance.now();if(n-last<320){set(o,0);v=0}last=n;v0.preventDefault();e.focus({preventScroll:true})};
+ e.onpointerdown=v0=>{e.setPointerCapture(v0.pointerId);y=v0.clientY;x=v0.clientX;v=val(o);const n=performance.now();if(n-last<320){set(o,space&&o.k!==undefined?R[o.k].d/16384-1:0);v=val(o)}last=n;v0.preventDefault();e.focus({preventScroll:true})};
  e.onpointermove=p=>{if(e.hasPointerCapture(p.pointerId))set(o,v+((y-p.clientY)+(p.clientX-x)*.6)/130)};
- e.onkeydown=k=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[k.key];if(d){set(o,o.v+d+(o.v===0?Math.sign(d)*.0:0));k.preventDefault()}else if(k.key==='Home')set(o,0)}}
+ e.onkeydown=k=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[k.key];if(d){set(o,val(o)+d);k.preventDefault()}else if(k.key==='Home')set(o,0)}}
 // the big display is an XY pad for the first two macros
 $('oled').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);pad(e)};
 $('oled').onpointermove=e=>{if(e.target.hasPointerCapture(e.pointerId))pad(e)};
@@ -125,7 +129,8 @@ addEventListener('keyup',e=>release(e.key));
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);nextAuto=0;if(!v)lift()}
 $('auto').onclick=()=>{setAuto(!auto);sound()};
 $('hold').onclick=()=>{hold=!hold;$('hold').setAttribute('aria-pressed',hold);if(hold){setAuto(false);play(semi);sound()}else lift()};
-$('reset').onclick=()=>K.forEach(o=>set(o,0));
+$('room').onclick=()=>{space=!space;X.shift(space);$('room').setAttribute('aria-pressed',space);alive=performance.now()+4000;K.forEach(show)};
+$('reset').onclick=()=>{if(space)K.forEach(o=>{if(o.k!==undefined)set(o,R[o.k].d/16384-1)});else K.forEach(o=>set(o,0))};
 $('wild').onclick=()=>{for(const o of K)if(o.k!==undefined||o.a!==undefined)set(o,(Math.random()*2-1)*(o.s?.7:1));sound()};
 // sound: the engine runs in the audio callback, or silently until sound is on
 function sound(){if(ctx){ctx.resume?.();return}
@@ -135,8 +140,8 @@ function sound(){if(ctx){ctx.resume?.();return}
 $('sound').onclick=()=>{if(!ctx)return sound();const on=ctx.state==='running';on?ctx.suspend():ctx.resume();$('sound').textContent=on?'Geluid aan':'Geluid uit';$('sound').setAttribute('aria-pressed',!on)};
 const line=[0,7,4,12,9,5,7,2];
 function sequence(ms){if(!auto)return;nextAuto-=ms;if(nextAuto>0){if(nextAuto<120&&model<10&&!hold)X.gate(0);return}
- const s=line[step++%line.length];semi=s;X.gate(1);X.note(freq(s));nextAuto=model===18?1100:model<10?420:380}
-const tiles=[...Array(20).keys()];
+ const s=line[step++%line.length];semi=s;X.gate(1);X.note(freq(s));nextAuto=model===18?1100:model<10?420:model<20?380:[430,300,340,240,1300,520,2600,1500,480,600][model-20]}
+const tiles=[...Array(30).keys()];
 $('tiles').innerHTML=tiles.map(m=>`<button aria-pressed="false"><canvas width="128" height="64"></canvas>${str(X.name(m))}</button>`).join('');
 document.querySelectorAll('#tiles button').forEach((b,m)=>b.onclick=()=>{choose(m);sound();if(!auto&&!hold){play(0);setTimeout(lift,500)}$('oled').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})});
 const paint=(c,ptr)=>{const g=c.g||=c.getContext('2d'),I=c.im||=g.createImageData(128,64),d=c.d||=new Uint32Array(I.data.buffer),m=mem();
@@ -151,9 +156,10 @@ function frame(now){const ms=Math.min(100,now-before);
   if(!calm){turn++;small.forEach((c,m)=>{if(seen.has(c)&&(m+turn)%2===0)paint(c,X.thumb(m,Math.min(100,ms*2)|0,3500+3000*Math.sin(now/700+m*2)|0))})}}
  requestAnimationFrame(frame)}
 if(saved?.v)K.forEach((o,i)=>{if(typeof saved.v[i]==='number')set(o,saved.v[i])});
+if(saved?.r)R.forEach((q,i)=>{if(typeof saved.r[i]==='number'){q.v=saved.r[i];X.reverb(i,q.v)}});
 $('auto').setAttribute('aria-pressed',auto);
-choose(saved?.model>=0&&saved.model<20?saved.model:0);
-window.claude?.hot?.snapshot?.(()=>({model,v:K.map(o=>o.v)}));
+choose(saved?.model>=0&&saved.model<30?saved.model:0);
+window.claude?.hot?.snapshot?.(()=>({model,v:K.map(o=>o.v),r:R.map(q=>q.v)}));
 requestAnimationFrame(frame);
 };
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});

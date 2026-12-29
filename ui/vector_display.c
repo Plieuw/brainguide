@@ -281,9 +281,133 @@ static void orbits(const view *v){ /* bodies tied by strings of light */
         if((dx<0?-dx:dx)+(dy<0?-dy:dy)<reach)line(v,p[i],p[j],1);
     }
 }
-static void (*const scenes[BG_MODEL_COUNT])(const view *)={
+/* ------------------------------------------------------- struck solids --- */
+/* These show the object itself: heights come straight from its grid. */
+static int32_t height(const view *v,int32_t x,int32_t y){return 2*v->u->surface[lim(y,0,8)*9+lim(x,0,8)];}
+/* A sheet of 9 x 9 points through any placement. */
+typedef pt (*place)(const view *,int32_t x,int32_t y,int32_t h);
+static void sheet(const view *v,place at,unsigned across,unsigned along){
+    pt g[9][9];
+    for(int32_t y=0;y<9;++y)for(int32_t x=0;x<9;++x)g[y][x]=at(v,x-4,y-4,height(v,x,y));
+    for(int32_t y=0;y<9;++y)for(int32_t x=0;x<9;++x){
+        if(x<8)line(v,g[y][x],g[y][x+1],across);
+        if(y<8)line(v,g[y][x],g[y+1][x],along);
+    }
+}
+static void rings(const view *v,int32_t count,int32_t tilt,int32_t lift,int32_t spin,unsigned gap){
+    for(int32_t r=1;r<=count;++r){
+        pt last={0,0};
+        for(int32_t i=0;i<=28;++i){
+            const int32_t a=i*TURN/28+spin,x=4+(rc(r*100,a)*4/count+(C(a)>0?50:-50))/100,y=4+(rs(r*100,a)*4/count+(S(a)>0?50:-50))/100;
+            const pt p=solid(rc(r*620/count,a),-height(v,x,y)*lift/40,rs(r*620/count,a),0,tilt,0);
+            if(i)line(v,last,p,r==count?0:gap);
+            last=p;
+        }
+    }
+}
+static void kick(const view *v){ /* looking down a pressure tunnel */
+    for(int32_t k=0;k<8;++k){
+        const int32_t z=(int32_t)((v->a*2u+(uint32_t)k*8192u)&65535u),R=60+(z>>5)*(z>>5)/5200;pt last={0,0};
+        for(int32_t i=0;i<=24;++i){
+            const int32_t a=i*TURN/24,h=height(v,4+C(a)*3/16384,4+S(a)*3/16384);
+            const pt p=polar(R*(130+v->m/2)/130+(h*(3+v->b/40)+v->hit*2)*(65536-z)/65536+rs(R*v->t/500,a*6-(int32_t)v->a*3),a+v->h*z/900);
+            if(i)line(v,last,p,z<22000?1:0);
+            last=p;
+        }
+    }
+}
+static void snare(const view *v){ /* the head, with wires that jump beneath */
+    rings(v,4+v->m/40,-6200,60+v->h/3,(int32_t)v->a/4,1);
+    for(int32_t i=-4;i<=4;++i){
+        pt last={0,0};
+        for(int32_t j=0;j<=10;++j){
+            const int32_t jump=(S((int32_t)v->a*9+j*21000+i*9000)/170)*(v->e+v->hit+10)*(100+v->b)/12000;
+            const pt p=solid((j-5)*116,150+jump+v->t/2,i*(62+v->t/5)+(j-5)*v->t/4,(int32_t)v->a/4,-6200,0);
+            if(j)line(v,last,p,0);
+            last=p;
+        }
+    }
+}
+static pt drumhead(const view *v,int32_t x,int32_t y,int32_t h){
+    return solid(x*(130+v->h/4),-h*(60+v->b/3)/30,y*(130+v->h/4),(int32_t)v->a/2+v->t*60,-5600+v->m*14,0);
+}
+static void tom(const view *v){sheet(v,drumhead,0,0);}
+static void tabla(const view *v){ /* a heavy eye in the skin */
+    rings(v,7+v->b/40,-9000+v->m*16,90+v->b/2,(int32_t)v->a/3,0);
+    for(int32_t i=0;i<14;++i){const int32_t a=i*TURN/14-(int32_t)v->a,r=90+v->e;line(v,polar(r*(120+v->h/2)/200,a),polar(r,a+3000+v->t*30),0);}
+}
+static void crash(const view *v){ /* a disc that breaks into rays */
+    for(int32_t i=0;i<60;++i){
+        const int32_t a=i*TURN/60+(int32_t)v->a/3,h=height(v,4+C(a)*4/17000,4+S(a)*4/17000),h2=height(v,4+S(a)*2/16384,4-C(a)*2/16384);
+        const int32_t r=120+v->h/2+h2+rs(v->b/2,i*TURN/15),q=r+110+(h<0?-h:h)*(3+v->m/50)+v->hit*3+v->e*2;
+        line(v,(pt){CX+rc(r,a)*3/2,CY+rs(r,a)},(pt){CX+rc(q,a+v->t*(40+h/4))*3/2,CY+rs(q,a+v->t*(40+h/4))},i&1?1:0);
+    }
+}
+static void ride(const view *v){ /* a tilted disc with its bell */
+    const int32_t lean=-4200-v->m*22-(S((int32_t)v->a*2)*(v->e+20))/1500;
+    rings(v,5,lean,70,(int32_t)v->a,1);
+    for(int32_t i=0;i<4+(v->b+100)/20;++i)diamond(v,solid(rc(520,i*9973+(int32_t)v->a),0,rs(520,i*9973+(int32_t)v->a),0,lean,0),34);
+    pt last={0,0};
+    for(int32_t i=0;i<=16;++i){const pt p=solid(rc(150+v->h/2,i*4096),-90-v->hit/2,rs(150+v->h/2,i*4096),0,-4200,0);if(i)line(v,last,p,0);if(!(i&1))line(v,p,solid(0,-170-v->t/2,0,0,-4200,0),0);last=p;}
+}
+static pt hung(const view *v,int32_t x,int32_t y,int32_t h){
+    /* round, seen from the front, breathing towards you */
+    const int32_t m=(x<0?-x:x)>(y<0?-y:y)?(x<0?-x:x):(y<0?-y:y),d=x*x+y*y;
+    int32_t root=1;while(root*root<d*256)++root;
+    const int32_t R=m?m*16*120/root:0;
+    return solid(x*R*(110+v->h/4)/100,y*R*(105+v->m/5)/110,-h*(5+v->b/40),S((int32_t)v->a)/5+v->t*40,S((int32_t)v->a*2)/12+v->t*20,0);
+}
+static void tam(const view *v){sheet(v,hung,1,0);}
+static pt flag(const view *v,int32_t x,int32_t y,int32_t h){
+    const int32_t wave=rs(60+v->m/2+v->e,x*(6000+v->t*20)-(int32_t)v->a*6);
+    return solid(x*215,y*70+wave/2+rs(30,(int32_t)v->a*3+x*4000),wave+h*(6+v->h/30),1500,2600+v->b*12,0);
+}
+static void steel(const view *v){sheet(v,flag,0,1);}
+static void anvil(const view *v){ /* a ringing beam and the sparks from it */
+    pt o[4]={{0,0},{0,0},{0,0},{0,0}};
+    for(int32_t i=0;i<=20;++i){
+        const int32_t x=(i-10)*96,h=v->u->surface[i*4]*(6+v->m/40)/3;pt p[4];
+        for(int32_t k=0;k<4;++k)p[k]=solid(x,(k&2?70:-70)-h/2+rs(v->b/2,x*60+(int32_t)v->a*4),((k+1)&2?90:-90)*(110+v->h/2)/100,(int32_t)v->a/3,2600+v->t*45,0);
+        for(int32_t k=0;k<4;++k){if(i)line(v,o[k],p[k],0);if(!(i&3)||i==20)line(v,p[k],p[(k+1)&3],1);o[k]=p[k];}
+    }
+    for(int32_t i=0;i<18;++i){
+        const int32_t age=(100-v->hit)*6+i*9,a=i*3641+i*i*900,r=age*(3+i%4)/3;
+        if(v->hit>4)line(v,polar(r,a),polar(r+30+v->t/3,a),0);
+    }
+}
+static void coil(const view *v){ /* the spring itself, compressed where it is */
+    pt last={0,0};const int32_t turns=9+v->h/16;
+    for(int32_t i=0;i<=230;++i){
+        const int32_t k=i*80/230,h=v->u->surface[k],a=i*turns*TURN/230+(int32_t)v->a;
+        const int32_t x=(i-115)*8+h*(3+v->b/50),r=170+v->m/2+h/2+rs(v->b/3,k*4000);
+        const pt p=solid(x,rs(r,a)+rs(40+v->e,k*1600+(int32_t)v->a*2),rc(r,a),2200+v->t*20,1800,0);
+        if(i)line(v,last,p,C(a)>5000?1:0);
+        last=p;
+    }
+}
+/* The reverb: a room whose echoes recede. h size, t tone, m decay, b mix. */
+static void chamber(const view *v){
+    const int32_t wide=170+v->h*3/2,count=3+(v->m+100)/14;
+    pt old[4]={{0,0},{0,0},{0,0},{0,0}};
+    for(int32_t i=0;i<count;++i){
+        const int32_t z=(int32_t)((v->a*2u&65535u)/257u),d=150+(i*256-z+256)*(60+v->h/3)/100,r=(int32_t)((int64_t)wide*520/d);
+        const int32_t sway=rs(26,(int32_t)v->a+i*5000);pt p[4];
+        for(int32_t k=0;k<4;++k)p[k]=(pt){CX+sway+((k+1)&2?-r:r)*9/5,CY+(k&2?r:-r)};
+        for(int32_t k=0;k<4;++k){
+            line(v,p[k],p[(k+1)&3],i>count*(130+v->t)/260?2:i&1?1:0);
+            if(i)line(v,old[k],p[k],1);
+            old[k]=p[k];
+        }
+    }
+    for(int32_t i=0;i<(v->b+110)/9;++i){ /* what stays in the air */
+        const int32_t a=i*9973+(int32_t)v->a,r=40+(i*137+(int32_t)(v->time/9u))%(480+v->h);
+        diamond(v,polar(r,a),12);
+    }
+}
+static void (*const scenes[BG_ALL_MODELS])(const view *)={
     flare,slide,bloom,well,helix,aurora,lissajous,stream,vortex,crystal,
-    web,knot,ribbon,pendulums,mandala,moire,harmonograph,shock,water,orbits
+    web,knot,ribbon,pendulums,mandala,moire,harmonograph,shock,water,orbits,
+    kick,snare,tom,tabla,crash,ride,tam,steel,anvil,coil
 };
 /* ------------------------------------------------------------ lettering --- */
 /* Strokes on a 5 x 7 grid, digits are x and y, a space lifts the pen. */
@@ -292,12 +416,14 @@ static const char *const letters[26]={
     "41301001051636454323","0006 4046 0343","1030 2026 1636","4045361605","0006 400346","000646","0600234046","06004640",
     "103041453616050110","06003041423303","103041453616050110 3446","06003041423303 2346","413010010213334445361605","0040 2026",
     "000516364540","002640","0016233640","0046 4006","002340 2326","00400646"};
+static const char *const digits[10]={"103041453616050110 0541","112026 1636","013040420646 0110","00402242453616 0516","3630034304","400003324345361605",
+    "4010010516364543320304","004026","12011030414233130405163645443313","42311001021343 4335260616"};
 static void text(bg_ui *u,const char *s,int32_t x,int32_t y){
     for(;*s;++s,x+=6*PX){
         const char c=*s>='a'?(char)(*s-32):*s;
-        if(c<'A'||c>'Z')continue;
+        if((c<'A'||c>'Z')&&(c<'0'||c>'9'))continue;
         pt last={0,0};int down=0;
-        for(const char *g=letters[c-'A'];*g;){
+        for(const char *g=c<='9'?digits[c-'0']:letters[c-'A'];*g;){
             if(*g==' '){down=0;++g;continue;}
             const pt p={x+(g[0]-'0')*PX,y+(g[1]-'0')*PX};g+=2;
             if(down)add(u,BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS,last,p,0);
@@ -312,8 +438,9 @@ void bg_ui_init(bg_ui *u){
 }
 void bg_ui_notice(bg_ui *u,const char *s){u->notice=s;}
 void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
-    if(in->model>=BG_MODEL_COUNT)return;
+    if(in->model>=BG_ALL_MODELS)return;
     if(ms>100u)ms=100u;
+    if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<4u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
         u->model=in->model;u->label=5;u->label_ms=1600;
         for(unsigned i=0;i<5u;++i)u->shown[i]=in->dial[i];
@@ -323,6 +450,10 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     for(unsigned i=0;i<5u;++i){
         const int32_t d=in->dial[i]-u->shown[i];
         if(d>600||d<-600){u->shown[i]=in->dial[i];u->label=(uint8_t)i;u->label_ms=1300;}
+    }
+    if(in->shift)for(unsigned i=0;i<4u;++i){
+        const int32_t d=in->space[i]-u->room[i];
+        if(d>300||d<-300){u->room[i]=in->space[i];u->label=(uint8_t)(8u+i);u->label_ms=1300;}
     }
     if(u->notice&&u->label!=6u){u->label=6;u->label_ms=2000;}
     for(unsigned i=0;i<4u;++i){
@@ -338,22 +469,27 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->turn+=ms*(3u+(uint32_t)u->energy/1600u);
     for(unsigned i=0;i<sizeof u->frame;++i)u->frame[i]=0;
     u->count=u->drawn=0;
-    const view v={u,u->knob[0]*100/32767,u->knob[1]*100/32767,u->knob[2]*100/32767,u->knob[3]*100/32767,
+    if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=in->surface[i];
+    else for(unsigned i=0;i<81u;++i) /* no grid to look at: a quiet standing wave */
+        u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
+    int32_t k4[4];for(unsigned i=0;i<4u;++i)k4[i]=in->shift?(2*in->space[i]-32767)*100/32767:u->knob[i]*100/32767;
+    const view v={u,k4[0],k4[1],k4[2],k4[3],
         u->energy*100/16384,u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time};
-    scenes[u->model](&v);
+    if(in->shift)chamber(&v);else scenes[u->model](&v);
     u->scene=u->count;
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
-    if(u->label>=5u){
-        const char *s=u->label==6u?u->notice:bg_wind_info(u->model)->name;
+    if(u->label>=5u&&u->label<8u){
+        const char *s=u->label==6u?u->notice:u->label==7u?"Space":bg_wind_info(u->model)->name;
         if(!s)return;
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        const char *s=u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        static const char *const room[4]={"Size","Tone","Decay","Mix"};
+        const char *s=u->label>=8u?room[u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
-        const int32_t x=96*PX+u->shown[u->label]*28/2048;
+        const int32_t x=96*PX+(u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;
         const unsigned all=BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS;
         add(u,all,a,b,1);add(u,all,c,d,0);
         for(int32_t i=-1;i<2;++i)add(u,all,(pt){x+i*PX,55*PX},(pt){x+i*PX,61*PX},0);

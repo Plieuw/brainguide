@@ -27,7 +27,7 @@ static const bg_solid_info about[BG_SOLID_MODELS]={
     {"Kick",           52000,"felt on skin","poplar"},
     {"Snare",         185000,"coated skin","steel"},
     {"Tom",           110000,"skin","maple"},
-    {"Tabla",         220000,"loaded skin","copper"},
+    {"Tabla",         146832,"loaded skin","copper"},
     {"Crash",          98000,"thin bronze","air"},
     {"Ride",          103826,"thick bronze","air"},
     {"Tam tam",        62000,"hammered bronze","air"},

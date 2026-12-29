@@ -6,6 +6,7 @@
 #include "../dsp/resonator.h"
 #include "../dsp/string_tail.h"
 #include "../dsp/solid.h"
+#include "../dsp/space.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -92,6 +93,7 @@ typedef struct {
     int16_t mod[BG_MODS];
     int32_t envelope;
     uint32_t flutter_phase,hum_phase;
+    bg_space *space;          /* optional reverb, owned by the caller; may be zero */
     int32_t gain,gain_goal;   /* measured loudness correction, Q12 */
     uint8_t panel_on,panel_count;
     uint8_t model, gate, string_gate, pluck_pending;

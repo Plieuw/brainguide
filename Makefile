@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c
-WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h
+WIND_SRC = core/wind.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c
+WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test ui-test controls-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test ui-test controls-test space-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -26,6 +26,10 @@ build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sin
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
 
+build/space.o: dsp/space.c dsp/space.h core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/space.c -o $@
+
 build/solid.o: dsp/solid.c dsp/solid.h dsp/resonator.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/solid.c -o $@
@@ -38,7 +42,7 @@ build/resonator.o: dsp/resonator.c dsp/resonator.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -100,6 +104,13 @@ panel-test: build/panel_test
 build/panel_test: tests/panel_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/panel_test.c -lm -o $@
+
+space-test: build/space_test
+	./build/space_test
+
+build/space_test: tests/space_test.c dsp/space.c dsp/space.h core/sine.c core/allpass.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 dsp/space.c core/sine.c core/allpass.c tests/space_test.c -lm -o $@
 
 controls-test: build/controls_test
 	./build/controls_test

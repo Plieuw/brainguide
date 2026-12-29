@@ -5,14 +5,14 @@
 #include <stdio.h>
 #include <string.h>
 static bg_ui u;
-static uint8_t keep[20][1024];
+static uint8_t keep[BG_ALL_MODELS][1024];
 static unsigned lit(const uint8_t *f){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=(f[i]>>k)&1u;return n;}
 static unsigned differ(const uint8_t *a,const uint8_t *b){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=((a[i]^b[i])>>k)&1u;return n;}
 static void frames(bg_ui_input *in,unsigned n){while(n--){bg_ui_begin(&u,in,33);while(bg_ui_raster(&u,8)){}}}
 int main(void){
     unsigned most=0,least=9999,moved=9999,turned=9999;
-    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1};
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0};
         bg_ui_init(&u);frames(&in,1);
         assert(u.label==5&&u.count>u.scene);          /* model name first */
         frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
@@ -21,7 +21,7 @@ int main(void){
         if(n<least)least=n;
         frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
-            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1},b=a;static uint8_t plain[1024];
+            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0},b=a;static uint8_t plain[1024];
             b.knob[k]=b.dial[k]=26000;
             bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
             bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);
@@ -32,6 +32,8 @@ int main(void){
         in.knob[0]=20000;frames(&in,60);assert(!u.label_ms);          /* CV moves the picture, not the label */
         bg_ui_notice(&u,"NO CAL");frames(&in,2);assert(u.label==6&&u.count>u.scene);
         frames(&in,70);assert(!u.label_ms&&!u.notice);
+        in.shift=1;in.space[0]=9000;frames(&in,2);assert(u.label==7);in.space[0]=20000;frames(&in,2);assert(u.label==8);
+        in.shift=0;frames(&in,70);assert(!u.label_ms);
         for(unsigned c=0;c<64;++c){                   /* corners stay inside the buffers */
             for(unsigned k=0;k<4;++k)in.knob[k]=(int16_t)((c>>k)&1u?32767:-32767);
             in.energy=(uint16_t)(c&16u?65535:0);in.notes=(uint8_t)(c&32u?255:0);frames(&in,6);
@@ -39,6 +41,6 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
-    for(unsigned a=0;a<BG_MODEL_COUNT;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
+    for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
     printf("Vector display: up to %u lines; at least %u pixels lit, %u moving, %u per knob. Passed.\n",most,least,moved,turned);
 }

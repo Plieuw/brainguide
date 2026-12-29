@@ -11,6 +11,33 @@ static const int32_t slopes[BG_CALS]={-4219,-245760,-245760,-4096,-6554,-6554,-2
 void bg_controls_init(bg_controls *c){
     uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
     for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
+    c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
+}
+/* The knobs of the space layer, in the order size, tone, decay, mix. */
+static const uint8_t layer[4]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT};
+int bg_controls_shift(bg_controls *c,int held){
+    if(held&&!c->shift){
+        c->shift=1;c->touched=0;
+        for(unsigned i=0;i<4u;++i){
+            c->pressed[i]=c->input[layer[i]];
+            if(!((c->waiting>>i)&1u))c->frozen[i]=c->input[layer[i]];
+        }
+    }else if(!held&&c->shift){c->shift=0;return c->touched!=0;}
+    return 0;
+}
+/* The value a knob should give its own function right now. */
+static int32_t own(bg_controls *c,unsigned i){
+    const int32_t now=c->input[layer[i]];
+    if(c->shift){
+        if(!((c->touched>>i)&1u)&&mag(now-c->pressed[i])>900*256)c->touched|=(uint8_t)(1u<<i);
+        if((c->touched>>i)&1u){c->space[i]=(int16_t)lim(now>>9,0,32767);c->waiting|=(uint8_t)(1u<<i);}
+        return c->frozen[i];
+    }
+    if((c->waiting>>i)&1u){
+        if(mag(now-c->frozen[i])>700*256)return c->frozen[i];
+        c->waiting&=(uint8_t)~(1u<<i);
+    }
+    return now;
 }
 /* IEEE single to Q12 without floating point. Out of range gives INT32_MAX. */
 static int32_t q12(const uint8_t *p){
@@ -69,7 +96,7 @@ static int16_t attenuverter(int32_t q8,int squared){
 /* 0 V is C3 for everything that plays notes. A drum or cymbal has its own size:
  * there 0 V is its natural note, and the pitch CV moves from that. */
 static int32_t natural(const bg_wind *w){
-    static const int8_t note[BG_SOLID_MODELS]={-16,6,-3,9,-5,-4,-13,-1,19,-5};
+    static const int8_t note[BG_SOLID_MODELS]={-16,6,-3,2,-5,-4,-13,-1,19,-5};
     return w->model<BG_MODEL_COUNT?0:note[w->model-BG_MODEL_COUNT]*SEMI;
 }
 static int32_t tune(const bg_controls *c){
@@ -136,12 +163,14 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     else if(c->settle)--c->settle;
     models(c,trig,rising);
 
+    int32_t set[4];for(unsigned i=0;i<4u;++i)set[i]=own(c,i);
+    if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
     bg_panel p;bg_panel_center(&p);
-    p.knob[BG_KNOB_HARMONICS]=(int16_t)(c->input[BG_IN_HARMONICS]>>9);
-    p.knob[BG_KNOB_TIMBRE]=(int16_t)(c->input[BG_IN_TIMBRE]>>9);
-    p.knob[BG_KNOB_MORPH]=(int16_t)(c->input[BG_IN_MORPH]>>9);
+    p.knob[BG_KNOB_HARMONICS]=(int16_t)(set[0]>>9);
+    p.knob[BG_KNOB_TIMBRE]=(int16_t)(set[1]>>9);
+    p.knob[BG_KNOB_MORPH]=(int16_t)(set[2]>>9);
     for(unsigned i=0;i<3u;++i)if(mag(p.knob[i]-16384)<330)p.knob[i]=16384; /* noon is noon */
-    p.knob[BG_KNOB_BITE]=attenuverter(c->input[BG_IN_FM_AMOUNT],(jacks&BG_JACK_FM)!=0);
+    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0);
     const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
     p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);
     p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
@@ -152,7 +181,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
     if(jacks&BG_JACK_LEVEL)p.level=(int16_t)lim(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)*8,0,32767);
     for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
-    c->dial[BG_KNOB_BITE]=attenuverter(c->input[BG_IN_FM_AMOUNT],0);
+    c->dial[BG_KNOB_BITE]=attenuverter(set[3],0);
     c->dial[4]=(int16_t)lim(centred(c->input[BG_IN_FREQ])/2,-32767,32767);
     bg_wind_panel(w,&p);
     bg_wind_controls(w,p.level,16384,trig?c->gate||c->hold>1u:1);

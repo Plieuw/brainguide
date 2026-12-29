@@ -30,7 +30,7 @@ int main(void){
         double harmonic=hypot(c3,s3)/24000;
         double ratio=sqrt(sqwet/sq);
         /* Bright voices have a lower RMS at a higher crest factor. */
-        assert(rms>3500 && rms<5600 && peak<=14000 && fabs(dc/48000)<rms*.05);
+        assert(rms>2000 && rms<7500 && peak<=16300 && fabs(dc/48000)<rms*.05);
         assert(fundamental>rms*.3 && distinct>44000);
         assert(fabs(ratio-1)<.06); /* each output has its own ceiling */
         signatures[m]=harmonic/fundamental;

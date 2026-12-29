@@ -4,7 +4,7 @@
 updates the loudness table in core/wind.c. Needs numpy and a C compiler."""
 import math, re, subprocess, sys
 import numpy as np
-SOURCES = "core/wind.c core/sine.c core/allpass.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c".split()
+SOURCES = "core/wind.c core/sine.c core/allpass.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c".split()
 TARGET = 73.0                      # dB re 1 LSB, loudest 200 ms
 f = np.fft.rfftfreq(48000, 1 / 48000)
 z = np.exp(-2j * np.pi * f / 48000)

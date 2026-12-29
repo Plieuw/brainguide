@@ -106,7 +106,7 @@ static uint16_t spread_of(const bg_wind *w){return (uint16_t)clip(16384+amount(w
 /* Solids only have a name and a pitch here; their physics is in dsp/solid.c. */
 #define SOLID_INFO(n,p) {n,p,PLUCK,0,0,0,0,0,0,0,0,0,4096,7,10,32767}
 static const bg_wind_preset solid_info[BG_SOLID_MODELS]={
-    SOLID_INFO("Kick",52000),SOLID_INFO("Snare",185000),SOLID_INFO("Tom",110000),SOLID_INFO("Tabla",220000),SOLID_INFO("Crash",98000),
+    SOLID_INFO("Kick",52000),SOLID_INFO("Snare",185000),SOLID_INFO("Tom",110000),SOLID_INFO("Tabla",146832),SOLID_INFO("Crash",98000),
     SOLID_INFO("Ride",103826),SOLID_INFO("Tam tam",62000),SOLID_INFO("Steel Sheet",123000),SOLID_INFO("Anvil",392000),SOLID_INFO("Coil",98000)
 };
 static int is_solid(const bg_wind *w){return w->model>=BG_MODEL_COUNT;}
@@ -467,7 +467,7 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 120, 100,  68,  45,  21,  -4, -11},
     { 120,  73,  44,  13,  -5,  -5,   2},
     { 120,  81,  57,  31,  14,  23,  22},
-    { 116,  53,  12,   0,  15,  34,  49},
+    { 118,  53,  12,   0,  15,  34,  49},
     { 120,  88,  68,  58,  43,  32,  24},
     { 120,  83,  60,  51,  39,  17, -12},
     { 120,  92,  61,  36,  18,  21,   5},
@@ -478,16 +478,16 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 120, 120, 120,  91,  54,  35,  14},
     { 120, 100,  58,   8,   7,  19,  16},
     { 117,  60,  45,  29,  27,  44,  65},
-    { 120, 100,  81, 105,  75, 100, 120},
+    { 120, 100,  81, 105,  76, 100, 120},
     {  91,  91,  83,  79,  72,  71, 120},
     { 120, 120,  83,  44,   7,  -9,  37},
     { 113, 113, 107, 119, 120, 120, 120},
-    { 103,  82,  74,  83, 103, 116, 110},
+    { 103,  82,  74,  83, 103, 115, 110},
     { 120, 120, 102, 107, 119, 120, 120},
-    { 106,  84, 111, 107, 120, 120, 120},
-    { 101,  79,  93, 102, 120, 120, 120},
+    { 107,  84, 111, 107, 120, 120, 120},
+    { 102,  79,  93, 102, 120, 120, 120},
     {  67,  71,  78, 120, 120, 120, 120},
-    {  53,  57,  81, 120, 120, 120, 120},
+    {  53,  58,  82, 120, 120, 120, 120},
     {  22,   1,   1,   1,   1,   1,   1},
     {  48,  31,  31,  31,  31,  31,  31},
     {  61,  63,  63,  63,  63,  63,  63},
@@ -961,7 +961,9 @@ bg_frame bg_wind_tick(bg_wind *w){
     int32_t wide[2];
     model_tick(w,wide);
     w->gain+=(w->gain_goal-w->gain)/64+(w->gain_goal>w->gain)-(w->gain_goal<w->gain);
-    return (bg_frame){ceiling((int64_t)wide[0]*w->gain/4096),ceiling((int64_t)wide[1]*w->gain/4096)};
+    for(unsigned c=0;c<2u;++c){const int64_t x=(int64_t)wide[c]*w->gain/4096;wide[c]=(int32_t)(x>4000000?4000000:x<-4000000?-4000000:x);}
+    if(w->space)bg_space_tick(w->space,wide); /* before the one ceiling */
+    return (bg_frame){ceiling(wide[0]),ceiling(wide[1])};
 }
 static void model_tick(bg_wind *w,int32_t wide[2]){
     if(w->glide.total)glide_tick(w);

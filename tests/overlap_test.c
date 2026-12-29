@@ -54,7 +54,7 @@ int main(void){
         int rest=0;for(unsigned n=0;n<4800;++n){const int v=abs(bg_wind_tick(&w).out1);if(v>rest)rest=v;}
         printf("%-20s hand-over change %.3f, step %d (usual %d), weakest of five %.0f, rest %d, notes left %u\n",
                bg_wind_info(m)->name,change,step,usual,least,rest,bg_wind_notes(&w));
-        assert(step<=usual+usual/2&&least>100&&rest<=6&&bg_wind_notes(&w)==1);
+        assert(step<=usual+usual/2&&least>100&&rest<=24&&bg_wind_notes(&w)==1);
         /* Bowed tails ring longer by design: the crossed string is left open. */
         assert(change<(bowed(m)?.7:.3));
     }

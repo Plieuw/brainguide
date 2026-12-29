@@ -14,6 +14,9 @@ typedef struct {
     int16_t dial[5];     /* the same knobs without CV, then FREQ: these show labels */
     uint16_t energy;     /* output peak since the last frame, 0..16384 */
     uint8_t model,notes;
+    uint8_t shift;       /* MODEL is held: show the space instead */
+    int16_t space[4];    /* size, tone, decay, mix, 0..32767 */
+    const int8_t *surface; /* 81 heights of a struck solid, or zero */
 } bg_ui_input;
 typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: dotted */
 typedef struct {
@@ -22,10 +25,11 @@ typedef struct {
     uint16_t scene,count,drawn;
     uint32_t turn,time;
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
-    int16_t knob[4],shown[5];
+    int16_t knob[4],shown[5],room[4];
     const char *notice;
+    int8_t surface[81];
     uint16_t label_ms;
-    uint8_t model,label,ready;
+    uint8_t model,label,ready,shift;
 } bg_ui;
 void bg_ui_init(bg_ui *u);
 /* Advances the animation by ms and builds the line list; clears the frame. */

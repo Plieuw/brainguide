@@ -37,6 +37,7 @@ static int dead_adc;
 static uint8_t settings[256];
 extern int32_t bg_target_knob(unsigned);
 extern int bg_target_calibrated(void);
+extern int32_t bg_target_space(unsigned);
 static int adc_of(uint32_t a){return a>=ADC1&&a<ADC1+0x100u?0:a>=ADC2&&a<ADC2+0x100u?1:a>=ADC3&&a<ADC3+0x100u?2:-1;}
 static const uint32_t adc_base[3]={ADC1,ADC2,ADC3};
 volatile uint32_t *reg(uint32_t a){
@@ -60,7 +61,7 @@ volatile uint32_t *reg(uint32_t a){
 void sim_set(uint32_t a,uint32_t v){
     assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
-           a==0x5802480cu||a==0xE000E104u||a==0x58000404u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
+           a==0x5802480cu||a==0xE000E104u||a==0x58000404u||a==0xE000EDFCu||a==0xE0001FB0u||a==0xE0001000u||a==0xE0001004u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
     if(a==0x58024818u)v|=1u<<13;
     if(adc_of(a)>=0&&(a&0xffu)==0x08u)v&=~((1u<<31)|4u);
     if(a==I2C1+0x04u&&(v&(1u<<13))){
@@ -139,20 +140,26 @@ int main(void){
     int peak=0,different=0;
     for(unsigned b=0;b<40;++b){blocks(2);for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}}
     assert(peak>15000&&different>0);
+    #define PRESS(bits,n) do{*cell(GPIOD+0x10u)=((1u<<9)|(1u<<10))&~(bits);blocks(n);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);}while(0)
     for(unsigned bank=0;bank<3u;++bank){
-        for(unsigned slot=1;slot<BG_WIND_MODELS;++slot){
-            *cell(GPIOD+0x10u)=1u<<10;blocks(110);
-            assert(bg_wind_selected()==bank*BG_WIND_MODELS+slot);
-            *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        for(unsigned slot=1;slot<=BG_WIND_MODELS;++slot){
+            PRESS(1u<<9,60);assert(bg_wind_selected()==bank*BG_WIND_MODELS+slot%BG_WIND_MODELS);
         }
-        *cell(GPIOD+0x10u)=1u<<10;blocks(110);
-        assert(bg_wind_selected()==bank*BG_WIND_MODELS);
-        *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
-        *cell(GPIOD+0x10u)=1u<<9;blocks(110);
-        assert(bg_wind_selected()==(bank+1u)%3u*BG_WIND_MODELS);
-        *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30);
+        PRESS(1u<<10,60);assert(bg_wind_selected()==(bank+1u)%3u*BG_WIND_MODELS);
     }
-    *cell(GPIOD+0x10u)=1u<<9;blocks(110);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(30); /* to the strings */
+    PRESS(1u<<10,60);                                         /* to the strings */
+    /* MODEL held: the knobs move the space and nothing else, and the press does
+     * not change the model. Afterwards the knob has to be fetched back. */
+    *cell(GPIOD+0x10u)=1u<<10;blocks(60);
+    pin_value[2][0]=62000;blocks(80);
+    assert(bg_target_space(0)>30000&&bg_target_knob(0)==0);
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);
+    assert(bg_wind_selected()==BG_WIND_MODELS&&bg_target_knob(0)==0);
+    pin_value[2][0]=50000;blocks(80);assert(bg_target_knob(0)==0);
+    pin_value[2][0]=32768;blocks(80);pin_value[2][0]=50000;blocks(80);assert(bg_target_knob(0)>15000&&bg_target_space(0)>30000);
+    pin_value[2][0]=32768;blocks(80);
+    /* BANK held long shows the load and leaves the bank alone. */
+    PRESS(1u<<10,900);assert(bg_wind_selected()==BG_WIND_MODELS);
     assert(bg_model_indicator_word(0)==0xf00001u);
     assert(bg_model_indicator_word(9)==0xf40000u);
     assert(bg_model_indicator_word(10)==0xf00002u);

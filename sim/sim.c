@@ -9,16 +9,20 @@ void *memset(void *to,int v,__SIZE_TYPE__ n){unsigned char *d=to;while(n--)*d++=
 void *memcpy(void *restrict to,const void *restrict from,__SIZE_TYPE__ n){unsigned char *d=to;const unsigned char *s=from;while(n--)*d++=*s++;return to;}
 static bg_wind w;
 static bg_panel p;
-static bg_ui ui,tile[BG_MODEL_COUNT];
+static bg_space space;static int room[4]={11000,21000,10000,6500},shifted;
+static bg_ui ui,tile[BG_ALL_MODELS];
 static float left[4096],right[4096];
 static int loudest,tuned;
 void OUT(start)(void);int OUT(choose)(unsigned m);void OUT(knob)(unsigned k,int v);
 void OUT(amount)(unsigned k,int v);void OUT(level)(int v);int OUT(note)(unsigned millihz);
-int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(dial)(int v);void OUT(render)(unsigned n);
+int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(dial)(int v);void OUT(reverb)(unsigned k,int v);void OUT(shift)(int on);void OUT(render)(unsigned n);
 float *OUT(out)(int c);const uint8_t *OUT(display)(unsigned ms);const uint8_t *OUT(thumb)(unsigned m,unsigned ms,unsigned energy);
 const char *OUT(name)(unsigned m);const char *OUT(knobname)(unsigned m,unsigned k);const char *OUT(material)(unsigned m,int body);
 unsigned OUT(pitch)(unsigned m);unsigned OUT(notes)(void);
-void start(void){bg_wind_init(&w,48000);bg_panel_center(&p);bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_MODEL_COUNT;++m)bg_ui_init(&tile[m]);}
+static void rooms(void){bg_space_set(&space,room[0],room[2],room[1],room[3]);}
+void reverb(unsigned k,int v){if(k<4u){room[k]=v;rooms();}}
+void shift(int on){shifted=on;}
+void start(void){bg_wind_init(&w,48000);bg_space_init(&space);w.space=&space;rooms();bg_panel_center(&p);bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_ALL_MODELS;++m)bg_ui_init(&tile[m]);}
 int choose(unsigned m){return bg_wind_select(&w,m);}
 void knob(unsigned k,int v){if(k<BG_KNOBS){p.knob[k]=(int16_t)v;bg_wind_panel(&w,&p);}}
 void amount(unsigned k,int v){if(k)p.morph_amount=(int16_t)v;else p.timbre_amount=(int16_t)v;bg_wind_panel(&w,&p);}
@@ -31,7 +35,7 @@ void render(unsigned n){
     if(n>4096u)n=4096u;
     for(unsigned i=0;i<n;++i){
         const bg_frame f=bg_wind_tick(&w);
-        left[i]=(float)f.out1/18000.f;right[i]=(float)f.out2/18000.f;
+        left[i]=(float)f.out1/20000.f;right[i]=(float)f.out2/20000.f;
         const int a=f.out1<0?-f.out1:f.out1;if(a>loudest)loudest=a;
     }
 }
@@ -43,12 +47,14 @@ const uint8_t *display(unsigned ms){
         const int d=k==BG_KNOB_BITE?p.knob[k]:2*(p.knob[k]-16384);in.dial[k]=(int16_t)(d>32767?32767:d<-32767?-32767:d);
     }
     in.dial[4]=(int16_t)tuned;
+    static int8_t surface[81];in.surface=0;in.shift=(uint8_t)shifted;for(unsigned k=0;k<4u;++k)in.space[k]=(int16_t)room[k];
+    if(w.model>=BG_MODEL_COUNT){bg_solid_shape(&w.solid,surface);in.surface=surface;}
     in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);
     return draw(&ui,&in,ms);
 }
 const uint8_t *thumb(unsigned m,unsigned ms,unsigned energy){
-    if(m>=BG_MODEL_COUNT)m=0;
-    const bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)energy,(uint8_t)m,2};
+    if(m>=BG_ALL_MODELS)m=0;
+    const bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)energy,(uint8_t)m,2,0,{0,0,0,0},0};
     const uint8_t *f=draw(&tile[m],&in,ms);tile[m].label_ms=0;return f;
 }
 const char *name(unsigned m){const bg_wind_preset *i=bg_wind_info(m);return i?i->name:"";}

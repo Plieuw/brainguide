@@ -171,6 +171,11 @@ static uint32_t fade;
 static volatile uint32_t halves;
 static volatile uint16_t loudest;
 static bg_controls controls;
+static bg_space space;
+/* Cycles of the last and the busiest recent block, of 266722 available. */
+static volatile uint32_t busy;
+static unsigned eased;
+#define BLOCK_CYCLES 266722u
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
@@ -202,18 +207,32 @@ static void panel(void){
     stable_keys=key_candidate=read_keys();key_count=24;chord_latched=stable_keys==3u;
     indicator(wind.model);
 }
+/* A short press acts when it is let go. Held, MODEL turns the knobs into the
+ * reverb's; held for half a second, BANK shows the processor load. */
+static unsigned held_for;
+static volatile unsigned show_load;
 static void keys(void){
     const unsigned k=read_keys();
+    if(held_for<60000u)++held_for;
+    if(stable_keys==1u&&!chord_latched&&held_for>750u)show_load=1;
     if(k!=key_candidate){key_candidate=k;key_count=0;return;}
     if(key_count<24u){++key_count;return;}
     if(k==stable_keys)return;
+    const unsigned was=stable_keys;
     stable_keys=k;
-    if(k==0u){chord_latched=0;return;}
+    if(k==0u){
+        const int used=bg_controls_shift(&controls,0);
+        if(!chord_latched&&held_for<=750u&&!used){
+            /* BANK keeps the ten-position slot; MODEL steps within the bank. */
+            if(was==1u)bg_controls_bank(&controls);
+            else if(was==2u)bg_controls_model(&controls);
+        }
+        chord_latched=0;show_load=0;return;
+    }
+    held_for=0;
     if(chord_latched)return;
-    if(k==3u){chord_latched=1;bg_controls_strike(&controls);return;}
-    /* BANK preserves the ten-position slot; MODEL advances in that bank. */
-    if(k==1u)bg_controls_bank(&controls);
-    else if(k==2u)bg_controls_model(&controls);
+    if(k==3u){chord_latched=1;show_load=0;(void)bg_controls_shift(&controls,0);bg_controls_strike(&controls);return;}
+    if(k==2u)(void)bg_controls_shift(&controls,1);
 }
 /* ---------------------------------------------------- knobs and jacks ---
  * Pins, channels, converter set-up and the jack selector are from BRAINIAC
@@ -278,6 +297,8 @@ static void wind_half(uint32_t *to){
 }
 static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
+    bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
+    WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
     pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
@@ -289,6 +310,7 @@ static int fill(void){
 unsigned bg_wind_selected(void){return wind.model;}
 #ifdef HOST
 int32_t bg_target_knob(unsigned k){return bg_wind_knob_value(&wind,k);}
+int32_t bg_target_space(unsigned i){return controls.space[i];}
 int bg_target_calibrated(void){return controls.calibrated&&converters;}
 #endif
 /* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
@@ -386,6 +408,16 @@ int bg_display_service(void){
     bg_ui_input in;
     for(unsigned i=0;i<5u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_value(&wind,i);
+    in.shift=controls.shift;in.surface=0;
+    for(unsigned i=0;i<4u;++i)in.space[i]=controls.space[i];
+    static int8_t surface[81];
+    if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
+    static char load[]="CPU 00";
+    if(show_load){
+        const uint32_t percent=busy/(BLOCK_CYCLES/100u);
+        load[4]=(char)('0'+(percent>99u?9u:percent/10u));load[5]=(char)('0'+(percent>99u?9u:percent%10u));
+        bg_ui_notice(&ui,load);
+    }else if(eased==1u){eased=2;bg_ui_notice(&ui,"REVERB OFF");}
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     while(bg_ui_raster(&ui,32u)){}
@@ -408,12 +440,17 @@ int bg_wind_service(void){
         wind_fault=1;return -1;
     }
     if(flags&0xc00u){
+        const uint32_t began=RD(0xE0001004u);
         keys();
         wind_half(bg_dma+((flags&0x800u)?HALF_FRAMES*2u:0u));
         if(RD(DMA2)&0xfc0u){
             HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
             wind_fault=1;return -1;
         }
+        const uint32_t took=RD(0xE0001004u)-began;
+        busy=took>busy?took:busy-(busy>>9);
+        /* Too close to the limit: the reverb gives way before the sound breaks. */
+        if(busy>BLOCK_CYCLES/100u*90u&&!eased){eased=1;wind.space=0;busy=0;}
         return 1;
     }
     return 0;
