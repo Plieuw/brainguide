@@ -2,9 +2,15 @@
 
 ## Hardware baseline
 
-Behringer specifies a 96 kHz sample rate, 16-bit A/D and D/A conversion, 32-bit floating-point internal processing and two DC-coupled outputs. The published maximum output level is 6.2 V; its reference convention must be confirmed before changing gain staging.
+Behringer specifies a 96 kHz sample rate, 16-bit A/D and D/A conversion,
+32-bit floating-point internal processing and two DC-coupled outputs. The
+published maximum output level is 6.2 V; its reference convention must be
+confirmed before changing gain staging.
 
-The original Plaits uses a different, documented MCU and nominal 48 kHz DSP rate. Its source is a reference for reusable synthesis primitives and not a flashable BRAINS image. Identical resource tables do not establish an identical implementation.
+The original Plaits uses a different, documented MCU and nominal 48 kHz DSP
+rate. Its source is a reference for reusable synthesis primitives and not a
+flashable BRAINS image. Identical resource tables do not establish an
+identical implementation.
 
 ## Workstreams
 
@@ -16,22 +22,32 @@ The original Plaits uses a different, documented MCU and nominal 48 kHz DSP rate
 - Determine update validation and recovery procedures for the exact revision.
 - Map and document resource regions independently from code.
 
-### B. Independent DSP prototype
+### B. Independent waveguide instrument
 
-Design portable, host-testable primitives, with explicit sample rate and no heap allocation in the audio path.
+See [architecture and control proposal](waveguide-design.md).
 
-- Shared trigger/event state machine inspired by TD3Mod: accents, one-shot modulation, ratchets, pitch punches, external clocks.
-- Complex oscillator, phase-related outputs, FM, sync, wavefold and rectification.
-- Adaptive strings/resonators inspired by the Himalia work.
-- Two-output modes where mathematically and electrically appropriate.
-- Preserve the original timbre/morph/harmonics/frequency workflow and existing BANK/MODEL shortcuts.
-- Separate UI/CV/control rate from audio rate. Timestamp triggers or process them at sub-block granularity.
-- Shared workspace pool sized by the largest engine, not the sum of all engines; account for state transitions.
-- Measure render cost, aliasing, gain, stability, timing and worst-case deadlines. At 96 kHz one sample period is about 10.42 microseconds; the actual CPU/clock and block size remain unknown.
+1. Implement a portable round-trip resonator with fractional delay, loss and
+   signed reflections, and two output taps. **Initial prototype complete.**
+2. Characterize tuning, dispersion, spectral loss, energy and worst-case
+   control transitions; add measured test fixtures.
+3. Build a physically meaningful travelling-wave junction for a gate-held bow
+   and reed. Use a shared propagation primitive, not a duplicated oscillator bank.
+4. Implement material and geometry morphs: string, bore, dispersive modes and
+   sympathetic coupling. Research membranes separately.
+5. Connect a normalized control/event interface for triggers, legato, pitch CV,
+   timbre, excitation strength and optional external audio; evaluate valid
+   combinations at the correct rates.
+6. Measure CPU and memory. Account for transition state and the largest
+   simultaneous set of delay lines. At 96 kHz a sample takes about 10.42
+   microseconds; actual CPU clock and block size remain unknown.
+7. Only then add a hardware-specific adapter, UI and installer.
 
 ### C. Future resource experiments
 
-Offline compare original mathematical DSP curves with original BrainGuide alternatives. Keep array size/type constraints and explicitly measure spectra, monotonic frequency mapping, discontinuities and output bounds. Resource location alone does not demonstrate a safe update or new engine.
+Offline compare original mathematical DSP curves with original BrainGuide
+alternatives. Preserve array size/type constraints and measure spectra,
+monotonic frequency mapping, discontinuities and output bounds. Resource
+location alone does not demonstrate a safe update or new engine.
 
 ## Hardware gates
 
@@ -42,16 +58,23 @@ Offline compare original mathematical DSP curves with original BrainGuide altern
 | 2 Application image | Executable layout, version compatibility and interfaces | Open |
 | 3 Board and memory | Exact hardware map and CPU/flash/RAM limits | Open |
 | 4 Recovery | Proven way to recover stock and calibration for this revision | Open |
-| 5 DSP prototype | Automated offline tests and real-time budget | Planned |
+| 5 DSP prototype | Automated offline tests and real-time budget | Initial tests pass; target budget unknown |
 | 6 Firmware build | Linker bounds, validated update, hardware tests | Blocked |
 | 7 Hardware beta | Verified pitch, CV, output and update/recovery tests | Not started |
 
 **Go:** read-only investigation and offline DSP development.
 
-**No-go:** writing to target hardware until the memory layout, image compatibility, updater constraints and recovery route are verified.
+**No-go:** writing to target hardware until the memory layout, image
+compatibility, updater constraints and recovery route are verified.
 
 ## Influences
 
-- [TD3Mod](https://github.com/Plieuw/td3mod): version-bound patches, state machine, short gates, live/one-shot layer, emulator and CI, hard flash bounds.
-- [Mutable Instruments Plaits](https://github.com/pichenettes/eurorack/tree/master/plaits): engine registry, reusable DSP components, shared buffer allocation, LPC, wavefold and modal models.
-- [JT-4000 SDK](https://github.com/HelgeSverre/jt4000-sdk): host simulation and documented separation of hardware-specific SDK and firmware packaging. Its MCU, flash commands and recovery combination are not presumed to apply to BRAINS.
+- [Himalia](https://github.com/Plieuw/himalias): expressive excitation,
+  natural decay, continuous control and playable physical modelling.
+- [TD3Mod](https://github.com/Plieuw/td3mod): version-bound changes,
+  event state, shared implementations, tests and hard firmware bounds.
+- [Mutable Instruments Plaits](https://github.com/pichenettes/eurorack/tree/master/plaits):
+  engine registry, reusable DSP components, shared buffer allocation and modes.
+- [JT-4000 SDK](https://github.com/HelgeSverre/jt4000-sdk): host simulation and
+  separation of hardware-specific SDK and firmware packaging. Its MCU, flash
+  commands and recovery combination are not presumed to apply to BRAINS.
