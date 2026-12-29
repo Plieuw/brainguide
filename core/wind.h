@@ -2,7 +2,13 @@
 #ifndef BRAINGUIDE_WIND_H
 #define BRAINGUIDE_WIND_H
 #include "sine.h"
+#include "organism.h"
 #include "../dsp/vector_waveguide.h"
+#include "../dsp/resonator.h"
+#include "../dsp/string_tail.h"
+#include "../dsp/solid.h"
+#include "../dsp/space.h"
+#include "../dsp/warp.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -10,13 +16,15 @@ extern "C" {
 #define BG_WIND_CAPACITY 2048u
 #define BG_WIND_MODELS 10u
 #define BG_STRING_MODELS 10u
-#define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)
+#define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)   /* waveguides */
+#define BG_ALL_MODELS (BG_MODEL_COUNT + BG_SOLID_MODELS)     /* and struck solids */
 enum bg_wind_model {
     BG_TRUMPET, BG_TROMBONE, BG_FLUGELHORN, BG_TUBA,
     BG_RECORDER, BG_PANFLUTE, BG_CLARINET, BG_TRANSVERSE_FLUTE,
     BG_BRASS_REED, BG_BREATH_PRISM,
     BG_GUITAR, BG_VIOLIN, BG_CELLO, BG_CONTRABASS, BG_SITAR,
-    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_GLASS_BOW, BG_GRAVITY_HARP
+    BG_MANDOLIN, BG_VIOLA, BG_HOLLYWOOD_BOOMBASS, BG_SINGING_BOWL, BG_GRAVITY_HARP,
+    BG_KICK, BG_SNARE, BG_TOM, BG_TABLA, BG_CRASH, BG_RIDE, BG_TAM_TAM, BG_STEEL_SHEET, BG_ANVIL, BG_COIL
 };
 typedef struct {
     const char *name;
@@ -29,7 +37,8 @@ typedef struct {
 } bg_wind_preset;
 typedef struct {
     uint32_t step, delay[BG_VECTOR_PORTS], tap;
-    int16_t gain[2];
+    int16_t gain[2], ring[2];   /* loop gain while driven, and after release */
+    int16_t stiff[2];           /* dispersion coefficient per course, Q15 */
 } bg_wind_tuning;
 typedef struct {
     bg_wind_tuning next;
@@ -37,6 +46,26 @@ typedef struct {
     int32_t delta[BG_VECTOR_PORTS+4u];
     uint8_t left;
 } bg_wind_glide_state;
+#define BG_VOICE_BODY 4u
+#define BG_VOICE_MODES 6u
+/* One played note plus four that keep ringing. */
+#define BG_STRING_NOTES 5u
+/* Front panel, normalized and independent of the converter. FREQ and V/OCT are
+ * not here: they only ever set pitch. HARMONICS, TIMBRE and MORPH run from 0 to
+ * 32767 with the natural instrument at 16384. BITE is the FM attenuverter,
+ * -32767..32767 with 0 natural. What they do depends on the model. */
+enum { BG_KNOB_HARMONICS, BG_KNOB_TIMBRE, BG_KNOB_MORPH, BG_KNOB_BITE, BG_KNOBS };
+typedef struct {
+    int16_t knob[BG_KNOBS];
+    int16_t cv[BG_KNOBS];               /* signed input; HARMONICS adds directly */
+    int16_t timbre_amount,morph_amount; /* attenuverters, signed */
+    uint8_t patched;                    /* bit BG_KNOB_x: that CV jack is used */
+    /* Breath, bow force or stroke. 0 to BG_NATURAL is normal playing, from there
+     * to 32767 is more than the instrument can take. */
+    int16_t level;
+} bg_panel;
+#define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
+#define BG_NATURAL 23500
 typedef struct {
     int16_t arena[BG_VECTOR_POOL_DEFAULT];
     bg_vector_mesh mesh;
@@ -52,9 +81,42 @@ typedef struct {
     uint32_t string_tap_delay_q16;
     uint16_t pluck_total[2], pluck_remaining[2], pluck_position[2];
     int16_t pluck_level, string_gain[2];
+    /* Optional acoustic voice: fixed body resonances, struck-bowl modes and a
+     * decaying onset. Unused (and free of cost) for models without a voice. */
+    bg_resonator body[BG_VOICE_BODY], modes[BG_STRING_NOTES][BG_VOICE_MODES];
+    int32_t onset;
+    /* Material state: loop damping, released gain and string stiffness. */
+    int32_t stiff_x[2][2], stiff_y[2][2];
+    int16_t loss, ring_gain[2], stiff[2];
+    /* Earlier notes. declick absorbs the step when the quietest is replaced. */
+    bg_string_tail tail[BG_STRING_NOTES-1u];
+    bg_solid solid;
+    int32_t declick;
+    uint8_t bank;
+    /* Panel macros: smoothed signed amounts, zero is the plain instrument. */
+    bg_panel panel;
+    int16_t mod[BG_MODS];
+    int32_t envelope;
+    uint32_t flutter_phase,hum_phase;
+    bg_organism life;         /* ties all parameters and the sound together */
+    int32_t sum_level,sum_edge,last_out;
+    uint32_t todo;            /* parameters that moved, still to be applied */
+    bg_warp warp;             /* the other world: see dsp/warp.h */
+    bg_space *space;          /* optional reverb, owned by the caller; may be zero */
+    int32_t gain,gain_goal,gain_note; /* measured loudness correction, Q12 */
+    /* Effort: -32767 barely touched, 0 natural, 32767 far past the limit. */
+    int16_t effort,strain[BG_MODS];
+    int16_t split,split_goal,hit;     /* overblown partial; force of the last stroke */
+    uint8_t partial,partial_goal,step_up,cycle;
+    bg_resonator howl;        /* the partial on which a string feeds back */
+    uint32_t howl_step;
+    int32_t howl_level;
+    uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
+/* Name of the string or bore material (body = 0) or of the body (body = 1). */
+const char *bg_wind_material(unsigned model,int body);
 int bg_wind_init(bg_wind *w, uint32_t rate);
 int bg_wind_select(bg_wind *w, unsigned model);
 /* Immediate pitch, or a phase-continuous legato ramp. Duration 0 is immediate.
@@ -64,6 +126,29 @@ int bg_wind_glide(bg_wind *w, uint32_t millihz, uint32_t duration_ms);
 /* Master (0..32768) and coupling spread (0..32767; 16384 nominal).
  * Frames are in model samples. The same feedback controls work for all models. */
 int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames);
+/* Start a new note. On the string bank earlier notes ring on, up to
+ * BG_STRING_NOTES at once; then the quietest one gives way. Winds stay
+ * monophonic. bg_wind_pitch and bg_wind_glide bend only the current note.
+ * An invalid pitch returns zero and leaves the state untouched. */
+int bg_wind_note(bg_wind *w, uint32_t millihz);
+/* Whether the current model can play this pitch, and whether a model is struck
+ * or plucked rather than blown or bowed. */
+int bg_wind_fits(const bg_wind *w,uint32_t millihz);
+int bg_wind_struck(unsigned model);
+/* Notes that still sound, including the current one. */
+unsigned bg_wind_notes(const bg_wind *w);
+/* All controls at the natural position. */
+void bg_panel_center(bg_panel *p);
+/* Use the panel from now on; it also sets the pressure. Without a patch cable
+ * the TIMBRE and MORPH attenuverters set the depth of an internal decay
+ * envelope, and the FM attenuverter is a direct BITE knob. */
+void bg_wind_panel(bg_wind *w,const bg_panel *p);
+/* Knob position after CV and envelope, -32767..32767. */
+int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
+/* The same after everything else in the model has pulled at it, for a display. */
+int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);
+/* Short label for the display, or zero. */
+const char *bg_wind_knob_name(unsigned model,unsigned knob);
 void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);

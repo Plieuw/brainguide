@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c dsp/vector_waveguide.c
-WIND_HDR = core/wind.h dsp/vector_waveguide.h
+WIND_SRC = core/wind.c core/organism.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c
+WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -26,7 +26,31 @@ build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sin
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o
+build/warp.o: dsp/warp.c dsp/warp.h core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/warp.c -o $@
+
+build/organism.o: core/organism.c core/organism.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/organism.c -o $@
+
+build/space.o: dsp/space.c dsp/space.h core/sine.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/space.c -o $@
+
+build/solid.o: dsp/solid.c dsp/solid.h dsp/resonator.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/solid.c -o $@
+
+build/string_tail.o: dsp/string_tail.c dsp/string_tail.h dsp/vector_waveguide.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/string_tail.c -o $@
+
+build/resonator.o: dsp/resonator.c dsp/resonator.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
+
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/organism.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -75,12 +99,61 @@ build/expressive_test: tests/expressive_test.c $(WIND_SRC) $(WIND_HDR) core/sine
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/expressive_test.c -lm -o $@
 
+voice-test: build/voice_test
+	./build/voice_test
+
+build/voice_test: tests/voice_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/voice_test.c -lm -o $@
+
+panel-test: build/panel_test
+	./build/panel_test
+
+build/panel_test: tests/panel_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/panel_test.c -lm -o $@
+
+space-test: build/space_test
+	./build/space_test
+
+force-test: build/force_test
+	./build/force_test
+
+build/force_test: tests/force_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	@mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/force_test.c -lm -o $@
+
+build/space_test: tests/space_test.c dsp/space.c dsp/space.h core/sine.c core/allpass.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 dsp/space.c core/sine.c core/allpass.c tests/space_test.c -lm -o $@
+
+controls-test: build/controls_test
+	./build/controls_test
+
+build/controls_test: tests/controls_test.c ui/controls.c ui/controls.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/controls_test.c -lm -o $@
+
+ui-test: build/ui_test
+	./build/ui_test
+
+build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
+
+overlap-test: build/overlap_test
+	./build/overlap_test
+
+build/overlap_test: tests/overlap_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/overlap_test.c -lm -o $@
+
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
-build/wind_target_test: tests/wind_target_test.c target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_target_test: tests/wind_target_test.c ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
 
 # Offline preview only: no USB write or bootloader replacement.
 firmware:

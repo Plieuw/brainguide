@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.5-vector-dev BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.6-acoustic-dev BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
- * No display, ADC, settings, USB or flash operations. */
+ * Settings memory is only read. No USB or flash operations. */
 #include <stdint.h>
 #include "../../core/sine.h"
 #ifdef BRAIN_WIND
 #include "../../core/wind.h"
+#include "../../ui/vector_display.h"
+#include "../../ui/controls.h"
 #endif
 
 #ifdef HOST
@@ -21,8 +23,10 @@ extern void sim_set(uint32_t a, uint32_t v);
 
 #define RCC 0x58024400u
 #define SPI3 0x40003C00u
+#define PWR 0x58024800u
 #define DMA2 0x40020400u
 #define GPIOA 0x58020000u
+#define GPIOB 0x58020400u
 #define GPIOC 0x58020800u
 #define GPIOD 0x58020C00u
 #define GPIOE 0x58021000u
@@ -35,13 +39,40 @@ extern void sim_set(uint32_t a, uint32_t v);
 #else
 #define FRAMES BG_DEFAULT_LOOP_FRAMES /* 11 exact cycles on both channels */
 #endif
+#ifdef BRAIN_WIND
+/* Eurorack level: the engine's ceiling comes out at 27000 of 32767. If full scale
+ * is the published 6.2 V maximum, that is about 5 V peak. BRAINIAC uses the
+ * converter's full range as well. */
+#define LEVEL 27000
+#else
 #define LEVEL 3000 /* Q15, about -20.8 dBFS; upstream proven tone-test level */
+#endif
 /* The loop is deliberately static: phase must close and NDTR must fit. */
 #if !defined(BRAIN_WIND) && ((BG_DEFAULT_FREQUENCY_MILLIHZ * UINT64_C(1) * FRAMES) % (BG_DEFAULT_SAMPLE_RATE_HZ * UINT64_C(1000)))
 #error "Phase stereo DMA buffer must contain complete cycles"
 #endif
 #if FRAMES * 2u > 65535u
 #error "DMA transfer count exceeds NDTR"
+#endif
+
+#ifndef HOST
+/* GCC may emit calls to these even with -ffreestanding -fno-builtin (e.g. for
+ * zeroed local arrays). There is no libc in this image, so provide them. */
+void *memset(void *to, int value, __SIZE_TYPE__ n);
+void *memcpy(void *restrict to, const void *restrict from, __SIZE_TYPE__ n);
+__attribute__((used)) void *memset(void *to, int value, __SIZE_TYPE__ n)
+{
+    unsigned char *d = to;
+    while (n--) *d++ = (unsigned char)value;
+    return to;
+}
+__attribute__((used)) void *memcpy(void *restrict to, const void *restrict from, __SIZE_TYPE__ n)
+{
+    unsigned char *d = to;
+    const unsigned char *s = from;
+    while (n--) *d++ = *s++;
+    return to;
+}
 #endif
 
 #ifdef HOST
@@ -84,14 +115,36 @@ static int clocks(void)
     WR(RCC + 0x18, 0); WR(RCC + 0x1C, 0); WR(RCC + 0x20, 0);
     WR(RCC, RD(RCC) & ~((1u << 24) | (1u << 26) | (1u << 28)));
     if (!until(RCC, (1u << 25) | (1u << 27) | (1u << 29), 0)) return 0;
+#ifdef BRAIN_WIND
+    /* Voltage scale 1 before 400 MHz, as BRAINIAC's released firmware does.
+     * SINE keeps the 64 MHz sequence of the upstream tone test. */
+    WR(PWR + 0x0C, RD(PWR + 0x0C) & ~4u);
+    WR(PWR + 0x18, RD(PWR + 0x18) | (3u << 14));
+    if (!until(PWR + 0x18, 1u << 13, 1u << 13)) return 0;
+#endif
     WR(RCC, RD(RCC) | (1u << 16));
     if (!until(RCC, 1u << 17, 1u << 17)) return 0;
     WR(RCC + 0x28, (RD(RCC + 0x28) & ~(3u | (0x3Fu << 12))) | 2u | (7u << 12));
     WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~(0xFu << 4)) | (1u << 19));
+#ifdef BRAIN_WIND
+    /* PLL1: 8 MHz / 4 x 400 / 2 = 400 MHz, P output only. */
+    WR(RCC + 0x28, (RD(RCC + 0x28) & ~(0x3Fu << 4)) | (4u << 4));
+    WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~0xFu) | (1u << 2) | (1u << 16));
+    WR(RCC + 0x30, 399u | (1u << 9) | (1u << 16) | (1u << 24));
+    WR(RCC, RD(RCC) | (1u << 24));
+    if (!until(RCC, 1u << 25, 1u << 25)) return 0;
+#endif
     WR(RCC + 0x38, 300u | (1u << 9) | (1u << 16) | (1u << 24));
     WR(RCC, RD(RCC) | (1u << 26));
     if (!until(RCC, 1u << 27, 1u << 27)) return 0;
     WR(RCC + 0x50, (RD(RCC + 0x50) & ~(7u << 12)) | (1u << 12));
+#ifdef BRAIN_WIND
+    /* Dividers first (buses 200 MHz, peripherals 100 MHz), then switch. */
+    WR(RCC + 0x18, 0x48u); WR(RCC + 0x1C, 0x440u); WR(RCC + 0x20, 0x40u);
+    (void)RD(RCC + 0x20);
+    WR(RCC + 0x10, (RD(RCC + 0x10) & ~7u) | 3u);
+    if (!until(RCC + 0x10, 7u << 3, 3u << 3)) return 0;
+#endif
     return 1;
 }
 static void af6(uint32_t port, uint32_t n)
@@ -110,18 +163,28 @@ static uint32_t slot(int16_t sample)
 }
 #ifdef BRAIN_WIND
 /* Public BRAINIAC panel evidence: PD10/PD9 active-low buttons; PE4/PE6/PE12
- * latch/data/clock of the 10 model indicators. No ADC or EEPROM access.
- * Polling DMA half flags avoids a new interrupt vector in first bring-up. */
+ * latch/data/clock of the 10 model indicators. */
 static bg_wind wind;
 static bg_frame last;
 static uint32_t fade;
+/* Written by the audio interrupt, read by the display in the foreground. */
+static volatile uint32_t halves;
+static volatile uint16_t loudest;
+static bg_controls controls;
+static bg_space space;
+/* Cycles of the last and the busiest recent block, of 266722 available. */
+static volatile uint32_t busy;
+static unsigned eased;
+#define BLOCK_CYCLES 266722u
+static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
 static unsigned chord_latched;
-static void short_wait(void){for(volatile unsigned i=0;i<24u;++i){}}
+static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
-    if(model>=BG_MODEL_COUNT)return UINT32_C(0xf00000);
-    return (UINT32_C(1)<<((model%BG_WIND_MODELS)*2u+model/BG_WIND_MODELS))|UINT32_C(0xf00000);
+    if(model>=BG_ALL_MODELS)return UINT32_C(0xf00000);
+    /* Two bits per light: one colour, the other, and both for the third bank. */
+    return ((model/BG_WIND_MODELS+1u)<<((model%BG_WIND_MODELS)*2u))|UINT32_C(0xf00000);
 }
 static void indicator(unsigned model){
     const uint32_t bits=bg_model_indicator_word(model);
@@ -144,19 +207,62 @@ static void panel(void){
     stable_keys=key_candidate=read_keys();key_count=24;chord_latched=stable_keys==3u;
     indicator(wind.model);
 }
+/* A short press acts when it is let go. Held, MODEL turns the knobs into the
+ * reverb's; held for half a second, BANK shows the processor load. */
+static unsigned held_for;
+static volatile unsigned show_load;
 static void keys(void){
     const unsigned k=read_keys();
+    if(held_for<60000u)++held_for;
+    if(stable_keys==1u&&!chord_latched&&held_for>750u)show_load=1;
     if(k!=key_candidate){key_candidate=k;key_count=0;return;}
     if(key_count<24u){++key_count;return;}
     if(k==stable_keys)return;
+    const unsigned was=stable_keys;
     stable_keys=k;
-    if(k==0u){chord_latched=0;return;}
+    if(k==0u){
+        const int used=bg_controls_shift(&controls,0);
+        if(!chord_latched&&held_for<=750u&&!used){
+            /* BANK keeps the ten-position slot; MODEL steps within the bank. */
+            if(was==1u)bg_controls_bank(&controls);
+            else if(was==2u)bg_controls_model(&controls);
+        }
+        chord_latched=0;show_load=0;return;
+    }
+    held_for=0;
     if(chord_latched)return;
-    if(k==3u){chord_latched=1;if(pending==wind.model)bg_wind_retrigger(&wind);return;}
-    /* BANK preserves the ten-position slot; MODEL advances in that bank. */
-    if(k==1u)pending=(pending+BG_WIND_MODELS)%BG_MODEL_COUNT;
-    else if(k==2u)pending=(pending/BG_WIND_MODELS)*BG_WIND_MODELS+
-        (pending%BG_WIND_MODELS+1u)%BG_WIND_MODELS;
+    if(k==3u){chord_latched=1;show_load=0;(void)bg_controls_shift(&controls,0);bg_controls_strike(&controls);return;}
+    if(k==2u)(void)bg_controls_shift(&controls,1);
+}
+/* ---------------------------------------------------- knobs and jacks ---
+ * Pins, channels, converter set-up and the jack selector are from BRAINIAC
+ * (docs/wiring.md, firmware/brains/main.c; MIT). */
+#define ADC1 0x40022000u
+#define ADC2 0x40022100u
+#define ADC3 0x58026000u
+#define I2C1 0x40005400u
+static uint16_t reading[BG_INPUTS];
+static unsigned jacks,jack_turn;
+static const uint8_t slow_channel[13]={14,10,16,11,15,17,4,3,8,7,9,5,18}; /* BG_IN_FREQ .. BG_IN_MODEL_CV */
+static uint16_t convert(uint32_t adc,unsigned channel){
+    WR(adc+0x30u,channel<<6);WR(adc+0x08u,RD(adc+0x08u)|4u);
+    for(unsigned n=0;n<4000u&&!(RD(adc)&4u);++n){}
+    return (uint16_t)RD(adc+0x40u);
+}
+static void jack_select(unsigned k){       /* selector inputs 3 to 7 */
+    HI(GPIOD,3);
+    for(unsigned b=0;b<3u;++b){if(((k+3u)>>b)&1u)HI(GPIOD,b);else LO(GPIOD,b);}
+    LO(GPIOD,3);
+}
+static void jack_read(void){
+    if(convert(ADC3,1)>0xE000u)jacks|=1u<<jack_turn;else jacks&=~(1u<<jack_turn);
+    jack_turn=(jack_turn+1u)%5u;jack_select(jack_turn);
+}
+static void read_inputs(void){             /* fifteen conversions, about 20 us */
+    for(unsigned i=0;i<13u;++i)reading[i]=convert(ADC1,slow_channel[i]);
+    reading[BG_IN_VOCT]=convert(ADC2,19);
+    reading[BG_IN_HARMONICS]=convert(ADC3,0);
+    jack_read();                           /* one jack per block, settled since the last */
 }
 static int16_t scale(int32_t v){
     int32_t x=v*LEVEL/16383;
@@ -165,14 +271,19 @@ static int16_t scale(int32_t v){
     return (int16_t)x;
 }
 static void wind_half(uint32_t *to){
+    if(converters)read_inputs();
+    pending=bg_controls_update(&controls,&wind,reading,jacks);
     if(pending!=wind.model&&fade==0){
         bg_wind_select(&wind,pending);
-        last=(bg_frame){0,0};
+        bg_controls_selected(&controls,&wind);
+        last=(bg_frame){0,0};fade=32767u;  /* the new model starts from silence */
         indicator(wind.model);
     }
     for(unsigned n=0;n<HALF_FRAMES/2u;++n){
         /* 48 kHz model -> 96 kHz stereo via symmetric linear interpolation. */
         const bg_frame f=bg_wind_tick(&wind);
+        const int32_t size=f.out1<0?-f.out1:f.out1;
+        if(size>loudest)loudest=(uint16_t)size;
         if(pending!=wind.model)fade=fade>64u?fade-64u:0;
         else fade=fade<32703u?fade+64u:32767u;
         bg_frame v={(int16_t)((int32_t)f.out1*(int32_t)fade/32768),
@@ -186,16 +297,142 @@ static void wind_half(uint32_t *to){
 }
 static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
-    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};
+    bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
+    WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
+    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};converters=0;jacks=0;jack_turn=0;
+    /* Until the converters run: all knobs at noon, nothing patched, C3. */
+    bg_controls_init(&controls);
+    for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
+    reading[BG_IN_VOCT]=46810u;
     panel();wind_half(bg_dma);wind_half(bg_dma+HALF_FRAMES*2u);
     return 1;
 }
 unsigned bg_wind_selected(void){return wind.model;}
+#ifdef HOST
+int32_t bg_target_knob(unsigned k){return bg_wind_knob_value(&wind,k);}
+int32_t bg_target_space(unsigned i){return controls.space[i];}
+int bg_target_calibrated(void){return controls.calibrated&&converters;}
+#endif
+/* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
+ * reset. Wiring, start-up bytes and the two-column offset are from BRAINIAC. */
+static bg_ui ui;
+static void oled(unsigned data,uint8_t byte){
+    if(data)HI(GPIOB,14);else LO(GPIOB,14);
+    LO(GPIOB,12);
+    for(unsigned i=8;i>0;--i){
+        if((byte>>(i-1u))&1u)HI(GPIOB,15);else LO(GPIOB,15);
+        short_wait();HI(GPIOB,13);short_wait();LO(GPIOB,13);
+    }
+    HI(GPIOB,12);
+}
+static void rest(unsigned ms){
+    for(unsigned i=0;i<ms*1600u;++i)short_wait();
+}
+static void analog(uint32_t port,uint32_t n){pin(port,n,3);WR(port+0x0Cu,RD(port+0x0Cu)&~(3u<<(2u*n)));}
+static int converter_on(uint32_t adc,uint32_t channels){
+    WR(adc+0x08u,0);WR(adc+0x08u,1u<<28);rest(1);                 /* wake, regulator */
+    WR(adc+0x08u,(1u<<28)|(3u<<8)|(1u<<16));
+    WR(adc+0x08u,RD(adc+0x08u)|(1u<<31));
+    if(!until(adc+0x08u,1u<<31,0))return 0;                        /* self-calibration */
+    WR(adc,1u);WR(adc+0x08u,RD(adc+0x08u)|1u);
+    if(!until(adc,1u,1u))return 0;
+    WR(adc+0x1Cu,channels);WR(adc+0x0Cu,1u<<12);WR(adc+0x10u,0);
+    WR(adc+0x14u,0x24924924u);WR(adc+0x18u,0x24924924u);           /* 32.5 clocks to settle */
+    return 1;
+}
+static int inputs_start(void){
+    uint32_t channels=0;
+    WR(RCC+0x4Cu,RD(RCC+0x4Cu)&~(3u<<28));                         /* "per" clock: internal 64 MHz */
+    WR(RCC+0x58u,(RD(RCC+0x58u)&~(3u<<16))|(2u<<16));              /* .. for the converters */
+    WR(RCC+0xE0u,RD(RCC+0xE0u)|0x1Fu|(1u<<24));
+    WR(RCC+0xD8u,RD(RCC+0xD8u)|(1u<<5));
+    WR(RCC+0xF4u,RD(RCC+0xF4u)|(1u<<1));(void)RD(RCC+0xF4u);
+    for(unsigned i=0;i<8u;++i)analog(GPIOA,i);
+    analog(GPIOC,0);analog(GPIOC,1);analog(GPIOC,4);analog(GPIOC,5);analog(GPIOB,0);analog(GPIOB,1);
+    for(unsigned i=0;i<4u;++i)pin(GPIOD,i,1);
+    WR(0x58000404u,RD(0x58000404u)|(3u<<26));                      /* PC2_C, PC3_C straight to ADC3 */
+    WR(RCC+0x80u,RD(RCC+0x80u)|(1u<<5));WR(RCC+0x80u,RD(RCC+0x80u)&~(1u<<5));
+    WR(RCC+0x88u,RD(RCC+0x88u)|(1u<<24));WR(RCC+0x88u,RD(RCC+0x88u)&~(1u<<24));
+    WR(0x40022308u,1u<<18);WR(0x58026308u,1u<<18);                 /* 64 MHz / 2 */
+    for(unsigned i=0;i<13u;++i)channels|=1u<<slow_channel[i];
+    if(!converter_on(ADC1,channels)||!converter_on(ADC2,1u<<19)||!converter_on(ADC3,3u))return 0;
+    jack_select(0);
+    for(unsigned i=0;i<5u;++i){rest(1);jack_read();}
+    return 1;
+}
+/* The module's own calibration. Only an address goes out before each read;
+ * no data byte is ever written to the settings memory. */
+static int settings_read(uint32_t at,uint8_t *to,uint32_t n){
+    WR(I2C1+0x1Cu,0x3F38u);
+    WR(I2C1+0x04u,0xA0u|(2u<<16)|(1u<<13));
+    for(unsigned i=0;i<2u;++i){
+        if(!until(I2C1+0x18u,2u,2u))return 0;
+        WR(I2C1+0x28u,i?at&255u:at>>8);
+    }
+    if(!until(I2C1+0x18u,1u<<6,1u<<6))return 0;
+    WR(I2C1+0x04u,0xA0u|(1u<<10)|(n<<16)|(1u<<13)|(1u<<25));
+    for(uint32_t i=0;i<n;++i){
+        if(!until(I2C1+0x18u,4u,4u))return 0;
+        to[i]=(uint8_t)RD(I2C1+0x24u);
+    }
+    return until(I2C1+0x18u,1u<<5,1u<<5);
+}
+static int calibration(void){
+    uint8_t mark=0,raw[BG_CAL_BYTES];
+    WR(RCC+0x54u,RD(RCC+0x54u)&~(3u<<12));WR(RCC+0xE8u,RD(RCC+0xE8u)|(1u<<21));(void)RD(RCC+0xE8u);
+    WR(GPIOB+0x20u,(RD(GPIOB+0x20u)&0x00FFFFFFu)|0x44000000u);     /* PB6, PB7: I2C1, open drain */
+    WR(GPIOB+0x04u,RD(GPIOB+0x04u)|(3u<<6));WR(GPIOB+0x0Cu,RD(GPIOB+0x0Cu)&~(15u<<12));
+    WR(GPIOB,(RD(GPIOB)&~(15u<<12))|(10u<<12));
+    WR(RCC+0x90u,RD(RCC+0x90u)|(1u<<21));WR(RCC+0x90u,RD(RCC+0x90u)&~(1u<<21));
+    WR(I2C1,0);WR(I2C1+0x10u,0x009034B6u);WR(I2C1,1u);
+    return settings_read(0x90u,&mark,1u)&&mark==0xBBu&&settings_read(0x40u,raw,BG_CAL_BYTES)&&
+        bg_controls_calibrate(&controls,raw);
+}
+static void oled_start(void){
+    static const uint8_t start[]={0xAE,0x00,0x10,0x40,0x81,0x80,0xA1,0xC8,0xA6,0xA8,0x3F,0xD3,0x01,0xD5,
+        0x80,0xD9,0xF1,0xDA,0x12,0xDB,0x40,0x20,0x10,0x8D,0x14,0xA4,0xA6,0xAF};
+    WR(RCC+0xE0,RD(RCC+0xE0)|(1u<<1)|(1u<<3));(void)RD(RCC+0xE0);
+    HI(GPIOB,12);LO(GPIOB,13);HI(GPIOD,8);
+    pin(GPIOB,12,1);pin(GPIOB,13,1);pin(GPIOB,14,1);pin(GPIOB,15,1);pin(GPIOD,8,1);
+    rest(2);LO(GPIOD,8);rest(10);HI(GPIOD,8);rest(10);
+    for(unsigned i=0;i<sizeof start;++i)oled(0,start[i]);
+    bg_ui_init(&ui);
+}
+/* Foreground only: at most about 30 frames a second. The audio interrupt cuts
+ * in at any point, so drawing never costs an audio deadline. */
+int bg_display_service(void){
+    static uint32_t before;
+    const uint32_t passed=halves-before;
+    if(passed<50u)return 0;                 /* 2/3 ms each */
+    before+=passed;
+    bg_ui_input in;
+    for(unsigned i=0;i<5u;++i)in.dial[i]=controls.dial[i];
+    for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);
+    in.effort=wind.effort;in.shift=controls.shift;in.surface=0;
+    for(unsigned i=0;i<4u;++i)in.space[i]=controls.space[i];
+    static int8_t surface[81];
+    if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
+    static char load[]="CPU 00";
+    if(show_load){
+        const uint32_t percent=busy/(BLOCK_CYCLES/100u);
+        load[4]=(char)('0'+(percent>99u?9u:percent/10u));load[5]=(char)('0'+(percent>99u?9u:percent%10u));
+        bg_ui_notice(&ui,load);
+    }else if(eased==1u){eased=2;bg_ui_notice(&ui,"REVERB OFF");}
+    in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
+    bg_ui_begin(&ui,&in,passed*2u/3u);
+    while(bg_ui_raster(&ui,32u)){}
+    for(unsigned page=0;page<8u;++page){
+        oled(0,(uint8_t)(0xB0u+page));oled(0,0x10);oled(0,0x02);
+        for(unsigned x=0;x<128u;++x)oled(1,ui.frame[page*128u+x]);
+    }
+    return 1;
+}
 int bg_wind_service(void){
     if(wind_fault)return -1;
     const uint32_t flags=RD(DMA2)&0xfc0u;
     if(!flags)return 0;
     WR(DMA2+0x08u,flags);
+    ++halves;
     /* Both halves pending or transfer errors mean a missed deadline.
      * Fail muted rather than overwrite a half currently playing. */
     if((flags&0x340u)||((flags&0xc00u)==0xc00u)){
@@ -203,12 +440,17 @@ int bg_wind_service(void){
         wind_fault=1;return -1;
     }
     if(flags&0xc00u){
+        const uint32_t began=RD(0xE0001004u);
         keys();
         wind_half(bg_dma+((flags&0x800u)?HALF_FRAMES*2u:0u));
         if(RD(DMA2)&0xfc0u){
             HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
             wind_fault=1;return -1;
         }
+        const uint32_t took=RD(0xE0001004u)-began;
+        busy=took>busy?took:busy-(busy>>9);
+        /* Too close to the limit: the reverb gives way before the sound breaks. */
+        if(busy>BLOCK_CYCLES/100u*90u&&!eased){eased=1;wind.space=0;busy=0;}
         return 1;
     }
     return 0;
@@ -232,6 +474,13 @@ static int fill(void)
 }
 #endif
 
+#ifdef BRAIN_WIND
+#define AUDIO_IRQ ((1u << 2) | (1u << 3) | (1u << 4)) /* error, half, complete */
+void bg_audio_irq(void);
+void bg_audio_irq(void){(void)bg_wind_service();}
+#else
+#define AUDIO_IRQ 0u
+#endif
 static void audio(void)
 {
     WR(RCC + 0xE0, RD(RCC + 0xE0) | 5u);
@@ -251,11 +500,17 @@ static void audio(void)
     WR(DMA2 + 0x30, SPI3 + 0x20);
     WR(DMA2 + 0x34, BUFADDR);
     WR(DMA2 + 0x3C, 0);
-    WR(DMA2 + 0x28, (1u << 6) | (1u << 8) | (1u << 10) | (2u << 11) | (2u << 13) | (2u << 16));
+    WR(DMA2 + 0x28, AUDIO_IRQ | (1u << 6) | (1u << 8) | (1u << 10) | (2u << 11) | (2u << 13) | (2u << 16));
     WR(SPI3 + 0x50, 1u | (2u << 1) | (1u << 4) | (2u << 8) | (1u << 10) |
        (1u << 14) | (3u << 16) | (1u << 24) | (1u << 25));
     WR(SPI3 + 0x08, RD(SPI3 + 0x08) & ~(15u << 5));
     WR(SPI3 + 0x0C, RD(SPI3 + 0x0C) | (1u << 31));
+#ifdef BRAIN_WIND
+    WR(0xE000E104u, 1u << 25);   /* interrupt 57: DMA2 stream 1 */
+#ifndef HOST
+    __asm__ volatile("cpsie i" ::: "memory");
+#endif
+#endif
     WR(DMA2 + 0x28, RD(DMA2 + 0x28) | 1u);
     WR(SPI3 + 0x08, RD(SPI3 + 0x08) | (1u << 15));
     WR(SPI3, RD(SPI3) | 1u);
@@ -277,12 +532,20 @@ void main_loop(int once)
         idle(once);
         return;
     }
+#ifdef BRAIN_WIND
+    oled_start();
+    const int measured=calibration();
+    controls.started=0;                    /* take the first real readings as they are */
+    converters=inputs_start();
+    if(!converters)bg_ui_notice(&ui,"NO KNOBS");
+    else if(!measured)bg_ui_notice(&ui,"NO CAL");  /* tuning is approximate */
+#endif
     audio();
     LO(GPIOE, 11u);
 #ifdef BRAIN_WIND
     do {
         WR(0x58004800u,0xAAAAu);
-        if(!once && bg_wind_service()<0)idle(once);
+        (void)bg_display_service();
     } while(!once);
 #else
     idle(once);

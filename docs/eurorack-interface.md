@@ -1,5 +1,8 @@
 # BRAINS front panel — BrainGuide control contract (research)
  
+The current knob design is in [front-panel.md](front-panel.md); it replaces the
+HARMONICS, TIMBRE, MORPH and FM rows below. The pin evidence still applies.
+
 ## One instrument at a time
 The twenty models are a catalog, not twenty simultaneous voices. A single
 `bg_wind` instance owns a single 4096-sample arena, subdivided into 3–5
