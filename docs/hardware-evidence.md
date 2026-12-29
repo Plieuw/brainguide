@@ -60,14 +60,34 @@ yields approximately 439.918 Hz. The device output voltage remains unmeasured.
   duplication, 11 cycles, peak, seamless loop and forbidden-write exclusions.
 - Offline packer validates raw vectors, program checksum/header/padding,
   generates an empty resource record and decrypts both to verify them.
-- GitHub Actions builds the ARM cross-target candidate (not physically tested).
+- [GitHub Actions build 52535543372](https://github.com/Plieuw/brainguide/actions/runs/52535543372) passed the host tests and GNU Arm 14.2.1 cross-build.
+  Actual ELF sections: text 2824 B, data 0 B, BSS 19200 B. Raw RAM application
+  2824 B; packaged program 262208 B, empty data 932632 B. These are build
+  results, not a physical module test.
+- [Experimental artifact pair and diagnostics](https://github.com/Plieuw/brainguide/actions/runs/52535543372/artifacts/18150313895)
+  (do not install until recovery is confirmed).
 
 ## Remaining blocker: stock recovery
 
 BRAINIAC's updater uses the original loader and does not replace internal flash.
 However, installing its program and resource records **does overwrite the
 original external contents**. We have only the stock 1.0.3 resource record;
-the matching executable record is still missing locally.
+the matching executable record is still missing locally. The upstream
+[BRAINIAC restore section](https://nzimas.github.io/brainiac/install.html) names
+the exact 1.0.3 pair: `BR_QSPI_CRY_V103.bin` and
+`BR_INTFLASH_CRY_V103.bin`. It does not redistribute them.
+
+The public SynthHUB catalog currently exposes only the QSPI filename for
+1.0.2 and 1.0.3. We also downloaded the official
+[SynthTribe 3.2.4 Windows ZIP](https://cdn-media.empowertribe.com/4483b075e91b0f90c6ab6bbdcb0ac883/Synthtribe-3.2.4.zip)
+for static inspection only, never executing the installer. It contains one
+106,509,952-byte executable (SHA-256
+`904869ba1fefa427f75269eee3ebd78799874252814b484544c98afb0291c6c2`).
+Neither exact stock filename (ASCII or UTF-16LE), nor multiple exact slices of
+the known decoded or re-encoded QSPI payload were found. The PE has large
+Enigma sections; this observation does not rule out virtualized, compressed,
+or dynamically downloaded resources. No executable unpacking or device update
+was performed. The official package is not committed to this repository.
 
 brainsoup demonstrates that the old SynthTribe 2.5.9 official Windows package
 contains both records for 1.0.2 at fixed offsets; that fact cannot establish

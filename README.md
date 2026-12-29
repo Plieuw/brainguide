@@ -45,12 +45,12 @@ The separate ARM build produces two experimental records; see
 | --- | --- |
 | Minimal sine engine | Host-tested at 48 and 96 kHz |
 | Portable core library | Host tests pass |
-| STM32H750 target adapter | Host register-model tests pass; ARM build in CI |
+| STM32H750 target adapter | Host register-model tests and ARM cross-build pass |
 | QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
 | Original executable firmware | Not located |
 | MCU, RAM, flash | Community documentation identifies STM32H750VBTx; user's board not verified |
 | BRAINS-specific update | Original loader record format documented |
-| Stock 1.0.3 recovery | Matching application record still needed |
+| Stock 1.0.3 recovery | Missing BR_INTFLASH_CRY_V103.bin |
 | BrainGuide device test | Blocked until recovery confirmed |
 
 The downloaded QSPI package appears to contain synthesis resources rather than
