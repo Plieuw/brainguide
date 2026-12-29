@@ -29,7 +29,7 @@ transverse flute. Two experimental models are original hybrid combinations.
 - Phase seed supplies pitch; tube reflections and nonlinear excitation shape
   each note. This reduced model deliberately does not claim self-oscillating,
   physically calibrated lip/reed/jet dynamics.
-- Two statically allocated 2048-sample Q15 fractional-delay lines. The second
+- Two statically allocated 4096-sample Q15 fractional-delay lines. The second
   is processed only for the two hybrids. Reflection sign selects the periodic
   or antiperiodic bore. Nonlinear boundary drive reacts to returned pressure;
   coupled pressure paths, losses, breath attack/release and turbulence are
@@ -40,14 +40,14 @@ transverse flute. Two experimental models are original hybrid combinations.
 - API: bg_wind_select, bg_wind_pitch, bg_wind_controls (pressure, color, gate).
   Note control accepts a bounded pitch range; some low pitches need a larger
   delay capacity in hybrid models. Abrupt pitch changes are not smoothed yet.
-- State size: 8280 B measured on host; nominal DMA buffer 1024 B.
-  48 kHz DSP, stereo 2x linear interpolation, 128-frame double-half DMA.
+- State size: 16,508 B measured on host; nominal DMA buffer 1024 B.
+  Native 96 kHz stereo DSP, 128-frame double-half DMA.
   Actual audio clock derives ~95982 Hz. No Cortex-M7 utilization measured yet.
 
 ## Validation
 
 Tested all ten models at default pitches, plus 110/880 Hz and pressure/color
-extremes. Steady-tone RMS 4985–5001 Q15, expected fundamental detected,
+extremes. Steady-tone RMS 4976–5006 Q15, expected fundamental detected,
 third-harmonic signatures differ, stereo all-pass gain ratio within 0.02,
 release falls to a low level. Host register model exercises model switching
 and wraparound, inactive-half integrity and fail-muted missed deadline.

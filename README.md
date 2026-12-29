@@ -2,14 +2,14 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Current milestone: **GUIDE-0.3 — twenty wind and string waveguide models**, targeting the
+Current milestone: **GUIDE-0.3-96K — twenty wind and string waveguide models**, targeting the
 community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine shares two fixed-point delay lines across twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
 ## Browser installer
 
 [Open BrainGuide installation](https://plieuw.github.io/brainguide/). The GitHub Pages
-workflow builds GUIDE-0.3, fingerprints both update records, and publishes twenty original model auditions. The installer remains
+workflow builds GUIDE-0.3-96K, fingerprints both update records, and publishes twenty original model auditions. The installer remains
 locked until the stock 1.0.3 recovery pair and board compatibility are verified.
 Official recovery is linked to SynthTribe; original files are never uploaded or
 redistributed. See [installer policy and protocol notes](docs/installer/README.md).
@@ -22,8 +22,9 @@ Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transve
 
 Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Glass Bow and Gravity Harp. Separate plucked and bowed string excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- 8316 B model state, 1024 B double-half DMA buffer.
-- 48 kHz nominal model DSP, 2x interpolation to stereo output, all-pass on OUT 2.
+- 16,508 B model state, 1024 B double-half DMA buffer.
+- Native 96 kHz model DSP without interpolation, all-pass on OUT 2.
+- 400 MHz CPU clock and data cache; heaviest model about 41,000 emulated instructions per 266,700-cycle block. Not measured on hardware.
 - Twenty standalone models with no external resources.
 - `make wind-test string-test wind-target-test wind-demos firmware` builds/tests the active version.
 
@@ -46,7 +47,7 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of the GUIDE-0.3 experimental pair
+make firmware        # ARM cross-build of the GUIDE-0.3-96K experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 ```
 

@@ -37,6 +37,6 @@ jobs:
       - name: Archive experimental record pair (not device tested)
         uses: actions/upload-artifact@v4
         with:
-          name: BrainGuide-GUIDE-0.3-PREVIEW-UNTESTED
+          name: BrainGuide-GUIDE-0.3-96K-PREVIEW-UNTESTED
           path: build/brains/
           if-no-files-found: error

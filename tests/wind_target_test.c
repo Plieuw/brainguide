@@ -26,7 +26,12 @@ volatile uint32_t *reg(uint32_t a){return cell(a);}
 void sim_set(uint32_t a,uint32_t v){
     assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
-           a==0x40020824u||a==0x58004800u);
+           a==0x5802480cu||a==0x58024818u||a==0x40020824u||a==0x58004800u);
+    if(a==0x58024818u)v|=1u<<13; /* voltage ready */
+    /* PLL factors only change while stopped; bus dividers precede 400 MHz. */
+    if(a==RCC+0x28u||a==RCC+0x30u)assert(!(*cell(RCC)&(1u<<24)));
+    if(a==RCC+0x38u)assert(!(*cell(RCC)&(1u<<26)));
+    if(a==RCC+0x10u&&(v&7u)==3u)assert(*cell(RCC+0x18u)==0x48u&&(*cell(RCC)&(1u<<25))&&(*cell(0x58024818u)>>14)==3u);
     if(a==GPIOE+0x18u){
         uint32_t *o=cell(GPIOE+0x14u);*o=(*o|(v&0xffffu))&~(v>>16);return;
     }
@@ -57,6 +62,13 @@ int main(void){
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
     main_loop(1);
     assert(bg_wind_selected()==0);
+    {
+        const uint32_t ck=*cell(RCC+0x28u),d1=*cell(RCC+0x30u),d2=*cell(RCC+0x38u);
+        const double cpu=8./((ck>>4)&63u)*((d1&511u)+1u)/(((d1>>9)&127u)+1u);
+        const double fs=8e6/((ck>>12)&63u)*((d2&511u)+1u)/(((d2>>9)&127u)+1u)/256./7.;
+        assert((*cell(RCC+0x10u)>>3&7u)==3u&&cpu==400.&&fs>95980.&&fs<95984.);
+        printf("Clocks: CPU %.0f MHz, audio %.1f Hz\n",cpu,fs);
+    }
     assert(*cell(DMA2+0x2cu)==WORDS);
     assert((*cell(GPIOE+0x14u)&(1u<<11))==0);
     blocks(200);

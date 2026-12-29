@@ -38,7 +38,7 @@ if manifest.get("modelCount"):
     (OUT / "demos").mkdir()
     for demo in demos:
         with wave.open(str(demo)) as wav:
-            if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth(), wav.getnframes()) != (2, 48000, 2, 96000):
+            if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth(), wav.getnframes()) != (2, 96000, 2, 192000):
                 raise ValueError(f"{demo.name}: incorrect audition format")
         shutil.copy2(demo, OUT / "demos" / demo.name)
 (OUT / ".nojekyll").touch()

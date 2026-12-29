@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.3 BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.3-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * No display, ADC, settings, USB or flash operations. */
@@ -20,6 +20,7 @@ extern void sim_set(uint32_t a, uint32_t v);
 #endif
 
 #define RCC 0x58024400u
+#define PWR 0x58024800u
 #define SPI3 0x40003C00u
 #define DMA2 0x40020400u
 #define GPIOA 0x58020000u
@@ -84,14 +85,36 @@ static int clocks(void)
     WR(RCC + 0x18, 0); WR(RCC + 0x1C, 0); WR(RCC + 0x20, 0);
     WR(RCC, RD(RCC) & ~((1u << 24) | (1u << 26) | (1u << 28)));
     if (!until(RCC, (1u << 25) | (1u << 27) | (1u << 29), 0)) return 0;
+#ifdef BRAIN_WIND
+    /* Voltage scale 1 before 400 MHz, as BRAINIAC's released firmware does.
+     * SINE keeps the 64 MHz sequence of the upstream tone test. */
+    WR(PWR + 0x0C, RD(PWR + 0x0C) & ~4u);
+    WR(PWR + 0x18, RD(PWR + 0x18) | (3u << 14));
+    if (!until(PWR + 0x18, 1u << 13, 1u << 13)) return 0;
+#endif
     WR(RCC, RD(RCC) | (1u << 16));
     if (!until(RCC, 1u << 17, 1u << 17)) return 0;
     WR(RCC + 0x28, (RD(RCC + 0x28) & ~(3u | (0x3Fu << 12))) | 2u | (7u << 12));
     WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~(0xFu << 4)) | (1u << 19));
+#ifdef BRAIN_WIND
+    /* PLL1: 8 MHz / 4 x 400 / 2 = 400 MHz, P output only. */
+    WR(RCC + 0x28, (RD(RCC + 0x28) & ~(0x3Fu << 4)) | (4u << 4));
+    WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~0xFu) | (1u << 2) | (1u << 16));
+    WR(RCC + 0x30, 399u | (1u << 9) | (1u << 16) | (1u << 24));
+    WR(RCC, RD(RCC) | (1u << 24));
+    if (!until(RCC, 1u << 25, 1u << 25)) return 0;
+#endif
     WR(RCC + 0x38, 300u | (1u << 9) | (1u << 16) | (1u << 24));
     WR(RCC, RD(RCC) | (1u << 26));
     if (!until(RCC, 1u << 27, 1u << 27)) return 0;
     WR(RCC + 0x50, (RD(RCC + 0x50) & ~(7u << 12)) | (1u << 12));
+#ifdef BRAIN_WIND
+    /* Dividers first (buses 200 MHz, peripherals 100 MHz), then switch. */
+    WR(RCC + 0x18, 0x48u); WR(RCC + 0x1C, 0x440u); WR(RCC + 0x20, 0x40u);
+    (void)RD(RCC + 0x20);
+    WR(RCC + 0x10, (RD(RCC + 0x10) & ~7u) | 3u);
+    if (!until(RCC + 0x10, 7u << 3, 3u << 3)) return 0;
+#endif
     return 1;
 }
 static void af6(uint32_t port, uint32_t n)
@@ -113,12 +136,11 @@ static uint32_t slot(int16_t sample)
  * latch/data/clock of the 10 model indicators. No ADC or EEPROM access.
  * Polling DMA half flags avoids a new interrupt vector in first bring-up. */
 static bg_wind wind;
-static bg_frame last;
 static uint32_t fade;
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
 static unsigned chord_latched;
-static void short_wait(void){for(volatile unsigned i=0;i<24u;++i){}}
+static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
     if(model>=BG_MODEL_COUNT)return UINT32_C(0xf00000);
     return (UINT32_C(1)<<((model%BG_WIND_MODELS)*2u+model/BG_WIND_MODELS))|UINT32_C(0xf00000);
@@ -165,26 +187,20 @@ static int16_t scale(int32_t v){
 static void wind_half(uint32_t *to){
     if(pending!=wind.model&&fade==0){
         bg_wind_select(&wind,pending);
-        last=(bg_frame){0,0};
         indicator(wind.model);
     }
-    for(unsigned n=0;n<HALF_FRAMES/2u;++n){
-        /* 48 kHz model -> 96 kHz stereo via symmetric linear interpolation. */
+    for(unsigned n=0;n<HALF_FRAMES;++n){
         const bg_frame f=bg_wind_tick(&wind);
-        if(pending!=wind.model)fade=fade>64u?fade-64u:0;
-        else fade=fade<32703u?fade+64u:32767u;
-        bg_frame v={(int16_t)((int32_t)f.out1*(int32_t)fade/32768),
-                    (int16_t)((int32_t)f.out2*(int32_t)fade/32768)};
-        to[4u*n]=slot(scale(((int32_t)last.out1+v.out1)/2));
-        to[4u*n+1u]=slot(scale(((int32_t)last.out2+v.out2)/2));
-        to[4u*n+2u]=slot(scale(v.out1));to[4u*n+3u]=slot(scale(v.out2));
-        last=v;
+        if(pending!=wind.model)fade=fade>32u?fade-32u:0;
+        else fade=fade<32735u?fade+32u:32767u;
+        to[2u*n]=slot(scale((int32_t)f.out1*(int32_t)fade/32768));
+        to[2u*n+1u]=slot(scale((int32_t)f.out2*(int32_t)fade/32768));
     }
     clean_region(to,HALF_FRAMES*2u);
 }
 static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
-    pending=0;fade=0;wind_fault=0;last=(bg_frame){0,0};
+    pending=0;fade=0;wind_fault=0;
     panel();wind_half(bg_dma);wind_half(bg_dma+HALF_FRAMES*2u);
     return 1;
 }

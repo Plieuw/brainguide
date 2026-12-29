@@ -5,8 +5,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define BG_WIND_RATE UINT32_C(48000)
-#define BG_WIND_CAPACITY 2048u
+#define BG_WIND_RATE UINT32_C(96000)
+#define BG_WIND_CAPACITY 4096u
 #define BG_WIND_MODELS 10u
 #define BG_STRING_MODELS 10u
 #define BG_MODEL_COUNT (BG_WIND_MODELS + BG_STRING_MODELS)
@@ -30,7 +30,7 @@ typedef struct {
     int16_t ring[BG_WIND_CAPACITY];
     uint32_t delay_q16;
     uint16_t write;
-    int16_t previous, filtered;
+    int16_t previous, older; /* last two returned samples */
 } bg_wind_bore;
 typedef struct {
     bg_wind_bore bore[2];

@@ -1,7 +1,7 @@
 # GUIDE-0.3 — string bank
 
 Ten new original reduced models follow the ten WIND-0.2 models. Shared
-48 kHz Q15 delay lines; no samples, heap, per-model delay allocation or
+96 kHz Q15 delay lines; no samples, heap, per-model delay allocation or
 separate stereo oscillators. OUT 1 is the radiated sound; OUT 2 is the same
 sound passed through the frequency-dependent first-order all-pass (440 Hz
 corner). This is phase stereo, not a measured binaural HRTF.
@@ -36,24 +36,24 @@ notes use fixed defaults; CV and knobs are not wired.
 
 ## Host results
 
-At 48 kHz with pressure 23500, color 16384, gate held, first/last 0.5-second
+At 96 kHz with pressure 23500, color 16384, gate held, first/last 0.5-second
 direct RMS (Q15 units), peak and all-pass RMS ratio:
 
 | Model | First RMS | Last RMS | Peak | OUT 2/OUT 1 |
 |---|---:|---:|---:|---:|
-| Guitar | 3028 | 1 | 11083 | 0.9999 |
-| Violin | 5022 | 5233 | 11535 | 0.9992 |
-| Cello | 4487 | 5285 | 10769 | 1.0000 |
-| Contrabass | 3523 | 4645 | 8829 | 0.9969 |
-| Sitar | 1284 | 0 | 6948 | 1.0000 |
-| Mandolin | 1772 | 0 | 9698 | 1.0000 |
-| Viola | 4789 | 5185 | 10698 | 0.9995 |
-| Hollywood Boombass | 2396 | 287 | 5621 | 1.0000 |
-| Glass Bow | 4990 | 5367 | 13411 | 0.9998 |
-| Gravity Harp | 1669 | 17 | 7240 | 1.0000 |
+| Guitar | 3037 | 0 | 11286 | 0.9999 |
+| Violin | 5029 | 5241 | 11572 | 0.9992 |
+| Cello | 4496 | 5299 | 10827 | 1.0000 |
+| Contrabass | 3517 | 4637 | 8882 | 0.9968 |
+| Sitar | 1291 | 0 | 6846 | 1.0000 |
+| Mandolin | 1772 | 0 | 9912 | 1.0000 |
+| Viola | 4821 | 5218 | 10738 | 0.9995 |
+| Hollywood Boombass | 2379 | 264 | 5718 | 1.0000 |
+| Glass Bow | 5113 | 5497 | 13520 | 0.9998 |
+| Gravity Harp | 1672 | 12 | 7278 | 1.0000 |
 
 Plucks naturally have a lower time-averaged RMS than sustained bows. Tests
 check fundamental energy, sub and fifth components, release/retrigger, phase
 gain, bounds, pitch/control range and 20 model selections in register
-simulation. Shared model state is 8316 bytes on the host. No physical panel,
+simulation. Shared model state is 16,508 bytes on the host. No physical panel,
 analog level, subjective realism or real-time deadline has been verified.

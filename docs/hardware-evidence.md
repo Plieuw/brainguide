@@ -143,3 +143,11 @@ The active preview extends WIND-0.2 with ten string models in the same two
 delay lines. Host register tests cover twenty choices, both indicator banks,
 retrigger and overrun mute. See [string bank](string-models.md). The recovery
 blocker and physical testing requirements above remain unchanged.
+
+## GUIDE-0.3-96K
+
+The models run at the nominal 96 kHz output rate; the 2x interpolation is gone.
+At the former 64 MHz a 64-frame block has 42,700 cycles, against about 41,000
+emulated instructions for the heaviest model, so the wind/string build now uses
+400 MHz and the data cache (266,700 cycles per block). The register model checks
+the clock settings; none of this has run on a module.
