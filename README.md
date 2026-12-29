@@ -22,7 +22,7 @@ Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transve
 
 Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Singing Bowl and Gravity Harp. Separate plucked, bowed and struck excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- 9528 B model state on the 64-bit host (8192 B sample arena), 1024 B double-half DMA buffer.
+- About 44 kB model state on the 64-bit host (8 kB string arena, 33 kB for four ringing notes), 1024 B double-half DMA buffer.
 - 48 kHz nominal model DSP, 2x interpolation to stereo output, all-pass on OUT 2.
 - Twenty standalone models with no external resources.
 - `make wind-test string-test voice-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
@@ -34,6 +34,8 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 ## Acoustic voices (GUIDE-0.6-acoustic-dev)
 
 All twenty models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
+
+Materials, up to five overlapping string notes, per-model knobs and twenty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
 
 ## Modular vector waveguide integration
 

@@ -10,7 +10,7 @@ mkdir -p build/brains
 OUT=build/brains
 OPT=-Os
 case "${1:-wind}" in
-  wind) VERSION=GUIDE-0.6-acoustic-dev; MODE=-DBRAIN_WIND; OPT=-O2; EXTRA="core/wind.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c" ;;
+  wind) VERSION=GUIDE-0.6-acoustic-dev; MODE=-DBRAIN_WIND; OPT=-O2; EXTRA="core/wind.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c ui/vector_display.c" ;;
   sine) VERSION=SINE-0.1; MODE=; EXTRA= ;;
   *) echo "Unknown preview mode"; exit 1 ;;
 esac

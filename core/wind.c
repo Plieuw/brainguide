@@ -233,21 +233,25 @@ static int32_t ring_loss(const bg_wind *w,const material *m,uint32_t pitch){
     const uint64_t t60=((uint64_t)m->t60_ms*660000u/(pitch+440000u)*(uint32_t)exp2_q12(amount(w,RING,16384)))>>12;
     return (int32_t)(UINT64_C(226354000000)/((t60?t60:1u)*pitch));
 }
+int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
+    const bg_panel *p=&w->panel;
+    if(k>=BG_KNOBS)return 0;
+    int32_t x=k==BG_KNOB_BITE?p->knob[k]:clip(2*((int32_t)p->knob[k]-16384),-32767,32767);
+    const int patched=(p->patched>>k)&1u;
+    if(k==BG_KNOB_HARMONICS)x+=p->cv[k];
+    else if(k==BG_KNOB_BITE){if(patched)x=mul(p->cv[k],p->knob[k]);}
+    else x+=mul(patched?p->cv[k]:w->envelope/256,k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
+    return clip(x,-32767,32767);
+}
 /* Sum of all knob positions that reach one target, -32767..32767. */
 static int32_t macro_goal(const bg_wind *w,unsigned target){
-    const bg_panel *p=&w->panel;
-    const int32_t envelope=w->envelope/256;
     int32_t sum=0;
     for(unsigned k=0;k<BG_KNOBS;++k){
         const macro *m=&macros[w->model][k];
-        int32_t x=k==BG_KNOB_BITE?p->knob[k]:clip(2*((int32_t)p->knob[k]-16384),-32767,32767);
-        const int patched=(p->patched>>k)&1u;
-        if(k==BG_KNOB_HARMONICS)x+=p->cv[k];
-        else if(k==BG_KNOB_BITE){if(patched)x=mul(p->cv[k],p->knob[k]);}
-        else x+=mul(patched?p->cv[k]:envelope,k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
-        x=clip(x,-32767,32767);
-        for(unsigned i=0;i<3u;++i)if(m->to[i].target==target)
+        for(unsigned i=0;i<3u;++i)if(m->to[i].target==target&&(m->to[i].low||m->to[i].high)){
+            const int32_t x=bg_wind_knob_value(w,k);
             sum+=x<0?-x*m->to[i].low/100:x*m->to[i].high/100;
+        }
     }
     return clip(sum,-32767,32767);
 }
@@ -296,8 +300,8 @@ static int32_t comb_of(const bg_wind *w,const voice_profile *v){return clip(v->c
 static int32_t flutter(const bg_wind *w,int32_t breath){
     const int32_t d=w->mod[FLUTTER];
     if(!d)return breath;
-    const int32_t depth=d<0?-d*2/3:d,dip=(bg_sine_q15(w->flutter_phase)+16384);
-    return breath-mul(mul(breath,depth),clip(dip,0,32767)*7/8);
+    const int32_t depth=d<0?-d*2/3:d,dip=(bg_sine_q15(w->flutter_phase)+32767)/2;
+    return breath-mul(mul(breath,depth),dip*7/8);
 }
 static int32_t attack_shift(const bg_wind *w,const bg_wind_preset *p){return clip(p->attack_shift+amount(w,ATTACK,5),4,14);}
 /* Decaying articulation envelope, Q15. */

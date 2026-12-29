@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Browser simulator: the firmware's own engine and display, as WebAssembly. */
+#include "../ui/vector_display.h"
+#include "../core/wind.h"
+#define OUT(name) __attribute__((export_name(#name))) name
+void *memset(void *to,int v,__SIZE_TYPE__ n);
+void *memcpy(void *restrict to,const void *restrict from,__SIZE_TYPE__ n);
+void *memset(void *to,int v,__SIZE_TYPE__ n){unsigned char *d=to;while(n--)*d++=(unsigned char)v;return to;}
+void *memcpy(void *restrict to,const void *restrict from,__SIZE_TYPE__ n){unsigned char *d=to;const unsigned char *s=from;while(n--)*d++=*s++;return to;}
+static bg_wind w;
+static bg_panel p;
+static bg_ui ui,tile[BG_MODEL_COUNT];
+static float left[4096],right[4096];
+static int loudest;
+void OUT(start)(void);int OUT(choose)(unsigned m);void OUT(knob)(unsigned k,int v);
+void OUT(amount)(unsigned k,int v);void OUT(level)(int v);int OUT(note)(unsigned millihz);
+int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(render)(unsigned n);
+float *OUT(out)(int c);const uint8_t *OUT(display)(unsigned ms);const uint8_t *OUT(thumb)(unsigned m,unsigned ms,unsigned energy);
+const char *OUT(name)(unsigned m);const char *OUT(knobname)(unsigned m,unsigned k);const char *OUT(material)(unsigned m,int body);
+unsigned OUT(pitch)(unsigned m);unsigned OUT(notes)(void);
+void start(void){bg_wind_init(&w,48000);bg_panel_center(&p);bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_MODEL_COUNT;++m)bg_ui_init(&tile[m]);}
+int choose(unsigned m){return bg_wind_select(&w,m);}
+void knob(unsigned k,int v){if(k<BG_KNOBS){p.knob[k]=(int16_t)v;bg_wind_panel(&w,&p);}}
+void amount(unsigned k,int v){if(k)p.morph_amount=(int16_t)v;else p.timbre_amount=(int16_t)v;bg_wind_panel(&w,&p);}
+void level(int v){p.level=(int16_t)v;bg_wind_panel(&w,&p);}
+int note(unsigned f){return bg_wind_note(&w,f);}
+int bend(unsigned f){return bg_wind_pitch(&w,f);}
+void gate(int on){bg_wind_controls(&w,p.level,16384,on);}
+void render(unsigned n){
+    if(n>4096u)n=4096u;
+    for(unsigned i=0;i<n;++i){
+        const bg_frame f=bg_wind_tick(&w);
+        left[i]=(float)f.out1/18000.f;right[i]=(float)f.out2/18000.f;
+        const int a=f.out1<0?-f.out1:f.out1;if(a>loudest)loudest=a;
+    }
+}
+float *out(int c){return c?right:left;}
+static const uint8_t *draw(bg_ui *u,const bg_ui_input *in,unsigned ms){bg_ui_begin(u,in,ms);while(bg_ui_raster(u,64)){}return u->frame;}
+const uint8_t *display(unsigned ms){
+    bg_ui_input in;for(unsigned k=0;k<BG_KNOBS;++k)in.knob[k]=(int16_t)bg_wind_knob_value(&w,k);
+    in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);
+    return draw(&ui,&in,ms);
+}
+const uint8_t *thumb(unsigned m,unsigned ms,unsigned energy){
+    if(m>=BG_MODEL_COUNT)m=0;
+    const bg_ui_input in={{0,0,0,0},(uint16_t)energy,(uint8_t)m,2};
+    const uint8_t *f=draw(&tile[m],&in,ms);tile[m].label_ms=0;return f;
+}
+const char *name(unsigned m){const bg_wind_preset *i=bg_wind_info(m);return i?i->name:"";}
+const char *knobname(unsigned m,unsigned k){return bg_wind_knob_name(m,k);}
+const char *material(unsigned m,int body){return bg_wind_material(m,body);}
+unsigned pitch(unsigned m){const bg_wind_preset *i=bg_wind_info(m);return i?i->pitch_millihz:0;}
+unsigned notes(void){return bg_wind_notes(&w);}

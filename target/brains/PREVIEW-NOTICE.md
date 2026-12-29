@@ -15,7 +15,7 @@ unverified). Exactly one active model uses one shared sample arena and 3–5
 internal waveguide resonators. Switching fades to zero before reconfiguration.
 Both buttons together retrigger; staggered release is ignored.
 Each model has its own fixed default pitch. No calibrated V/OCT, trigger,
-knobs, external CV or OLED driver yet. Digital output is conservatively scaled;
+knobs or external CV yet. The OLED driver is included but untested. Digital output is conservatively scaled;
 analog levels, real panel behavior, CPU deadline margin and sound realism
 require hardware/listening validation. The CPU runs at 400 MHz with data cache on,
 using BRAINIAC's register sequence; that combination is untested in BrainGuide.

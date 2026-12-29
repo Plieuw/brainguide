@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "../ui/vector_display.h"
+#include "../core/wind.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+static bg_ui u;
+static uint8_t keep[20][1024];
+static unsigned lit(const uint8_t *f){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=(f[i]>>k)&1u;return n;}
+static unsigned differ(const uint8_t *a,const uint8_t *b){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=((a[i]^b[i])>>k)&1u;return n;}
+static void frames(bg_ui_input *in,unsigned n){while(n--){bg_ui_begin(&u,in,33);while(bg_ui_raster(&u,8)){}}}
+int main(void){
+    unsigned most=0,least=9999,moved=9999,turned=9999;
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
+        bg_ui_input in={{0,0,0,0},4000,(uint8_t)m,1};
+        bg_ui_init(&u);frames(&in,1);
+        assert(u.label==4&&u.count>u.scene);          /* model name first */
+        frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
+        memcpy(keep[m],u.frame,1024);
+        const unsigned n=lit(u.frame);assert(n>120&&n<5500);
+        if(n<least)least=n;
+        frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
+        for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
+            bg_ui_input a={{0,0,0,0},4000,(uint8_t)m,1},b=a;static uint8_t plain[1024];
+            b.knob[k]=26000;
+            bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
+            bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);
+            d=differ(plain,u.frame);if(d<=25)printf("%s knob %u only %u pixels\n",bg_wind_info(m)->name,k,d);
+            assert(d>25);if(d<turned)turned=d;
+        }
+        for(unsigned c=0;c<64;++c){                   /* corners stay inside the buffers */
+            for(unsigned k=0;k<4;++k)in.knob[k]=(int16_t)((c>>k)&1u?32767:-32767);
+            in.energy=(uint16_t)(c&16u?65535:0);in.notes=(uint8_t)(c&32u?255:0);frames(&in,6);
+            assert(u.scene<=BG_UI_SEGMENTS&&u.count<=BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS);
+            if(u.scene>most)most=u.scene;
+        }
+    }
+    for(unsigned a=0;a<BG_MODEL_COUNT;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
+    printf("Vector display: up to %u lines; at least %u pixels lit, %u moving, %u per knob. Passed.\n",most,least,moved,turned);
+}

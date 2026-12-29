@@ -2,11 +2,12 @@
  * BrainGuide SINE-0 / GUIDE-0.6-acoustic-dev BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
- * No display, ADC, settings, USB or flash operations. */
+ * No ADC, settings, USB or flash operations. */
 #include <stdint.h>
 #include "../../core/sine.h"
 #ifdef BRAIN_WIND
 #include "../../core/wind.h"
+#include "../../ui/vector_display.h"
 #endif
 
 #ifdef HOST
@@ -24,6 +25,7 @@ extern void sim_set(uint32_t a, uint32_t v);
 #define PWR 0x58024800u
 #define DMA2 0x40020400u
 #define GPIOA 0x58020000u
+#define GPIOB 0x58020400u
 #define GPIOC 0x58020800u
 #define GPIOD 0x58020C00u
 #define GPIOE 0x58021000u
@@ -158,6 +160,9 @@ static uint32_t slot(int16_t sample)
 static bg_wind wind;
 static bg_frame last;
 static uint32_t fade;
+/* Written by the audio interrupt, read by the display in the foreground. */
+static volatile uint32_t halves;
+static volatile uint16_t loudest;
 static unsigned pending,stable_keys,key_count,key_candidate;
 static int wind_fault;
 static unsigned chord_latched;
@@ -216,6 +221,8 @@ static void wind_half(uint32_t *to){
     for(unsigned n=0;n<HALF_FRAMES/2u;++n){
         /* 48 kHz model -> 96 kHz stereo via symmetric linear interpolation. */
         const bg_frame f=bg_wind_tick(&wind);
+        const int32_t size=f.out1<0?-f.out1:f.out1;
+        if(size>loudest)loudest=(uint16_t)size;
         if(pending!=wind.model)fade=fade>64u?fade-64u:0;
         else fade=fade<32703u?fade+64u:32767u;
         bg_frame v={(int16_t)((int32_t)f.out1*(int32_t)fade/32768),
@@ -234,11 +241,55 @@ static int fill(void){
     return 1;
 }
 unsigned bg_wind_selected(void){return wind.model;}
+/* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
+ * reset. Wiring, start-up bytes and the two-column offset are from BRAINIAC. */
+static bg_ui ui;
+static void oled(unsigned data,uint8_t byte){
+    if(data)HI(GPIOB,14);else LO(GPIOB,14);
+    LO(GPIOB,12);
+    for(unsigned i=8;i>0;--i){
+        if((byte>>(i-1u))&1u)HI(GPIOB,15);else LO(GPIOB,15);
+        short_wait();HI(GPIOB,13);short_wait();LO(GPIOB,13);
+    }
+    HI(GPIOB,12);
+}
+static void rest(unsigned ms){
+    for(unsigned i=0;i<ms*400u;++i)short_wait();
+}
+static void oled_start(void){
+    static const uint8_t start[]={0xAE,0x00,0x10,0x40,0x81,0x80,0xA1,0xC8,0xA6,0xA8,0x3F,0xD3,0x01,0xD5,
+        0x80,0xD9,0xF1,0xDA,0x12,0xDB,0x40,0x20,0x10,0x8D,0x14,0xA4,0xA6,0xAF};
+    WR(RCC+0xE0,RD(RCC+0xE0)|(1u<<1)|(1u<<3));(void)RD(RCC+0xE0);
+    HI(GPIOB,12);LO(GPIOB,13);HI(GPIOD,8);
+    pin(GPIOB,12,1);pin(GPIOB,13,1);pin(GPIOB,14,1);pin(GPIOB,15,1);pin(GPIOD,8,1);
+    rest(2);LO(GPIOD,8);rest(10);HI(GPIOD,8);rest(10);
+    for(unsigned i=0;i<sizeof start;++i)oled(0,start[i]);
+    bg_ui_init(&ui);
+}
+/* Foreground only: at most about 30 frames a second. The audio interrupt cuts
+ * in at any point, so drawing never costs an audio deadline. */
+int bg_display_service(void){
+    static uint32_t before;
+    const uint32_t passed=halves-before;
+    if(passed<50u)return 0;                 /* 2/3 ms each */
+    before+=passed;
+    bg_ui_input in;
+    for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_value(&wind,i);
+    in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
+    bg_ui_begin(&ui,&in,passed*2u/3u);
+    while(bg_ui_raster(&ui,32u)){}
+    for(unsigned page=0;page<8u;++page){
+        oled(0,(uint8_t)(0xB0u+page));oled(0,0x10);oled(0,0x02);
+        for(unsigned x=0;x<128u;++x)oled(1,ui.frame[page*128u+x]);
+    }
+    return 1;
+}
 int bg_wind_service(void){
     if(wind_fault)return -1;
     const uint32_t flags=RD(DMA2)&0xfc0u;
     if(!flags)return 0;
     WR(DMA2+0x08u,flags);
+    ++halves;
     /* Both halves pending or transfer errors mean a missed deadline.
      * Fail muted rather than overwrite a half currently playing. */
     if((flags&0x340u)||((flags&0xc00u)==0xc00u)){
@@ -275,6 +326,13 @@ static int fill(void)
 }
 #endif
 
+#ifdef BRAIN_WIND
+#define AUDIO_IRQ ((1u << 2) | (1u << 3) | (1u << 4)) /* error, half, complete */
+void bg_audio_irq(void);
+void bg_audio_irq(void){(void)bg_wind_service();}
+#else
+#define AUDIO_IRQ 0u
+#endif
 static void audio(void)
 {
     WR(RCC + 0xE0, RD(RCC + 0xE0) | 5u);
@@ -294,11 +352,17 @@ static void audio(void)
     WR(DMA2 + 0x30, SPI3 + 0x20);
     WR(DMA2 + 0x34, BUFADDR);
     WR(DMA2 + 0x3C, 0);
-    WR(DMA2 + 0x28, (1u << 6) | (1u << 8) | (1u << 10) | (2u << 11) | (2u << 13) | (2u << 16));
+    WR(DMA2 + 0x28, AUDIO_IRQ | (1u << 6) | (1u << 8) | (1u << 10) | (2u << 11) | (2u << 13) | (2u << 16));
     WR(SPI3 + 0x50, 1u | (2u << 1) | (1u << 4) | (2u << 8) | (1u << 10) |
        (1u << 14) | (3u << 16) | (1u << 24) | (1u << 25));
     WR(SPI3 + 0x08, RD(SPI3 + 0x08) & ~(15u << 5));
     WR(SPI3 + 0x0C, RD(SPI3 + 0x0C) | (1u << 31));
+#ifdef BRAIN_WIND
+    WR(0xE000E104u, 1u << 25);   /* interrupt 57: DMA2 stream 1 */
+#ifndef HOST
+    __asm__ volatile("cpsie i" ::: "memory");
+#endif
+#endif
     WR(DMA2 + 0x28, RD(DMA2 + 0x28) | 1u);
     WR(SPI3 + 0x08, RD(SPI3 + 0x08) | (1u << 15));
     WR(SPI3, RD(SPI3) | 1u);
@@ -320,12 +384,15 @@ void main_loop(int once)
         idle(once);
         return;
     }
+#ifdef BRAIN_WIND
+    oled_start();
+#endif
     audio();
     LO(GPIOE, 11u);
 #ifdef BRAIN_WIND
     do {
         WR(0x58004800u,0xAAAAu);
-        if(!once && bg_wind_service()<0)idle(once);
+        (void)bg_display_service();
     } while(!once);
 #else
     idle(once);

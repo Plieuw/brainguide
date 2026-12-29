@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * One moving vector scene per model on a 128 x 64 monochrome display.
+ * Portable and integer only. A frame is built as a list of line segments and
+ * drawn in small slices, so it fits between audio blocks. */
+#ifndef BG_VECTOR_DISPLAY_H
+#define BG_VECTOR_DISPLAY_H
+#include <stdint.h>
+#define BG_UI_WIDTH 128
+#define BG_UI_HEIGHT 64
+#define BG_UI_SEGMENTS 256u
+#define BG_UI_LABEL_SEGMENTS 160u
+typedef struct {
+    int16_t knob[4];     /* HARMONICS, TIMBRE, MORPH, BITE; -32767..32767 */
+    uint16_t energy;     /* output peak since the last frame, 0..16384 */
+    uint8_t model,notes;
+} bg_ui_input;
+typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: dotted */
+typedef struct {
+    bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
+    uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
+    uint16_t scene,count,drawn;
+    uint32_t turn,time;
+    int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
+    int16_t knob[4],shown[4];
+    uint16_t label_ms;
+    uint8_t model,label,ready;
+} bg_ui;
+void bg_ui_init(bg_ui *u);
+/* Advances the animation by ms and builds the line list; clears the frame. */
+void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms);
+/* Draws at most n segments. Returns nonzero while lines remain. */
+int bg_ui_raster(bg_ui *u,unsigned n);
+#endif

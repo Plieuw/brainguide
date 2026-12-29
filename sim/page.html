@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>BrainGuide simulator</title>
+<meta name="claude:search" content="Playable browser simulator of the BrainGuide physical modelling synth module. Turn the knobs and play the keys to hear twenty wind and string models, each with its own animated vector scene on a small black and white display. Orange page with a large pixel screen, knobs, a keyboard and a wall of twenty live displays. Also: eurorack synth emulator, OLED visualizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ff5b2e;--ink:#1a0d08;--paper:#fff6ee;--deep:#d93c12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Syne,"Instrument Sans",sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:600 16px/1 "Instrument Sans",system-ui,sans-serif;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+.wrap{max-width:1040px;margin:auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header.wrap{display:flex;align-items:end;justify-content:space-between;gap:16px;padding-top:20px;padding-bottom:14px}
+h1{font-size:clamp(32px,7vw,52px)}
+#sound{background:var(--ink);color:var(--paper);border:0;border-radius:999px;height:48px;padding:0 22px;flex:none}
+#sound[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.glass{background:#060505;border-radius:14px;padding:clamp(10px,2.4vw,24px);box-shadow:inset 0 0 0 2px #000,inset 0 3px 0 3px #ffffff1a,0 6px 0 var(--deep)}
+#oled{display:block;width:100%;aspect-ratio:2;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.meta{display:flex;justify-content:space-between;gap:12px;padding:14px 0 6px;font-weight:500}
+.meta b{font:800 24px/1.1 Syne,sans-serif}
+.meta span{text-align:right}
+</style>
+<header class="wrap"><h1>BrainGuide</h1><button id="sound" aria-pressed="false">Geluid aan</button></header>
+<main>
+<div class="wrap">
+<div class="glass"><canvas id="oled" width="128" height="64" aria-label="Display van de module. Sleep over het scherm om Harmonics en Timbre samen te sturen."></canvas></div>
+<div class="meta"><b id="model">Trumpet</b><span id="stuff"></span></div>
+</div>
+<style>
+#knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;padding-top:8px;padding-bottom:18px}
+.k{text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;border-radius:12px;padding:4px 0}
+.k i{display:block;width:clamp(56px,15vw,84px);aspect-ratio:1;margin:auto;border-radius:50%;background:var(--ink);position:relative;box-shadow:0 5px 0 var(--deep)}
+.k i::after{content:"";position:absolute;inset:0;transform:rotate(var(--r,0deg));background:linear-gradient(var(--paper) 0 0) 50% 9%/5px 34% no-repeat}
+.k.s i{width:clamp(38px,10vw,52px);margin-block:clamp(9px,2.5vw,16px)}
+.k b{display:block;margin-top:12px;font-weight:600;line-height:1.2}
+.k small{font-size:13px;line-height:1.2;display:block}
+@media(min-width:760px){#knobs{grid-template-columns:repeat(8,minmax(0,1fr))}.k i{width:76px}.k.s i{width:48px;margin-block:14px}}
+.play{background:var(--ink);color:var(--paper);padding:18px 0 22px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.row button{background:none;border:2px solid var(--paper);border-radius:999px;height:44px;padding:0 18px}
+.row button[aria-pressed=true]{background:var(--bg);border-color:var(--bg);color:var(--ink)}
+#keys{display:flex;position:relative;height:clamp(120px,24vw,170px);touch-action:none;user-select:none;-webkit-user-select:none}
+#keys button{border:0;padding:0;border-radius:0 0 8px 8px}
+#keys .w{flex:1;background:var(--paper);margin-right:3px}
+#keys .b{position:absolute;top:0;height:60%;width:7%;background:var(--deep);z-index:1}
+#keys .on{background:var(--bg)}
+#keys .b.on{background:#ffb79f}
+</style>
+<div class="wrap" id="knobs"></div>
+<section class="play"><div class="wrap">
+<div class="row"><button id="auto" aria-pressed="true">Speelt zelf</button><button id="hold" aria-pressed="false">Vasthouden</button><button id="reset">Knoppen naar midden</button><button id="wild">Verras me</button></div>
+<div id="keys" aria-label="Toetsen"></div>
+</div></section>
+<style>
+.wall{padding-top:30px;padding-bottom:40px}
+h2{font-size:clamp(24px,5vw,34px);margin-bottom:16px}
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:620px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:960px){#tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#tiles button{background:#060505;color:var(--paper);border:0;border-radius:10px;padding:8px 8px 10px;text-align:left;font-size:15px;line-height:1.2}
+#tiles button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#tiles canvas{width:100%;aspect-ratio:2;display:block;image-rendering:pixelated;margin-bottom:8px;border-radius:4px;background:#060505}
+.note{max-width:66ch;margin:22px 0 0}
+</style>
+<section class="wrap wall"><h2>Kies een model</h2><div id="tiles"></div>
+<p class="note">Klank en beeld komen uit dezelfde code als de firmware. Hoe het op de module zelf klinkt en eruitziet, is nog niet getest.</p></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),bytes=Uint8Array.from(atob('@WASM@'),c=>c.charCodeAt(0));
+WebAssembly.instantiate(bytes,{}).then(({instance})=>{
+const X=instance.exports,mem=()=>new Uint8Array(X.memory.buffer);
+const str=p=>{const m=mem();let s='';for(;m[p];p++)s+=String.fromCharCode(m[p]);return s};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+X.start();
+const boot=saved=>{
+let model=0,tune=0,semi=0,ctx=null,hold=false,auto=!calm,down=new Set(),alive=1e9,step=0,nextAuto=0;
+// name shown per knob; v runs -1..1 with 0 in the middle
+const K=[{id:'tune',t:'Tune'},{id:'h',t:'Harmonics',k:0},{id:'t',t:'Timbre',k:1},{id:'m',t:'Morph',k:2},
+ {id:'b',t:'FM',k:3},{id:'ta',t:'Timbre env',s:1,a:0},{id:'ma',t:'Morph env',s:1,a:1},{id:'l',t:'Level',s:1}].map(o=>({...o,v:0}));
+$('knobs').innerHTML=K.map(o=>`<div class="k${o.s?' s':''}" id="k-${o.id}" tabindex="0" role="slider" aria-valuemin="-100" aria-valuemax="100"><i></i><b></b><small></small></div>`).join('');
+const label=o=>o.id==='tune'?(o.v?(o.v*12).toFixed(1)+' st':'toonhoogte'):o.k!==undefined?str(X.knobname(model,o.k)):o.id==='l'?'kracht':'diepte';
+function show(o){const e=$('k-'+o.id);e.style.setProperty('--r',o.v*140+'deg');e.children[1].textContent=o.k!==undefined?label(o):o.t;e.children[2].textContent=o.k!==undefined?o.t:label(o);
+ e.setAttribute('aria-label',o.t+(o.k!==undefined?': '+label(o):''));e.setAttribute('aria-valuenow',Math.round(o.v*100))}
+function set(o,v){o.v=Math.max(-1,Math.min(1,Math.abs(v)<.03?0:v));alive=performance.now()+2500;
+ if(o.k===3)X.knob(3,o.v*32767);else if(o.k!==undefined)X.knob(o.k,16384+o.v*16383);
+ else if(o.a!==undefined)X.amount(o.a,o.v*32767);
+ else if(o.id==='l')X.level(o.v<0?23500+o.v*20000:23500+o.v*9267);
+ else{tune=o.v*12;X.bend(freq(semi))}show(o)}
+function freq(s){const p=X.pitch(model)/1000,oct=Math.max(0,Math.floor(Math.log2(p/65.4)+.02));let f=65.406*2**(oct+(s+tune)/12);while(f<(model===17?56:60))f*=2;return Math.min(3900,f)*1000|0}
+for(const o of K){const e=$('k-'+o.id);let y=0,x=0,v=0,last=0;
+ e.onpointerdown=v0=>{e.setPointerCapture(v0.pointerId);y=v0.clientY;x=v0.clientX;v=o.v;const n=performance.now();if(n-last<320){set(o,0);v=0}last=n;v0.preventDefault();e.focus({preventScroll:true})};
+ e.onpointermove=p=>{if(e.hasPointerCapture(p.pointerId))set(o,v+((y-p.clientY)+(p.clientX-x)*.6)/130)};
+ e.onkeydown=k=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[k.key];if(d){set(o,o.v+d+(o.v===0?Math.sign(d)*.0:0));k.preventDefault()}else if(k.key==='Home')set(o,0)}}
+// the big display is an XY pad for the first two macros
+$('oled').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);pad(e)};
+$('oled').onpointermove=e=>{if(e.target.hasPointerCapture(e.pointerId))pad(e)};
+function pad(e){const r=e.target.getBoundingClientRect();set(K[1],(e.clientX-r.left)/r.width*2-1);set(K[2],1-(e.clientY-r.top)/r.height*2)}
+function play(s){semi=s;X.gate(1);X.note(freq(s));alive=performance.now()+4000}
+function lift(){if(!hold&&!down.size)X.gate(0)}
+function choose(m){model=m;X.choose(m);$('model').textContent=str(X.name(m));
+ const a=str(X.material(m,0)),b=str(X.material(m,1));$('stuff').textContent=a===b?a:a+' · '+b;
+ K.forEach(show);document.querySelectorAll('#tiles button').forEach((e,i)=>e.setAttribute('aria-pressed',i===m));
+ nextAuto=0;alive=performance.now()+2500;if(hold)play(semi)}
+// keys: C to C
+const white=[0,2,4,5,7,9,11,12],black=[[1,0],[3,1],[6,3],[8,4],[10,5]];
+$('keys').innerHTML=white.map(s=>`<button class="w" data-s="${s}" aria-label="toets ${s+1}"></button>`).join('')+black.map(([s,i])=>`<button class="b" data-s="${s}" style="left:${(i+1)*12.5-3.7}%" aria-label="toets ${s+1}"></button>`).join('');
+const key=s=>document.querySelector(`#keys [data-s="${s}"]`),touch=new Map();
+function press(id,s){if(touch.get(id)===s)return;release(id,true);touch.set(id,s);down.add(s);key(s)?.classList.add('on');setAuto(false);play(s)}
+function release(id,moving){const s=touch.get(id);if(s===undefined)return;touch.delete(id);down.delete(s);key(s)?.classList.remove('on');if(!moving)lift()}
+const at=e=>{const k=document.elementFromPoint(e.clientX,e.clientY);return k?.dataset?.s};
+$('keys').onpointerdown=e=>{const s=at(e);if(s!==undefined){$('keys').setPointerCapture(e.pointerId);press(e.pointerId,+s);sound();e.preventDefault()}};
+$('keys').onpointermove=e=>{if(touch.has(e.pointerId)){const s=at(e);if(s!==undefined)press(e.pointerId,+s)}};
+$('keys').onpointerup=$('keys').onpointercancel=e=>release(e.pointerId);
+$('keys').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){press('kb',+e.target.dataset.s);sound();e.preventDefault()}};
+$('keys').onkeyup=()=>release('kb');
+const row='awsedftgyhujk';
+addEventListener('keydown',e=>{const s=row.indexOf(e.key);if(s>=0&&!e.repeat&&!e.metaKey&&!e.ctrlKey){press(e.key,s);sound()}});
+addEventListener('keyup',e=>release(e.key));
+function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);nextAuto=0;if(!v)lift()}
+$('auto').onclick=()=>{setAuto(!auto);sound()};
+$('hold').onclick=()=>{hold=!hold;$('hold').setAttribute('aria-pressed',hold);if(hold){setAuto(false);play(semi);sound()}else lift()};
+$('reset').onclick=()=>K.forEach(o=>set(o,0));
+$('wild').onclick=()=>{for(const o of K)if(o.k!==undefined||o.a!==undefined)set(o,(Math.random()*2-1)*(o.s?.7:1));sound()};
+// sound: the engine runs in the audio callback, or silently until sound is on
+function sound(){if(ctx){ctx.resume?.();return}
+ try{const A=window.AudioContext||window.webkitAudioContext;ctx=new A({sampleRate:48000});const n=ctx.createScriptProcessor(1024,0,2);
+  n.onaudioprocess=e=>{const N=e.outputBuffer.length;X.render(N);for(let c=0;c<2;c++)e.outputBuffer.getChannelData(c).set(new Float32Array(X.memory.buffer,X.out(c),N));sequence(N/48)};
+  n.connect(ctx.destination);window.keepNode=n;ctx.resume?.();$('sound').textContent='Geluid uit';$('sound').setAttribute('aria-pressed',true)}catch(e){ctx=null;$('sound').textContent='Geen geluid hier'}}
+$('sound').onclick=()=>{if(!ctx)return sound();const on=ctx.state==='running';on?ctx.suspend():ctx.resume();$('sound').textContent=on?'Geluid aan':'Geluid uit';$('sound').setAttribute('aria-pressed',!on)};
+const line=[0,7,4,12,9,5,7,2];
+function sequence(ms){if(!auto)return;nextAuto-=ms;if(nextAuto>0){if(nextAuto<120&&model<10&&!hold)X.gate(0);return}
+ const s=line[step++%line.length];semi=s;X.gate(1);X.note(freq(s));nextAuto=model===18?1100:model<10?420:380}
+const tiles=[...Array(20).keys()];
+$('tiles').innerHTML=tiles.map(m=>`<button aria-pressed="false"><canvas width="128" height="64"></canvas>${str(X.name(m))}</button>`).join('');
+document.querySelectorAll('#tiles button').forEach((b,m)=>b.onclick=()=>{choose(m);sound();if(!auto&&!hold){play(0);setTimeout(lift,500)}$('oled').scrollIntoView({block:'center',behavior:calm?'auto':'smooth'})});
+const paint=(c,ptr)=>{const g=c.g||=c.getContext('2d'),I=c.im||=g.createImageData(128,64),d=c.d||=new Uint32Array(I.data.buffer),m=mem();
+ for(let y=0;y<64;y++)for(let x=0;x<128;x++)d[y*128+x]=m[ptr+(y>>3)*128+x]>>(y&7)&1?0xfff2fafd:0xff050506;g.putImageData(I,0,0)};
+const small=[...document.querySelectorAll('#tiles canvas')],seen=new Set(),look=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target)));
+small.forEach((c,m)=>{look.observe(c);for(let i=0;i<50;i++)X.thumb(m,33,4000);paint(c,X.thumb(m,33,4000))});
+let before=performance.now(),turn=0;
+function frame(now){const ms=Math.min(100,now-before);
+ if(ms>=30){before=now;
+  if(!ctx||ctx.state!=='running'){X.render(Math.round(ms*48));sequence(ms)}
+  if(!calm||now<alive)paint($('oled'),X.display(ms|0));
+  if(!calm){turn++;small.forEach((c,m)=>{if(seen.has(c)&&(m+turn)%2===0)paint(c,X.thumb(m,Math.min(100,ms*2)|0,3500+3000*Math.sin(now/700+m*2)|0))})}}
+ requestAnimationFrame(frame)}
+if(saved?.v)K.forEach((o,i)=>{if(typeof saved.v[i]==='number')set(o,saved.v[i])});
+$('auto').setAttribute('aria-pressed',auto);
+choose(saved?.model>=0&&saved.model<20?saved.model:0);
+window.claude?.hot?.snapshot?.(()=>({model,v:K.map(o=>o.v)}));
+requestAnimationFrame(frame);
+};
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+}).catch(()=>{$('model').textContent='De simulator start niet in deze browser'});
+}
+</script>
+</body></html>

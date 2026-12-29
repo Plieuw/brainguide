@@ -18,6 +18,10 @@ extern unsigned bg_wind_selected(void);
 extern uint32_t bg_model_indicator_word(unsigned);
 static struct{uint32_t a,v;} cells[128];
 static unsigned used;
+#define GPIOB 0x58020400u
+static uint8_t shift,screen[1024];
+static unsigned bits,pixels,commands;
+extern int bg_display_service(void);
 static uint32_t *cell(uint32_t a){
     for(unsigned i=0;i<used;++i)if(cells[i].a==a)return &cells[i].v;
     assert(used<128);cells[used].a=a;cells[used].v=0;return &cells[used++].v;
@@ -26,7 +30,7 @@ volatile uint32_t *reg(uint32_t a){return cell(a);}
 void sim_set(uint32_t a,uint32_t v){
     assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
-           a==0x5802480cu||a==0x58024818u||a==0x40020824u||a==0x58004800u);
+           a==0x5802480cu||a==0xE000E104u||a==0x58024818u||a==0x40020824u||a==0x58004800u);
     if(a==0x58024818u)v|=1u<<13;
     /* Dividers and PLL factors only change while the PLLs are stopped. */
     if(a==RCC+0x28u||a==RCC+0x30u)assert(!(*cell(RCC)&(1u<<24)));
@@ -35,6 +39,15 @@ void sim_set(uint32_t a,uint32_t v){
     if(a==RCC+0x10u&&(v&7u)==3u)assert(*cell(RCC+0x18u)==0x48u&&(*cell(RCC)&(1u<<25))&&(*cell(0x58024818u)>>14)==3u);
     if(a==GPIOE+0x18u){
         uint32_t *o=cell(GPIOE+0x14u);*o=(*o|(v&0xffffu))&~(v>>16);return;
+    }
+    if(a==GPIOB+0x18u){ /* the display: data is sampled on the rising clock */
+        uint32_t *o=cell(GPIOB+0x14u);const uint32_t was=*o;
+        *o=(*o|(v&0xffffu))&~(v>>16);
+        if((*o&~was&(1u<<13))&&!(*o&(1u<<12))){
+            shift=(uint8_t)(shift<<1|((*o>>15)&1u));
+            if(++bits==8u){bits=0;if(*o&(1u<<14)){if(pixels<1024u)screen[pixels]=shift;++pixels;}else ++commands;}
+        }
+        return;
     }
     if(a==RCC){
         v&=~((1u<<2)|(1u<<17)|(1u<<25)|(1u<<27)|(1u<<29));
@@ -72,7 +85,14 @@ int main(void){
     }
     assert(*cell(DMA2+0x2cu)==WORDS);
     assert((*cell(GPIOE+0x14u)&(1u<<11))==0);
+    /* Interrupts are armed and the display got its 28 start-up bytes. */
+    assert(*cell(0xE000E104u)==1u<<25&&((*cell(DMA2+0x28u)>>2)&7u)==7u&&commands==28&&!pixels);
+    assert(!bg_display_service());
     blocks(200);
+    commands=0;assert(bg_display_service()==1&&pixels==1024&&commands==24&&!bits);
+    unsigned lit=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)lit+=(screen[i]>>k)&1u;
+    assert(lit>150&&lit<5000&&!bg_display_service());
+    printf("Display: full frame over the wire, %u pixels lit\n",lit);
     int peak=0,different=0;
     for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}
     assert(peak>100&&different>0);

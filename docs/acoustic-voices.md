@@ -39,10 +39,10 @@ the gate closes. Rubbing the rim is not modelled.
 ## Limits
 
 Values are hand-voiced starting points, not measurements of real instruments,
-and need listening. The planned FM input could control PD depth, but no panel
-CV is connected yet. The heaviest model takes about 1900 emulated instructions
-per sample; the budget is 8333 cycles at 400 MHz. Real cycles are unmeasured.
+and need listening. No panel CV is connected yet. The heaviest case, five
+harp notes with moving knobs, takes about 4400 emulated instructions per sample
+plus about 700 at a note start; the budget is 8333 cycles at 400 MHz. Real cycles
+are unmeasured.
 
-Plucked decay is limited by 16-bit truncation in the shared mesh: quiet tails end
-sooner than the loop gain suggests. String stiffness (inharmonicity) and
-overblowing are not modelled yet.
+Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
+[front-panel.md](front-panel.md).

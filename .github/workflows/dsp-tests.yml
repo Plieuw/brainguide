@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make core test target-test pack-test wind-test string-test voice-test overlap-test panel-test expressive-test wind-target-test model-vector-test vector-test vector-spectrum
+      - run: make core test target-test pack-test wind-test string-test voice-test overlap-test panel-test ui-test expressive-test wind-target-test model-vector-test vector-test vector-spectrum
       - name: Portable core object report
         run: |
           size build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o
@@ -19,7 +19,7 @@ jobs:
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test target-test wind-test string-test voice-test overlap-test panel-test expressive-test wind-target-test model-vector-test vector-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test target-test wind-test string-test voice-test overlap-test panel-test ui-test expressive-test wind-target-test model-vector-test vector-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
       - run: make vector-feedback-demo

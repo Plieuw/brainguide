@@ -116,6 +116,8 @@ void bg_panel_center(bg_panel *p);
  * the TIMBRE and MORPH attenuverters set the depth of an internal decay
  * envelope, and the FM attenuverter is a direct BITE knob. */
 void bg_wind_panel(bg_wind *w,const bg_panel *p);
+/* Knob position after CV and envelope, -32767..32767. */
+int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
 /* Short label for the display, or zero. */
 const char *bg_wind_knob_name(unsigned model,unsigned knob);
 void bg_wind_retrigger(bg_wind *w);

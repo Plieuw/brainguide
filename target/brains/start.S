@@ -7,9 +7,19 @@
 .section .vectors,"a",%progbits
 .word __stack_top
 .word reset
+#ifdef BRAIN_WIND
+.rept 71
+.word fault
+.endr
+.word bg_audio_irq     /* interrupt 57: DMA2 stream 1 */
+.rept 92
+.word fault
+.endr
+#else
 .rept 164
 .word fault
 .endr
+#endif
 
 .text
 .global reset
