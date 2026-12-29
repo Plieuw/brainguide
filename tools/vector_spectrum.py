@@ -40,11 +40,12 @@ def peak(samples, lo, hi):
 
 def main():
     data = subprocess.check_output([sys.argv[1], "--spectrum"], text=True)
-    a,b = list(zip(*(tuple(map(int,line.split(","))) for line in data.splitlines())))
-    f0, f1 = peak(a,180,270),peak(b,280,380)
+    a,b,c = list(zip(*(tuple(map(int,line.split(","))) for line in data.splitlines())))
+    f0, f1, f2 = peak(a,180,270),peak(b,280,380),peak(c,90,135)
     ratio=f1/f0
     print(f"Offline 16384-point FFT: base {f0:.2f} Hz -> shifted {f1:.2f} Hz, ratio {ratio:.5f}")
-    assert abs(f0-220)<2 and abs(f1-330)<2 and abs(ratio-1.5)<.01
+    print(f"Inverted reflection without changing length: {f2:.2f} Hz (half-frequency resonance)")
+    assert abs(f0-220)<2 and abs(f1-330)<2 and abs(ratio-1.5)<.01 and abs(f2-110)<2
 
 if __name__ == "__main__":
     main()

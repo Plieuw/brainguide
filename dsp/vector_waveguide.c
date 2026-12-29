@@ -16,6 +16,8 @@ int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
     }
     m->pool=pool;m->used=(uint16_t)used;m->count=(uint8_t)count;m->edges=0;
     m->shift_total=m->shift_left=0;
+    m->feedback_q15=32768u;m->feedback_total=m->feedback_left=0;
+    m->angle_total=m->angle_left=0;
     uint16_t offset=0;
     for(unsigned i=0;i<count;++i){
         bg_vector_port *d=&m->port[i];
@@ -26,16 +28,30 @@ int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
     for(unsigned i=0;i<used;++i)pool[i]=0;
     return 1;
 }
+/* Shared exact integer ramp. Division only when a new movement is ordered. */
+static void ramp_setup(bg_vector_ramp *r,int32_t start,int32_t target,uint16_t n){
+    *r=(bg_vector_ramp){0,0,0};
+    if(n){int32_t delta=target-start;r->increment=delta/(int32_t)n;r->remainder=delta%(int32_t)n;}
+}
+static int32_t ramp_next(bg_vector_ramp *r,int32_t current,uint16_t n){
+    current+=r->increment;r->error+=r->remainder;
+    if(r->error>=(int32_t)n){++current;r->error-=n;}
+    else if(r->error<=-(int32_t)n){--current;r->error+=n;}
+    return current;
+}
 static void coefficients(bg_vector_edge *e,int16_t angle){
-    const uint32_t phase=(uint32_t)(((int64_t)angle*INT64_C(1073741824))/32767);
+    /* Signed Q15 quarter-turn; no division in angle morphs. Exact axes at
+     * the two endpoints, sub-0.003-degree difference elsewhere. */
+    const uint32_t phase=(uint32_t)(angle==32767?INT32_C(1073741824):
+        angle==-32767?-INT32_C(1073741824):(int32_t)angle*32768);
     int32_t c=bg_sine_q15(phase+UINT32_C(1073741824)),s=bg_sine_q15(phase);
     /* LUT and quantization may round a point slightly outside the unit circle.
-     * Correct at control rate; truncation of the rotation cannot add energy. */
-    while((int64_t)c*c+(int64_t)s*s>(int64_t)Q*Q){
+     * Correct whenever coefficients change; truncation cannot add energy. */
+    while((uint32_t)(c*c)+(uint32_t)(s*s)>(uint32_t)Q*Q){
         if((c<0?-c:c)>=(s<0?-s:s))c+=c>0?-1:1;
         else s+=s>0?-1:1;
     }
-    e->cosine=(int16_t)c;e->sine=(int16_t)s;
+    e->cosine=(int16_t)c;e->sine=(int16_t)s;e->angle=angle;
 }
 int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigned count){
     if(!m||!m->count||count>BG_VECTOR_EDGES||(count&&!e))return 0;
@@ -45,11 +61,51 @@ int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigne
         m->edge[i].a=e[i].a;m->edge[i].b=e[i].b;
         coefficients(&m->edge[i],e[i].angle_q15);
     }
-    m->edges=(uint8_t)count;return 1;
+    m->edges=(uint8_t)count;m->angle_total=m->angle_left=0;return 1;
 }
 int bg_vector_set_angle(bg_vector_mesh *m,unsigned edge,int16_t angle){
     if(!m||edge>=m->edges||angle==INT16_MIN)return 0;
-    coefficients(&m->edge[edge],angle);return 1;
+    coefficients(&m->edge[edge],angle);
+    m->angle_ramp[edge]=(bg_vector_ramp){0,0,0};return 1;
+}
+int bg_vector_morph_angles(bg_vector_mesh *m,const int16_t *angle,uint16_t frames){
+    if(!m||!m->count||(m->edges&&!angle))return 0;
+    for(unsigned i=0;i<m->edges;++i)if(angle[i]==INT16_MIN)return 0;
+    for(unsigned i=0;i<m->edges;++i){
+        ramp_setup(&m->angle_ramp[i],m->edge[i].angle,angle[i],frames);
+        if(!frames)coefficients(&m->edge[i],angle[i]);
+    }
+    m->angle_total=m->angle_left=frames;return 1;
+}
+int bg_vector_feedback(bg_vector_mesh *m,uint16_t master,const bg_vector_feedback_config *p,uint16_t frames){
+    if(!m||!m->count||!p||master>32768u)return 0;
+    for(unsigned i=0;i<m->count;++i)
+        if(p[i].return_q15==INT16_MIN||p[i].damping_q15>32767u)return 0;
+    ramp_setup(&m->master_ramp,m->feedback_q15,master,frames);
+    for(unsigned i=0;i<m->count;++i){
+        ramp_setup(&m->return_ramp[i],m->port[i].decay,p[i].return_q15,frames);
+        ramp_setup(&m->damping_ramp[i],m->port[i].damping,p[i].damping_q15,frames);
+        if(!frames){m->port[i].decay=p[i].return_q15;m->port[i].damping=p[i].damping_q15;}
+    }
+    if(!frames)m->feedback_q15=master;
+    m->feedback_total=m->feedback_left=frames;return 1;
+}
+static void advance_feedback(bg_vector_mesh *m){
+    if(m->feedback_left){
+        m->feedback_q15=(uint16_t)ramp_next(&m->master_ramp,m->feedback_q15,m->feedback_total);
+        for(unsigned i=0;i<m->count;++i){
+            m->port[i].decay=(int16_t)ramp_next(&m->return_ramp[i],m->port[i].decay,m->feedback_total);
+            m->port[i].damping=(uint16_t)ramp_next(&m->damping_ramp[i],m->port[i].damping,m->feedback_total);
+        }
+        --m->feedback_left;
+    }
+    if(m->angle_left){
+        for(unsigned i=0;i<m->edges;++i){
+            const int16_t a=(int16_t)ramp_next(&m->angle_ramp[i],m->edge[i].angle,m->angle_total);
+            if(a!=m->edge[i].angle)coefficients(&m->edge[i],a);
+        }
+        --m->angle_left;
+    }
 }
 int bg_vector_delays(bg_vector_mesh *m,const uint32_t *q,uint16_t frames){
     if(!m||!m->count||!q)return 0;
@@ -91,7 +147,7 @@ void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out
     for(unsigned i=0;i<m->count;++i)out[i]=input[i];
     for(unsigned i=0;i<m->edges;++i){
         const bg_vector_edge *e=&m->edge[i];
-        if(!e->sine)continue; /* exact identity at angle zero */
+        if(!e->angle)continue; /* exact identity at angle zero */
         const int32_t a=out[e->a],b=out[e->b];
         /* Up to sqrt(8)*full scale may concentrate in one component. */
         out[e->a]=(int32_t)(((int64_t)e->cosine*a-(int64_t)e->sine*b)/Q);
@@ -109,7 +165,7 @@ static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p){
 void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps){
     int16_t incoming[BG_VECTOR_PORTS],damped[BG_VECTOR_PORTS];
     int32_t scattered[BG_VECTOR_PORTS];
-    advance(m);
+    advance(m);advance_feedback(m);
     for(unsigned i=0;i<m->count;++i){
         bg_vector_port *p=&m->port[i];const int32_t v=read_port(m,p);
         incoming[i]=(int16_t)v;
@@ -117,10 +173,14 @@ void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps){
         p->previous=(int16_t)v;
         damped[i]=(int16_t)(filtered*p->decay/Q);
     }
-    bg_vector_scatter(m,damped,scattered);
+    if(m->feedback_q15)bg_vector_scatter(m,damped,scattered);
     for(unsigned i=0;i<m->count;++i){
         bg_vector_port *p=&m->port[i];
-        m->pool[p->offset+p->write]=sat(scattered[i]+(excitation?excitation[i]:0));
+        /* One closed loop, never an additional unbounded parallel return.
+         * Master zero leaves only the excitation; unity is a cheap bypass. */
+        const int32_t feedback=!m->feedback_q15?0:m->feedback_q15==32768u?scattered[i]:
+            (int32_t)(((int64_t)scattered[i]*m->feedback_q15)/Q);
+        m->pool[p->offset+p->write]=sat(feedback+(excitation?excitation[i]:0));
         if(++p->write==p->capacity)p->write=0;
     }
     if(taps)for(unsigned i=0;i<m->count;++i)taps[i]=incoming[i];

@@ -33,7 +33,7 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 
 ## Modular vector waveguide research
 
-An opt-in 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum`. The active firmware still uses the existing twenty-model engine.
+An opt-in 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. The active firmware still uses the existing twenty-model engine.
 
 ## Retained SINE-0.1 all-pass stereo
 

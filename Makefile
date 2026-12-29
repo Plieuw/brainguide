@@ -110,3 +110,12 @@ build/vector_test: tests/vector_waveguide_test.c dsp/vector_waveguide.c dsp/vect
 
 vector-spectrum: build/vector_test
 	python3 tools/vector_spectrum.py build/vector_test
+
+.PHONY: vector-feedback-demo
+vector-feedback-demo: build/render_vector_feedback
+	mkdir -p build/vector-feedback
+	./build/render_vector_feedback build/vector-feedback/feedback-morph.wav
+
+build/render_vector_feedback: tools/render_vector_feedback.c dsp/vector_waveguide.c dsp/vector_waveguide.h core/sine.c core/sine.h core/allpass.c core/allpass.h
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 dsp/vector_waveguide.c core/sine.c core/allpass.c tools/render_vector_feedback.c -o $@

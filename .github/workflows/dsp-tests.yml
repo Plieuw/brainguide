@@ -22,6 +22,13 @@ jobs:
           make test target-test wind-test string-test expressive-test wind-target-test vector-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
+      - run: make vector-feedback-demo
+      - name: Archive original vector-feedback audition
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrainGuide-vector-feedback-lab
+          path: build/vector-feedback/
+          if-no-files-found: error
       - run: make expressive-demos
       - name: Archive original model test tones
         uses: actions/upload-artifact@v4

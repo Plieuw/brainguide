@@ -104,23 +104,121 @@ static void asymmetric(void){
     for(unsigned i=0;i<8;++i)assert(mesh.port[i].delay==delays[i]);
     puts("Asymmetric 55/27.5 Hz + six shorter guides: 4088 samples, independent retuning passed.");
 }
+static void feedback_echoes(void){
+    const bg_vector_port_config p={32,8u<<16,32767,0};
+    const int16_t gains[3]={32767,-32767,32767};
+    const uint16_t master[3]={0,16384,16384};
+    int16_t next[3]={0};
+    for(unsigned i=0;i<3;++i){
+        const bg_vector_feedback_config f={gains[i],0};
+        assert(bg_vector_init(&mesh,pool,4096,&p,1));
+        assert(bg_vector_feedback(&mesh,master[i],&f,0));
+        for(unsigned n=0;n<40;++n){
+            int16_t x=n==0?12000:0,y;
+            bg_vector_tick(&mesh,&x,&y);
+            if(n==8)assert(y==12000);
+            if(n==16)next[i]=y;
+            if(n==24&&i==1)assert(y>0);
+        }
+    }
+    assert(next[0]==0&&next[1]<-5900&&next[1]>-6100&&next[2]>5900&&next[2]<6100);
+    printf("Single-loop feedback: mute / inverted / positive echo = %d / %d / %d\n",next[0],next[1],next[2]);
+
+    /* At 90 degrees the first component returns through the other path,
+     * and after another round trip the return changes sign. */
+    const bg_vector_port_config pair[2]={p,p};
+    const bg_vector_edge_config e={0,1,32767};
+    assert(bg_vector_init(&mesh,pool,4096,pair,2));
+    assert(bg_vector_set_edges(&mesh,&e,1));
+    for(unsigned n=0;n<32;++n){
+        int16_t x[2]={n==0?12000:0,0},y[2];
+        bg_vector_tick(&mesh,x,y);
+        if(n==8)assert(y[0]==12000&&y[1]==0);
+        if(n==16)assert(y[0]==0&&y[1]>11990);
+        if(n==24)assert(y[0]<-11980&&y[1]==0);
+    }
+    puts("90-degree cross-feedback routes A -> B -> -A without an extra loop.");
+}
+static void feedback_morph(void){
+    geometry(8);
+    bg_vector_edge_config topology[BG_VECTOR_EDGES];
+    int16_t angles[BG_VECTOR_EDGES];
+    bg_vector_feedback_config f[8];
+    int16_t in[8],out[8];int32_t scatter[8];
+    for(unsigned i=0;i<BG_VECTOR_EDGES;++i){
+        topology[i]=(bg_vector_edge_config){(uint8_t)(i%8),(uint8_t)((i+1+i/8)%8),0};
+        angles[i]=(i&1u)?-32767:32767;
+    }
+    for(unsigned i=0;i<8;++i)f[i]=(bg_vector_feedback_config){-32767,32767};
+    assert(bg_vector_set_edges(&mesh,topology,BG_VECTOR_EDGES));
+    assert(bg_vector_feedback(&mesh,0,f,777));
+    assert(bg_vector_morph_angles(&mesh,angles,777));
+    assert(bg_vector_shift(&mesh,81920,777));
+    uint16_t previous_master=mesh.feedback_q15;
+    int16_t previous_gain=mesh.port[0].decay;
+    for(unsigned n=0;n<777;++n){
+        int64_t before=0,after=0;
+        for(unsigned i=0;i<8;++i){
+            in[i]=(int16_t)((int32_t)(random32()>>16)-32768);
+            before+=(int64_t)in[i]*in[i];
+        }
+        bg_vector_tick(&mesh,in,out);
+        bg_vector_scatter(&mesh,in,scatter);
+        for(unsigned i=0;i<8;++i)after+=(int64_t)scatter[i]*scatter[i];
+        assert(after<=before);
+        assert(mesh.feedback_q15<=previous_master&&mesh.port[0].decay<=previous_gain);
+        previous_master=mesh.feedback_q15;previous_gain=mesh.port[0].decay;
+    }
+    assert(!mesh.feedback_left&&!mesh.angle_left&&!mesh.shift_left&&mesh.feedback_q15==0);
+    for(unsigned i=0;i<8;++i)assert(mesh.port[i].decay==-32767&&mesh.port[i].damping==32767);
+    for(unsigned i=0;i<BG_VECTOR_EDGES;++i)assert(mesh.edge[i].angle==angles[i]);
+    /* Retarget live paths and individual edge, preserving samples and indices. */
+    for(unsigned i=0;i<8;++i)f[i]=(bg_vector_feedback_config){30000,1000};
+    for(unsigned i=0;i<BG_VECTOR_EDGES;++i)angles[i]=0;
+    assert(bg_vector_feedback(&mesh,32768,f,333));
+    assert(bg_vector_morph_angles(&mesh,angles,333));
+    for(unsigned k=0;k<111;++k)bg_vector_tick(&mesh,0,0);
+    const uint16_t w=mesh.port[0].write,master=mesh.feedback_q15;
+    const int16_t gain=mesh.port[0].decay,angle=mesh.edge[0].angle;
+    f[7].return_q15=INT16_MIN;
+    assert(!bg_vector_feedback(&mesh,32768,f,128)&&mesh.feedback_q15==master&&mesh.port[0].decay==gain);
+    f[7].return_q15=30000;
+    angles[13]=INT16_MIN;
+    assert(!bg_vector_morph_angles(&mesh,angles,128)&&mesh.edge[0].angle==angle);
+    angles[13]=0;
+    assert(bg_vector_feedback(&mesh,24576,f,128));
+    assert(bg_vector_morph_angles(&mesh,angles,128));
+    assert(mesh.port[0].write==w&&mesh.feedback_q15==master&&mesh.edge[0].angle==angle);
+    assert(bg_vector_set_angle(&mesh,1,1234)); /* per-edge override */
+    for(unsigned k=0;k<128;++k)bg_vector_tick(&mesh,0,0);
+    assert(!mesh.feedback_left&&!mesh.angle_left&&mesh.feedback_q15==24576);
+    assert(mesh.edge[1].angle==1234);
+    for(unsigned i=0;i<8;++i)assert(mesh.port[i].decay==30000&&mesh.port[i].damping==1000);
+    for(unsigned i=0;i<BG_VECTOR_EDGES;++i)if(i!=1)assert(mesh.edge[i].angle==0);
+    assert(pool[0]==12345&&pool[4097]==-12345);
+    puts("Concurrent feedback, angle and geometry morphs: exact endpoints, retarget, norm and guards passed.");
+}
 static void spectrum(void){
     /* 220 Hz round trip, independent control-rate ratio shift before impulse. */
-    static int16_t sample[2][16384];
+    static int16_t sample[3][16384];
     bg_vector_port_config p={512,(uint32_t)((48000ull<<16)/220u),32400,100};
-    for(unsigned c=0;c<2;++c){
+    for(unsigned c=0;c<3;++c){
         assert(bg_vector_init(&mesh,pool,4096,&p,1));
-        if(c)assert(bg_vector_shift(&mesh,98304,0));
+        if(c==1)assert(bg_vector_shift(&mesh,98304,0));
+        if(c==2){
+            const bg_vector_feedback_config f={-32400,100};
+            assert(bg_vector_feedback(&mesh,32768,&f,0));
+        }
         for(unsigned n=0;n<16384;++n){
             int16_t x=n==0?16000:0;
             bg_vector_tick(&mesh,&x,&sample[c][n]);
         }
     }
-    for(unsigned n=0;n<16384;++n)printf("%d,%d\n",sample[0][n],sample[1][n]);
+    for(unsigned n=0;n<16384;++n)printf("%d,%d,%d\n",sample[0][n],sample[1][n],sample[2][n]);
 }
 int main(int argc,char **argv){
     if(argc==2&&!strcmp(argv[1],"--spectrum")){spectrum();return 0;}
-    impulse_test();scatter_test();asymmetric();
+    impulse_test();scatter_test();asymmetric();feedback_echoes();feedback_morph();
     for(unsigned n=1;n<=8;++n)morph_test(n);
     printf("Vector mesh metadata: %zu bytes; external 4096-sample pool: 8192 bytes.\n",sizeof mesh);
 }
