@@ -10,42 +10,42 @@ enum { LIP, REED, JET, LIP_REED, JET_REED, PLUCK, BOW, MALLET };
 static const bg_wind_preset presets[BG_MODEL_COUNT] = {
  /* name              mHz  type closed second loss  refl  drive pulse noise rad  couple ratio */
  {"Trumpet",          233082,LIP,  0,0, 4200,27800,11500,25500, 380,18500,   0,4096,8,9,32767},
- {"Trombone",         116541,LIP,  0,0, 6800,28600, 8500,20200, 450,11000,   0,4096,9,10,17037},
- {"Flugelhorn",        174614,LIP,  0,0,13500,28200,10100,12200, 640, 4500,   0,4096,9,10,16117},
- {"Tuba",               58270,LIP,  0,0,15100,28900, 9600, 8500, 580, 3200,   0,4096,10,11,18487},
+ {"Trombone",         116541,LIP,  0,0, 6800,28600, 8500,20200, 450,11000,   0,4096,10,10,32767},
+ {"Flugelhorn",        174614,LIP,  0,0,13500,28200,10100,12200, 640, 4500,   0,4096,10,10,32767},
+ {"Tuba",               58270,LIP,  0,0,15100,28900, 9600, 8500, 580, 3200,   0,4096,10,11,32767},
  {"Recorder flute",   523251,JET,  0,0, 6000,27600,10500,16500, 850, 3000,   0,4096,7,9,24000},
- {"Panflute",         392000,JET,  1,0,12500,28000, 9200, 9200,3200, 1800,   0,4096,9,10,21627},
- {"Clarinet",         220000,REED, 1,0, 3600,28500, 9700,24000, 400, 6500,   0,4096,8,9,17348},
- {"Transverse flute", 440000,JET,  0,0, 7600,28300, 8500, 6500,2100, 2100,   0,4096,9,10,16539},
+ {"Panflute",         392000,JET,  1,0,12500,28000, 9200, 9200,5200, 1800,   0,4096,9,10,32767},
+ {"Clarinet",         220000,REED, 1,0, 3600,28500, 9700,24000, 400, 6500,   0,4096,8,9,32767},
+ {"Transverse flute", 440000,JET,  0,0, 7600,28300, 8500, 6500,3000, 2100,   0,4096,9,10,32767},
  {"Brass Reed",       164814,LIP_REED,1,1,8500,26900,9800,22000,950,11000,3200,6144,10,10,32767},
- {"Breath Prism",     261626,JET_REED,0,1,5600,26600,9800,16000,2200,8000,4000,3072,9,11,28696},
+ {"Breath Prism",     261626,JET_REED,0,1,5600,26600,9800,16000,2200,8000,4000,3072,9,11,32767},
  /* The string family uses a positive travelling-wave return, not pipe closure. */
- {"Guitar",           196000,PLUCK,0,0, 9000,32200,28000,  0,4500, 3200,   0,4096,7,10,32767},
+ {"Guitar",           196000,PLUCK,0,0, 5200,32520,28000,  0,4500, 3200,   0,4096,7,10,32767},
  {"Violin",           440000,BOW,  0,0, 3800,29900, 3850,20500,600,15000,   0,4096,8,10,32767},
  {"Cello",            130813,BOW,  0,0, 9000,30300, 3800,18500,500, 4500,   0,4096,9,11,32767},
  {"Contrabass",        82407,BOW,  0,0,14000,30200, 4100,16000,450, 1800,   0,4096,10,11,32767},
- {"Sitar",            220000,PLUCK,0,1, 4200,31800,27000,  0,2500, 8000, 500,2731,7,10,32767},
- {"Mandolin",         391995,PLUCK,0,1, 4800,32000,27000,  0,6000, 8500, 320,4110,7,10,32767},
+ {"Sitar",            220000,PLUCK,0,1, 3000,32450,27000,  0,2500, 8000, 200,2731,7,10,32767},
+ {"Mandolin",         391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4110,7,10,32767},
  {"Viola",            261626,BOW,  0,0, 6900,30100, 3900,19000,500, 7000,   0,4096,9,10,32767},
  {"Hollywood Boombass",55000,PLUCK,0,1,10500,31600,27500,  0,1800, 1200, 600,8192,8,11,32767},
  /* A struck metal bowl: inharmonic, slowly beating modes over its air cavity. */
  {"Singing Bowl",     196000,MALLET,1,0,12000,25000,30000, 0,2600,    0,   0,4096,7,10,32767},
- {"Gravity Harp",     146832,PLUCK,0,1, 5100,31900,28000,  0,3300, 4700, 700,6144,7,11,32767}
+ {"Gravity Harp",     146832,PLUCK,0,1, 4600,32250,28000,  0,3300, 4700, 700,6144,7,11,32767}
 };
-/* String pickup, pluck point, resonant body response and bridge nonlinearity.
+/* Pluck point, resonant body response and bridge nonlinearity.
  * Fractions Q15. Two extra single-pole bands shape the instrument radiation. */
-typedef struct {int16_t pickup, pluck_pos, body_a, body_b, body_mix, buzz, second_mix, second_drive;} string_profile;
+typedef struct {int16_t pluck_pos, body_a, body_b, body_mix, buzz, second_mix, second_drive;} string_profile;
 static const string_profile strings[BG_STRING_MODELS]={
-    { 7300, 7600,  1800,  8200, 13000,     0,    0,    0}, /* guitar */
-    { 3900, 5000,  2500, 11500,  7500,     0,    0,    0}, /* violin */
-    { 5600, 7000,  1100,  6200, 14500,     0,    0,    0}, /* cello */
-    { 7100, 9000,   650,  3700, 20500,     0,    0,    0}, /* contrabass */
-    { 3900, 4700,  2700, 12500,  8000, 15500, 9500, 8000}, /* sitar */
-    { 4100, 5000,  3400, 14500,  5800,     0,14500,26000}, /* mandolin */
-    { 5000, 6500,  1600,  8500, 11000,     0,    0,    0}, /* viola */
-    { 7500, 8500,   390,  2400, 21500,  2500,16500,26500}, /* cinematic sub */
-    { 7300, 8000,  1800,  8200,     0,     0,    0,    0}, /* singing bowl */
-    { 6800,11000,  1100,  6200, 15000,  6500,14000,24000}  /* gravity harp */
+    { 7600,  1800,  8200, 13000,     0,    0,    0}, /* guitar */
+    { 5000,  2500, 11500,  7500,     0,    0,    0}, /* violin */
+    { 7000,  1100,  6200, 14500,     0,    0,    0}, /* cello */
+    { 9000,   650,  3700, 20500,     0,    0,    0}, /* contrabass */
+    { 4700,  2700, 12500,  8000, 15500, 9500, 8000}, /* sitar */
+    { 5000,  3400, 14500,  5800,     0,14500,26000}, /* mandolin */
+    { 6500,  1600,  8500, 11000,     0,    0,    0}, /* viola */
+    { 8500,   390,  2400, 21500,  2500,16500,26500}, /* cinematic sub */
+    { 8000,  1800,  8200,     0,     0,    0,    0}, /* singing bowl */
+    { 11000,  1100,  6200, 15000,  6500,14000,24000}  /* gravity harp */
 };
 static int32_t clip(int32_t v,int32_t lo,int32_t hi) {return v<lo?lo:v>hi?hi:v;}
 static int16_t sample(int32_t v) {return (int16_t)clip(v,-32767,32767);}
@@ -90,25 +90,34 @@ typedef struct {
     int16_t comb,comb_pos;          /* gain, position within the round trip, Q15 */
     int16_t chiff;uint8_t decay;    /* onset noise, decay shift */
     int16_t direct;                 /* share of the unfiltered signal, Q15 */
+    uint16_t level;                 /* make-up gain after the body, Q12 */
     formant body[BG_VOICE_BODY];
 } voice_profile;
-static const voice_profile trumpet_voice=
-    {29500,-9000, 9000, 6500, 2200, 9, 9000,{{1150,700,22000},{2300,1100,26000},{3600,1800,17000},{480,500,9000}}};
-static const voice_profile recorder_voice=
-    {15000,12000,-7000,14500,15000,10,24000,{{1100,900,8000},{2700,900,9000},{4800,1600,12000},{620,400,6000}}};
-static const voice_profile violin_voice=
-    {    0,    0,17000, 3600, 9000,11, 7000,{{280,60,26000},{460,70,30000},{560,80,26000},{2600,1500,25000}}};
-static const voice_profile bowl_voice=
-    {    0,    0,    0, 8000, 4000, 7,32767,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}};
-static const voice_profile *voice_for(unsigned model){
-    switch(model){
-        case BG_TRUMPET:return &trumpet_voice;
-        case BG_RECORDER:return &recorder_voice;
-        case BG_VIOLIN:return &violin_voice;
-        case BG_SINGING_BOWL:return &bowl_voice;
-        default:return 0;
-    }
-}
+static const voice_profile voices[BG_MODEL_COUNT]={
+ /* Open brass: shared exciter, a bell that gets lower and rounder. */
+ {29500,-9000, 9000, 6500, 2200, 9, 9000,4096,{{1150,700,22000},{2300,1100,26000},{3600,1800,17000},{480,500,9000}}}, /* trumpet */
+ {27000,-9000, 7000, 8200, 1800,10,11000,4380,{{520,260,26000},{1050,500,22000},{1900,900,14000},{240,180,12000}}}, /* trombone */
+ { 9000,-4000, 3000,10000, 3000,11,19000,2656,{{400,240,24000},{760,420,14000},{1500,900,5000},{0,0,0}}}, /* flugelhorn */
+ {26500,-9000, 6000, 7000, 1600,11,11000,3564,{{115,80,20000},{235,130,26000},{430,240,20000},{800,500,9000}}}, /* tuba */
+ /* Air jets: open pipes keep their octave, stopped pipes only odd partials. */
+ {15000,12000,-7000,14500,15000,10,24000,4096,{{1100,900,8000},{2700,900,9000},{4800,1600,12000},{620,400,6000}}}, /* recorder */
+ { 4000, 9000,    0, 8000,30000,11,22000,3453,{{900,700,7000},{2100,1500,15000},{4200,3000,15000},{0,0,0}}}, /* panflute */
+ {24000,-6000, 2500, 5000, 1000, 9,12000,3603,{{1500,600,24000},{3100,1200,18000},{380,300,16000},{0,0,0}}}, /* clarinet */
+ {21000, 6000,-9000,16384, 9000,10,18000,3242,{{750,500,16000},{1500,900,12000},{6000,3500,14000},{0,0,0}}}, /* transverse flute */
+ {29000,-3000,12000, 4000, 3000, 9, 3000,15014,{{980,520,24000},{2850,600,30000},{620,400,14000},{4200,900,12000}}}, /* brass reed: nasal shawm */
+ {27000, 4000,    0, 8000, 9000,12, 1500,23415,{{690,110,30000},{1180,130,26000},{2600,200,20000},{3400,280,14000}}}, /* breath prism: sung vowel */
+ /* Strings: air mode, wood modes and a broad upper hill per body size. */
+ {    0,    0, 9000, 7300,14000, 7,16000,3628,{{105,28,22000},{205,40,24000},{410,90,15000},{2300,1800,18000}}}, /* guitar */
+ {    0,    0,17000, 3900, 9000,11, 7000,4096,{{280,60,26000},{460,70,30000},{560,80,26000},{2600,1500,25000}}}, /* violin */
+ {    0,    0,15000, 4200, 8000,12, 9000,6767,{{98,30,24000},{175,40,28000},{225,60,24000},{1500,900,14000}}}, /* cello */
+ {    0,    0,11000, 6000, 7000,12,12000,4552,{{62,24,24000},{102,34,28000},{165,60,20000},{650,500,12000}}}, /* contrabass */
+ {    0,    0,14000, 3000,16000, 6, 9000,14591,{{140,60,12000},{520,140,18000},{1300,400,26000},{3600,1600,28000}}}, /* sitar */
+ {    0,    0,12000, 4100,18000, 6,11000,7469,{{210,60,14000},{480,90,22000},{980,220,26000},{3000,1500,26000}}}, /* mandolin */
+ {    0,    0,16000, 5200, 9000,12, 7000,5680,{{222,75,20000},{350,95,23000},{430,120,20000},{1150,420,24000}}}, /* viola */
+ {    0,    0, 7500, 7500,20000, 9,24000,4280,{{46,24,24000},{84,36,20000},{170,120,12000},{0,0,0}}}, /* cinematic sub */
+ {    0,    0,    0, 8000, 4000, 7,32767,4096,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}, /* singing bowl */
+ {    0,    0, 4000, 6800, 5000, 6,20000,7128,{{150,60,14000},{310,90,18000},{640,190,20000},{1400,600,16000}}} /* gravity harp */
+};
 /* Struck bowl: bending modes near 1 : 2.76 : 5.2 : 8.3 (Q12). A real bowl is
  * never perfectly round, so the lower modes split into pairs that beat. */
 #define MALLET_AREA 24u
@@ -123,12 +132,12 @@ static void bowl_tune(bg_wind *w,uint32_t pitch){
     }
 }
 static void voice_select(bg_wind *w){
-    const voice_profile *v=voice_for(w->model);
+    const voice_profile *v=&voices[w->model];
     w->onset=0;
     for(unsigned i=0;i<BG_VOICE_MODES;++i)bg_resonator_clear(&w->modes[i]);
     for(unsigned i=0;i<BG_VOICE_BODY;++i){
         bg_resonator_clear(&w->body[i]);
-        if(v&&v->body[i].hz)
+        if(v->body[i].hz)
             bg_resonator_band(&w->body[i],w->rate,v->body[i].hz*1000u,v->body[i].bandwidth*1000u);
     }
 }
@@ -136,7 +145,13 @@ static int32_t voice_body(bg_wind *w,const voice_profile *v,int32_t x){
     int32_t y=mul(x,v->direct);
     for(unsigned i=0;i<BG_VOICE_BODY;++i)
         if(v->body[i].hz)y+=mul(clip(bg_resonator_band_tick(&w->body[i],x),-32767,32767),v->body[i].gain);
-    return clip(y,-32767,32767);
+    const int64_t made=(int64_t)y*v->level/4096;
+    /* A note can land on a formant: bend smoothly toward full scale. */
+    const int32_t m=(int32_t)(made>1000000?1000000:made<-1000000?-1000000:made);
+    const int32_t over=(m<0?-m:m)-24000;
+    if(over<=0)return m;
+    const int32_t bent=24000+(int32_t)((int64_t)over*8000/(over+8000));
+    return m<0?-bent:bent;
 }
 /* Decaying articulation envelope, Q15. */
 static int32_t voice_onset(bg_wind *w,const voice_profile *v){
@@ -152,6 +167,16 @@ static int32_t pd_sine(uint32_t phase,uint32_t step,int32_t depth){
     if(knee<least)knee=least<32768u?least:32768u;
     const uint32_t bent=x<knee?x*32768u/knee:32768u+(x-knee)*32768u/(65536u-knee);
     return bg_sine_q15(bent<<16);
+}
+/* Bending both half cycles alike keeps the wave half-wave symmetric: only odd
+ * harmonics, as a pipe closed at one end supports. */
+static int32_t pd_odd(uint32_t phase,uint32_t step,int32_t depth){
+    const uint32_t x=(phase>>16)&32767u;
+    uint32_t knee=(uint32_t)(16384-clip(depth,0,31000)/2);
+    const uint32_t least=3u*(step>>16)+1u;
+    if(knee<least)knee=least<16384u?least:16384u;
+    const uint32_t bent=x<knee?x*16384u/knee:16384u+(x-knee)*16384u/(32768u-knee);
+    return bg_sine_q15((bent<<16)|(phase&UINT32_C(0x80000000)));
 }
 static unsigned principals(const bg_wind_preset *p){return 1u+p->secondary;}
 static uint16_t ratio_for(const bg_wind_preset *p,const vector_profile *v,unsigned i){
@@ -215,8 +240,7 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     t->tap=1u<<16;
     t->gain[0]=t->gain[1]=0;
     if(w->model>=BG_WIND_MODELS){
-        const string_profile *s=&strings[w->model-BG_WIND_MODELS];
-        t->tap=(uint32_t)(((uint64_t)t->delay[0]*(uint16_t)s->pickup)>>15);
+        t->tap=(uint32_t)(((uint64_t)t->delay[0]*(uint16_t)voices[w->model].comb_pos)>>15);
         if(t->tap<(1u<<16))t->tap=1u<<16;
         const int32_t loss=(int32_t)(((uint64_t)(32768-p->reflection)*p->pitch_millihz)/pitch);
         t->gain[0]=(int16_t)clip(32768-loss,23000,32740);
@@ -368,13 +392,10 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
 }
 static bg_frame pipe_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
-    const voice_profile *voice=voice_for(w->model);
-    int32_t onset=0;
-    if(voice){
-        if(w->gate&&(!w->string_gate||w->pluck_pending))w->onset=32767*256;
-        w->string_gate=w->gate;w->pluck_pending=0;
-        onset=voice_onset(w,voice);
-    }
+    const voice_profile *voice=&voices[w->model];
+    if(w->gate&&(!w->string_gate||w->pluck_pending))w->onset=32767*256;
+    w->string_gate=w->gate;w->pluck_pending=0;
+    const int32_t onset=voice_onset(w,voice);
     int32_t target=w->gate?(int32_t)w->pressure*256:0;
     int32_t diff=target-w->breath_q8;
     w->breath_q8+=diff>=0?(diff>>p->attack_shift):-((-diff)>>p->release_shift);
@@ -385,8 +406,8 @@ static bg_frame pipe_tick(bg_wind *w){
     int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     wave_read(w,p,loss,taps);
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
-    int32_t s=voice?pd_sine(w->phase,w->step,mul(voice->pd,breath)+mul(voice->pd_onset,onset)+(color-16384)/3)
-        :bg_sine_q15(w->phase);
+    const int32_t depth=mul(voice->pd,breath)+mul(voice->pd_onset,onset)+(color-16384)/3;
+    int32_t s=p->closed?pd_odd(w->phase,w->step,depth):pd_sine(w->phase,w->step,depth);
     w->phase+=w->step;
     const int32_t drive=clip(p->pulse+(color-16384)/2+breath/8,1500,30000);
     int32_t exc;
@@ -395,7 +416,7 @@ static bg_frame pipe_tick(bg_wind *w){
     else if(p->exciter==JET)exc=jet(w,s,a,drive);
     else if(p->exciter==LIP_REED)exc=mix(lip(s,a,drive),reed(s,b,drive),14000);
     else exc=mix(jet(w,s,a,drive),reed(s,b,drive),11000);
-    exc=clip(exc+mul(noise(w),p->noise+(voice?mul(voice->chiff,onset):0)),-32767,32767);
+    exc=clip(exc+mul(noise(w),p->noise+mul(voice->chiff,onset)),-32767,32767);
     /* Prevent DC from accumulating in the closed feedback path. */
     int32_t exc_ac=clip(exc-w->exc_x+mul(w->exc_y,32725),-32767,32767);
     w->exc_x=exc;w->exc_y=exc_ac;
@@ -403,14 +424,14 @@ static bg_frame pipe_tick(bg_wind *w){
     injection[0]=sample(inject);
     if(p->secondary)injection[1]=sample(inject/3);
     bg_vector_write(&w->mesh,taps,injection);
-    if(voice)a=clip(a-mul(bg_vector_tap(&w->mesh,0,(uint32_t)(((uint64_t)w->mesh.port[0].delay*(uint16_t)voice->comb_pos)>>15)),voice->comb),-32767,32767);
+    a=clip(a-mul(bg_vector_tap(&w->mesh,0,(uint32_t)(((uint64_t)w->mesh.port[0].delay*(uint16_t)voice->comb_pos)>>15)),voice->comb),-32767,32767);
     /* Radiation is predominantly returned bore pressure; direct breath supplies
      * the attack and bell radiation emphasizes short-scale pressure changes. */
     int32_t bore=clip((p->secondary?mix(a,b,9800):a)+radiation_vector(w,p,taps),-32767,32767);
     int32_t raw=mul(bore,22000)+mul(inject,10500)+mul(bore-w->previous_out,p->radiation);
     w->previous_out=(int16_t)bore;
     raw=clip(raw,-32767,32767);
-    if(voice)raw=voice_body(w,voice,raw);
+    raw=voice_body(w,voice,raw);
     /* DC blocker 0.995; normalized headroom for the phase-only stereo path. */
     int32_t hp=clip(raw-w->dc_x+mul(w->dc_y,32604),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;
@@ -479,8 +500,7 @@ static int32_t buzzing_bridge(int32_t x,int32_t amount){
 static bg_frame string_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
     const string_profile *s=&strings[w->model-BG_WIND_MODELS];
-    const voice_profile *voice=voice_for(w->model);
-    int32_t onset=0;
+    const voice_profile *voice=&voices[w->model];
     if(w->gate && (!w->string_gate || w->pluck_pending)){
         if(p->exciter==PLUCK)begin_pluck(w,s);
         if(p->exciter==MALLET){
@@ -491,9 +511,9 @@ static bg_frame string_tick(bg_wind *w){
                 (int32_t)((uint64_t)w->rate*(uint32_t)(1600-hard*1300/32768)*320u/((uint64_t)(w->pitch_millihz+100000u)*1000u)),6,200);
             w->pluck_level=w->pressure;
         }
-        if(voice)w->onset=32767*256;
+        w->onset=32767*256;
     }
-    if(voice)onset=voice_onset(w,voice);
+    const int32_t onset=voice_onset(w,voice);
     w->string_gate=w->gate;w->pluck_pending=0;
     const int32_t target=w->gate?(int32_t)w->pressure*256:0;
     const int32_t diff=target-w->breath_q8;
@@ -507,7 +527,7 @@ static bg_frame string_tick(bg_wind *w){
     int32_t inject=p->exciter==PLUCK?pluck_tick(w,p,0):p->exciter==MALLET?mallet_tick(w,p,voice,onset)
         :bow_tick(w,p,a,w->breath_q8/256);
     /* Bow hair scrape while the string locks to the bow. */
-    if(voice&&p->exciter==BOW)inject+=mul(mul(mul(noise(w),voice->chiff),onset),w->breath_q8/256)/4;
+    if(p->exciter==BOW)inject+=mul(mul(mul(noise(w),voice->chiff),onset),w->breath_q8/256)/4;
     const int32_t bowl=p->exciter==MALLET?inject:0;
     if(bowl)inject/=12; /* the air cavity only picks up part of the motion */
     w->phase+=w->step;
@@ -518,7 +538,9 @@ static bg_frame string_tick(bg_wind *w){
     }
     bg_vector_write(&w->mesh,taps,injection);
     const int32_t pickup=bg_vector_tap(&w->mesh,0,w->string_tap_delay_q16);
-    const int32_t main=clip(a-mul(pickup,voice?voice->comb:7500)+bowl,-32767,32767);
+    /* Pick or finger noise knocks on the body, not on the string. */
+    const int32_t tap=p->exciter==PLUCK&&onset?mul(mul(mul(noise(w),voice->chiff),onset),w->pluck_level)/2:0;
+    const int32_t main=clip(a-mul(pickup,voice->comb)+bowl+tap,-32767,32767);
     const int32_t body=clip((p->secondary?mix(main,b,s->second_mix):main)+radiation_vector(w,p,taps),-32767,32767);
     const int32_t radiated=buzzing_bridge(body,s->buzz);
     /* Body/radiation filters are outside the feedback path. */
@@ -528,7 +550,7 @@ static bg_frame string_tick(bg_wind *w){
     const int32_t band=w->body_mid-w->body_low;
     int32_t raw=clip(low+mul(band,9500)+mul(inject,3000)
                          +mul(radiated-w->bridge_previous,p->radiation),-32767,32767);
-    if(voice)raw=voice_body(w,voice,raw);
+    raw=voice_body(w,voice,raw);
     w->bridge_previous=radiated;
     const int32_t hp=clip(raw-w->dc_x+mul(w->dc_y,32700),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;

@@ -33,7 +33,7 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 
 ## Acoustic voices (GUIDE-0.6-acoustic-dev)
 
-Trumpet, Recorder, Violin and the new Singing Bowl (replacing Glass Bow) add phase-distorted excitation, a feed-forward comb, fixed body resonances and their own onset. The other sixteen models are unchanged. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
+All twenty models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
 ## Modular vector waveguide integration
 

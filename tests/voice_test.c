@@ -74,9 +74,42 @@ int main(void){
     for(unsigned i=0;i<BG_WIND_RATE*40u;++i)(void)bg_wind_tick(&w);
     int rest=0;for(unsigned i=0;i<N;++i){int v=abs(bg_wind_tick(&w).out1);if(v>rest)rest=v;}
     printf("Bowl after 43 s: peak %d\n",rest);assert(rest<=2);
+    /* Pipes closed at one end hold odd harmonics; open ones do not. */
+    for(unsigned m=0;m<BG_WIND_MODELS;++m){
+        const double even=harmonic(m,23500,2);
+        printf("%-18s H2/H1 %.3f\n",bg_wind_info(m)->name,even);
+        assert(bg_wind_info(m)->closed?even<.03:even>.06);
+    }
+    /* No two models may share a spectrum: 16 harmonics at 200 Hz, dB RMS,
+     * measured shortly after the attack. */
+    static double h[BG_MODEL_COUNT][16];
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
+        double top=0;
+        play(m,200000,23500,16384,2400);
+        static int16_t x[N];for(unsigned i=0;i<N;++i)x[i]=bg_wind_tick(&w).out1;
+        for(unsigned k=0;k<16;++k){
+            double a=0,b=0;
+            for(unsigned i=0;i<N;++i){const double t=6.283185307179586*200*(k+1)*i/BG_WIND_RATE;a+=x[i]*cos(t);b+=x[i]*sin(t);}
+            h[m][k]=hypot(a,b);if(h[m][k]>top)top=h[m][k];
+        }
+        for(unsigned k=0;k<16;++k)h[m][k]=fmax(20*log10(h[m][k]/top+1e-9),-60);
+    }
+    double least=99;unsigned la=0,lb=0;
+    for(unsigned a=0;a<BG_MODEL_COUNT;++a)for(unsigned b=0;b<a;++b){
+        double d=0;for(unsigned k=0;k<16;++k)d+=(h[a][k]-h[b][k])*(h[a][k]-h[b][k]);
+        d=sqrt(d/16);if(d<least){least=d;la=a;lb=b;}
+    }
+    printf("Closest pair: %s / %s, %.1f dB\n",bg_wind_info(la)->name,bg_wind_info(lb)->name,least);
+    assert(least>3);
+    /* Normal playing from 110 to 880 Hz never reaches the output ceiling. */
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m)for(unsigned j=0;j<4;++j){
+        play(m,110000u<<j,23500,16384,0);
+        unsigned hot=0;for(unsigned i=0;i<48000;++i){(void)bg_wind_tick(&w);hot+=abs(w.dc_y)>=32766;}
+        assert(!hot);
+    }
     /* Extremes of pitch, pressure and tone stay within headroom. */
-    for(unsigned m=0;m<4;++m)for(unsigned j=0;j<4;++j)for(unsigned c=0;c<3;++c){
-        play((unsigned[]){BG_TRUMPET,BG_RECORDER,BG_VIOLIN,BG_SINGING_BOWL}[m],(uint32_t[]){110000,440000,1760000,4000000}[j],32767,(int)c*16383,0);
+    for(unsigned m=0;m<BG_MODEL_COUNT;++m)for(unsigned j=0;j<4;++j)for(unsigned c=0;c<3;++c){
+        play(m,(uint32_t[]){110000,440000,1760000,4000000}[j],32767,(int)c*16383,0);
         (void)level(440,N);bg_wind_retrigger(&w);(void)level(440,N);
     }
     puts("Acoustic voice tests passed.");

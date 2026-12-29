@@ -41,18 +41,19 @@ direct RMS (Q15 units), peak and all-pass RMS ratio:
 
 | Model | First RMS | Last RMS | Peak | OUT 2/OUT 1 |
 |---|---:|---:|---:|---:|
-| Guitar | 3028 | 1 | 11083 | 0.9999 |
-| Violin | 5022 | 5233 | 11535 | 0.9992 |
-| Cello | 4487 | 5285 | 10769 | 1.0000 |
-| Contrabass | 3523 | 4645 | 8829 | 0.9969 |
-| Sitar | 1284 | 0 | 6948 | 1.0000 |
-| Mandolin | 1772 | 0 | 9698 | 1.0000 |
-| Viola | 4789 | 5185 | 10698 | 0.9995 |
-| Hollywood Boombass | 2396 | 287 | 5621 | 1.0000 |
-| Gravity Harp | 1669 | 17 | 7240 | 1.0000 |
+| Guitar | 3697 | 254 | 10142 | 0.9997 |
+| Violin | 3717 | 3878 | 10665 | 1.0000 |
+| Cello | 4091 | 4711 | 12319 | 0.9997 |
+| Contrabass | 3604 | 4732 | 10589 | 0.9959 |
+| Sitar | 1832 | 0 | 12503 | 1.0000 |
+| Mandolin | 1636 | 0 | 12413 | 1.0000 |
+| Viola | 4426 | 4762 | 11237 | 0.9998 |
+| Hollywood Boombass | 3003 | 65 | 8500 | 1.0000 |
+| Singing Bowl | 2939 | 717 | 10414 | 1.0000 |
+| Gravity Harp | 3006 | 15 | 11500 | 1.0000 |
 
 Plucks naturally have a lower time-averaged RMS than sustained bows. Tests
 check fundamental energy, sub and fifth components, release/retrigger, phase
 gain, bounds, pitch/control range and 20 model selections in register
-simulation. Shared model state is 8316 bytes on the host. No physical panel,
+simulation. Shared model state is 9528 bytes on the host. No physical panel,
 analog level, subjective realism or real-time deadline has been verified.
