@@ -737,7 +737,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         if(u->path<all_round/6u||u->path>all_round/6u*5u)u->spin+=ms;else u->spin=REST;
     }else u->spin=u->spin+ms<REST+SPIN?u->spin+ms:0u;
     for(unsigned i=0;i<sizeof u->frame;++i)u->frame[i]=0;
-    u->count=u->drawn=0;
+    u->count=u->drawn=u->young=0;
     if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=in->surface[i];
     else for(unsigned i=0;i<81u;++i) /* no grid to look at: a quiet standing wave */
         u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
@@ -795,6 +795,24 @@ static void turned(int16_t *x,int16_t *y,unsigned axis,int32_t c,int32_t s){
     *x=(int16_t)lim(CX+(axis==1u?px:px*c/16384)*f/1024,-4000,6000);
     *y=(int16_t)lim(CY+(axis==1u?py*c/16384:py)*f/1024,-4000,6000);
 }
+/* Who goes round has a young one, half a round behind: the very same picture, three
+ * eighths the size. The beetle has its ball to look after. */
+static int has_young(unsigned model){return gaits[model].pace&&model!=28u;}
+static void young(bg_ui *u,const bg_ui_segment *s,int32_t c,int32_t sn){
+    const gait *const g=&gaits[u->model];
+    const int32_t loop=(int32_t)(round_of(g)/STRIDE),behind=(int32_t)((u->path/STRIDE+(uint32_t)loop/2u)%(uint32_t)loop);
+    bg_ui_segment p=*s;
+    if(p.gap==1||p.gap==2)return;                       /* no room for shading */
+    const int32_t dx=p.x1-p.x0,dy=p.y1-p.y0;
+    if(p.gap!=ERASE&&(u->model==8u||u->model==22u)&&dx*dx+dy*dy<(u->model==8u?130*130:90*90)&&u->young%3u)return; /* nor for every tooth */
+    if(g->axis==3u){turned(&p.x0,&p.y0,3u,c,sn);turned(&p.x1,&p.y1,3u,c,sn);}
+    const int32_t sway=rs(5*PX,(int32_t)(u->time*9u&65535u)),aside=g->across?g->down?0:sway+(u->model&1u?14*PX:-14*PX):sway+38*PX;
+    #define SMALL(v,m) ((int16_t)(m+(v-m)*3/8))
+    p.x0=SMALL(p.x0,CX);p.x1=SMALL(p.x1,CX);p.y0=SMALL(p.y0,CY);p.y1=SMALL(p.y1,CY);
+    #undef SMALL
+    if(g->across){p.y0=(int16_t)(p.y0+aside);p.y1=(int16_t)(p.y1+aside);}else{p.x0=(int16_t)(p.x0+aside);p.x1=(int16_t)(p.x1+aside);}
+    for(int32_t at=behind;at>-loop;at-=loop)stroke(u->frame,&p,g->across*at,g->across?g->down*(at*SLANT/ACROSS):g->down*at);
+}
 int bg_ui_raster(bg_ui *u,unsigned n){
     const gait *const g=&gaits[u->model];
     const int32_t all_round=(int32_t)(round_of(g)/STRIDE),here=u->shift?0:(int32_t)(u->path/STRIDE);
@@ -804,7 +822,9 @@ int bg_ui_raster(bg_ui *u,unsigned n){
         const int32_t t=(int32_t)((u->spin-REST)*256u/SPIN),a=t*t*(768-2*t)/65536*256;
         c=C(a);sn=S(a);
     }
-    while(n--&&u->drawn<u->count){
+    if(!u->shift&&has_young(u->model))for(;n&&u->young<u->scene;--n)young(u,&u->line[u->young++],c,sn); /* first, so that the big one hides it */
+    while(n&&u->drawn<u->count){
+        --n;
         if(u->drawn==u->scene)for(unsigned i=0;i<128u;++i){ /* clear a strip for the label */
             u->frame[6u*128u+i]&=0x1fu;u->frame[7u*128u+i]=0;
         }

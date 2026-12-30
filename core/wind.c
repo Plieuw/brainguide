@@ -567,6 +567,30 @@ static const crossed crosses[BG_ALL_MODELS]={
  /* tom: a dent in the shell, against Kick and Guitar */ {9211,10000},
  {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0}
 };
+/* Folds inside one cycle of the note (dsp/fold.h), for who has the time and gains a
+ * voice of its own by it: every kind, place and knob was measured (tools/bench overlap).
+ * In front of the network the instrument itself folds; inside it every echo is folded
+ * once more than the one before. */
+#define V(x) ((x)*32767/100)
+static const bg_crease creases[BG_ALL_MODELS]={
+ [2]={BG_FOLD_SELF,0,BG_KNOB_BITE,0,V(60),V(80)},         /* jellyfish: a bell that turns in on itself */
+ [3]={BG_FOLD_CREASE,1,BG_KNOB_BITE,0,V(60),V(80)},       /* anemone: a mouth in pleats */
+ [4]={BG_FOLD_CREASE,0,BG_KNOB_HARMONICS,0,V(60),V(80)},  /* diatom: facets in glass */
+ [6]={BG_FOLD_CREASE,1,BG_KNOB_MORPH,0,V(60),V(80)},      /* stoma: two lips that press on each other */
+ [8]={BG_FOLD_CREASE,0,BG_KNOB_BITE,0,V(60),V(80)},       /* lamprey: rows of teeth */
+ [10]={BG_FOLD_REWIND,0,BG_KNOB_BITE,3,V(60),V(80)},      /* fern: rolls up and out again */
+ [11]={BG_FOLD_CREASE,0,BG_KNOB_HARMONICS,0,V(60),V(80)}, /* neuron: a cortex in folds */
+ [23]={BG_FOLD_REWIND,0,BG_KNOB_MORPH,2,V(60),V(80)},     /* flytrap: opens and shuts */
+ [29]={BG_FOLD_REWIND,1,BG_KNOB_BITE,3,V(60),V(80)}       /* tendril: winds one way, then the other */
+};
+#undef V
+static int in_front(unsigned model){return creases[model].kind&&!creases[model].inside;}
+/* A string folds before the older notes join: each cycle belongs to one note. */
+static int own_string(unsigned model){return model>=BG_WIND_MODELS&&model<BG_MODEL_COUNT;}
+int32_t bg_wind_fold(const bg_wind *w){
+    const bg_crease *const c=&creases[w->model];
+    return !c->kind?0:c->inside?(w->warp.running&&w->warp.crease?w->warp.crest.depth:0):w->own.fold.running?w->own.fold.crest.depth:0;
+}
 static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its noise */
     w->dice=w->dice*1664525u+1013904223u;return (int32_t)w->dice>>16;
 }
@@ -585,7 +609,8 @@ static void sources_begin(bg_wind *w){
 static void sources_clear(bg_wind *w){
     bg_knots_clear(&w->knots);w->stamina=0;for(unsigned i=0;i<5u;++i)w->bus[i]=w->bus_was[i]=0;
     for(unsigned i=0;i<3u;++i)w->solid.poke[i]=0;
-    bg_cross_clear(&w->cross);w->cross_depth=crosses[w->model].depth;
+    if(in_front(w->model))bg_fold_clear(&w->own.fold,&creases[w->model]);else bg_cross_clear(&w->own.cross);
+    w->cross_depth=crosses[w->model].depth;
     w->envelope=0;w->dice=UINT32_C(0x51ed270b)^(w->model*UINT32_C(0x9e3779b9));bg_twist_clear(&w->twist);
     for(unsigned i=0;i<2u;++i)w->source[i].value=w->source[i].from=w->source[i].age=0,w->source[i].phase=0;
     for(unsigned i=0;i<2u;++i){w->source[i].to=clip(roll(w),-32767,32767);if(sources[w->model][i].kind==DRIFT)w->source[i].from=clip(roll(w),-32767,32767);}
@@ -1697,6 +1722,9 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     const int32_t tap=exciter==PLUCK&&onset?mul(mul(hiss(w,w->now.chiff),onset),w->pluck_level)/2:0;
     const int32_t comb=w->now.comb;
     int32_t sum=a-part(pickup,comb)+tap+growl;
+    if(in_front(w->model)&&w->own.fold.running){
+        int32_t both[2]={sum,b};bg_fold_tick(&w->own.fold,w->step,both);sum=both[0];b=both[1];
+    }
     sum+=between(w,0);b+=between(w,1);
     /* All notes share one bridge and body. Half scale from here leaves room for
      * chords; the voice level restores it. */
@@ -1755,6 +1783,11 @@ static void panel_tick(bg_wind *w){
     /* What was let go must die: nothing goes back into a string or a skin then. */
     if(!w->gate&&bg_wind_struck(w->model))amounts[BG_W_BACK]=0;
     bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts,&gills[w->model],bg_wind_knob_value(w,gills[w->model].knob));
+    const bg_crease *const crease=&creases[w->model];
+    if(crease->kind){
+        const int32_t x=bg_wind_knob_value(w,crease->knob),far=w->thrift>1u?0:x<0?mul(-x,crease->left):mul(x,crease->right);
+        if(crease->inside)bg_warp_fold(&w->warp,crease,far);else bg_fold_set(&w->own.fold,far);
+    }
     if(crosses[w->model].ratio){ /* FM opens it to the right and closes it to the left */
         const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
         w->cross_depth=rest+mul(x,rest);
@@ -1801,7 +1834,8 @@ bg_frame bg_wind_tick(bg_wind *w){
         bonds_tick(w,s->v[s->pick[0]]/64,s->v[s->pick[1]]/64,s->v[s->pick[2]]/64,wide[0]);
         for(unsigned i=0;i<3u;++i)w->solid.poke[i]=w->bus[i];
     }
-    if(crosses[w->model].ratio)bg_cross_tick(&w->cross,w->step,crosses[w->model].ratio,w->cross_depth,wide);
+    if(in_front(w->model)){if(w->own.fold.running&&!own_string(w->model))bg_fold_tick(&w->own.fold,w->step,wide);}
+    else if(crosses[w->model].ratio)bg_cross_tick(&w->own.cross,w->step,crosses[w->model].ratio,w->cross_depth,wide);
     bg_twist_tick(&w->twist,wide);
     bg_warp_tick(&w->warp,wide,!is_solid(w)&&(w->model<BG_WIND_MODELS||presets[w->model].exciter==BOW)?w->breath_q8/600:0);
     if(w->panel_on&&w->odd){ /* the model hears itself */

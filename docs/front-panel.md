@@ -378,22 +378,13 @@ What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
 Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
 holds on to its stem. They bend more the further they are from there.
 
-### Who else lives there
+### Who goes along
 
-Every model has company, drawn over its picture: whoever really lives there, eats it or
-is eaten by it. Water fleas and slipper animalcules around Stentor, copepods grazing on
-the diatom, fish at the anemone and the lamprey, woodlice and ants in the soil, lice on
-the feather, bacteria and a white blood cell in the throat, the ear and around the
-neuron, red blood cells through the heart, bees on the sunflower, and butterflies at the
-tortoise because they drink its tears. The whole list, with the reasons, is `visit[]` in
-`ui/splash.c`. Loud playing makes them jump or
-scatter. Small earthworms crawl through the soil. Next to what is inside somebody are the
-organs it belongs to: lungs and kidneys at the heart, lungs under the vocal folds, a brain
-at the neuron, the ear bones at the cochlea. Every half minute
-somebody drawn in three dimensions comes to have a look at you: a grasshopper among the
-plants, a dung beetle rolling its ball over the ground, a bark beetle on wood, a fish in
-the sea, a turning Volvox in the pond, a virus in the throat and the ear, a tumbling red
-blood cell at the heart, a grain of pollen at the stoma and in the night. They stay away from the settings pages and never cover a word.
+Whoever goes round has one small copy of itself, half a round behind: the same picture,
+three eighths the size. The tadpoles are a heap already, and what is rooted or part of
+somebody stands alone. There are hardly any visitors: about once in two minutes one comes
+to have a look in depth, a dung beetle with its ball at Beetle and a grasshopper at
+Dandelion. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 

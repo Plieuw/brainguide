@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.14-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.15-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -196,7 +196,7 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 static volatile uint32_t busy;
 static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
-#define BUILD "0.14"                     /* also in build.sh and release.json */
+#define BUILD "0.15"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
@@ -608,10 +608,10 @@ int bg_display_service(void){
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     while(bg_ui_raster(&ui,32u)){}
-    if(!in.shift){                          /* the small ones, but never on top of a word */
+    if(!in.shift){                          /* a visitor now and then, but never on top of a word */
         static uint8_t words[256];
         for(unsigned i=0;i<256u;++i)words[i]=ui.frame[768u+i];
-        bg_guests_draw(ui.frame,in.model,ui.time,in.energy);
+        bg_guests_draw(ui.frame,in.model,ui.time);
         if(ui.label_ms)for(unsigned i=0;i<256u;++i)ui.frame[768u+i]=words[i];
     }
     oled_send();

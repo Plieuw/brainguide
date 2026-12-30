@@ -24,7 +24,7 @@ typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; 
 typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
-    uint16_t scene,count,drawn;
+    uint16_t scene,count,drawn,young; /* young: lines of the small one that goes along */
     uint32_t turn,time;
     uint32_t path,spin;  /* how far a creature that can move has gone round, and since when it last turned */
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */

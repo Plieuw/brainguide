@@ -17,20 +17,14 @@ int main(void){
         length=t+1;
     }
     assert(length==18200&&!lit()&&!bg_splash_draw(f,4000000000u)&&still<12&&most<4000);
-    {   /* The small ones: always somebody about, always moving, and louder is somewhere else. */
-        unsigned fewest=9999,crowd=0;
-        for(unsigned m=0;m<30u;++m){
-            unsigned empty=0,same=0,scared=0;
-            for(uint32_t t=0;t<80000u;t+=133u){
-                memset(f,0,1024);bg_guests_draw(f,m,t,0);const unsigned n=lit();empty+=n<8u;if(n>crowd)crowd=n;
-                same+=!memcmp(before,f,1024);memcpy(before,f,1024);
-                memset(f,0,1024);bg_guests_draw(f,m,t,65535);scared+=memcmp(before,f,1024)!=0;
-                memset(f,255,1024);bg_guests_draw(f,m,t*53687u,(t*7919u)&65535u); /* any moment at all */
-            }
-            assert(empty<240u&&same<120u&&scared>360u);if(600u-empty<fewest)fewest=600u-empty;
+    /* Visitors: the beetle and the dandelion now and then, nobody else. */
+    for(unsigned m=0;m<32u;++m){
+        unsigned there=0;
+        for(uint32_t t=0;t<240000u;t+=133u){
+            memset(f,0,1024);bg_guests_draw(f,m,t);there+=lit()>0;
+            memset(f,255,1024);bg_guests_draw(f,m,t*53687u);         /* any moment at all */
         }
-        memset(f,0,1024);bg_guests_draw(f,30,5000,0);assert(!lit()&&crowd<2600u);
-        printf("Guests: in sight in at least %u of 602 moments, at most %u pixels.\n",fewest,crowd);
+        assert(m==24u||m==28u?there>60u&&there<260u:!there);
     }
     printf("Opening film: %u ms, at most %u pixels lit, %u still frames. Passed.\n",length,most,still);
 }

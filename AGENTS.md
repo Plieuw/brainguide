@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.14-96K`.
+the owner says so. Version string `GUIDE-0.15-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -88,6 +88,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `dsp/twist.c` | Partners tuned to the note |
 | `dsp/knots.c` | Three all-pass feedback points that turn each other |
 | `dsp/cross.c` | Cross modulation between a struck object and a sine |
+| `dsp/fold.c` | Folds and turns a wave inside one cycle of itself |
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
@@ -110,6 +111,11 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 - `gills[model]`: one filter or delay in the way back of the network, only for the
   creatures that leave the time for it, chosen by how each is built. The drawing
   follows it through `bg_wind_gill`.
+- `creases[model]`: a fold inside one cycle of the wave, in front of the network or
+  in it, and the knob that opens it. Not distortion: a held note stays periodic and no
+  higher than it was. Strings fold before the older notes join. Chosen by measuring
+  (`tools/bench/run.sh overlap`); Earthworm, Tadpoles and most struck models got less
+  distinct by it and do without.
 - `meetings[family]`: what each pair of knobs does together.
 - `sources[model]`: what each attenuverter lets in without a cable.
 - `bonds[model]`: per feedback point the pair of knobs, from, to, filter.
@@ -170,7 +176,7 @@ make sine-page         one HTML file that installs it over USB
 make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test gill-test space-test \
+     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test gill-test fold-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html

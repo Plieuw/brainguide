@@ -7,6 +7,7 @@
 #include <stdint.h>
 /* 128 x 64 pixels in page order, bit 0 on top. Returns zero once it is over. */
 int bg_splash_draw(uint8_t frame[1024],uint32_t ms);
-/* The small ones who live with a model, on top of its picture. loud 0..65535. */
-void bg_guests_draw(uint8_t frame[1024],unsigned model,uint32_t ms,uint32_t loud);
+/* Once in two minutes, one, on top of the picture: the beetle comes round in depth with its
+ * ball, and a grasshopper looks in at the dandelion. */
+void bg_guests_draw(uint8_t frame[1024],unsigned model,uint32_t ms);
 #endif

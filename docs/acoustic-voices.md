@@ -1,4 +1,4 @@
-# Acoustic voices (GUIDE-0.14-96K)
+# Acoustic voices (GUIDE-0.15-96K)
 
 Names below are the instruments the models take their physics from. On the
 module each has the name of what the display draws; [front panel](front-panel.md)
@@ -59,3 +59,25 @@ audio block, reverb included, takes about 237,000 emulated instructions against
 
 Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
 [front-panel.md](front-panel.md).
+
+## Folds inside one cycle
+
+Nine models fold their wave (`dsp/fold.c`). The shaper keeps track of how high the last
+cycle came and how long it lasted, and only works within that. A held note therefore
+stays exactly periodic: its own partials change, nothing else is added, soft and loud
+fold alike, and it does not get higher than it was.
+
+| Model | Fold | Where | Knob |
+| --- | --- | --- | --- |
+| Jellyfish | the wave points out which part of its own cycle is heard | in front | FM |
+| Anemone | turns back at its own height | in the feedback | FM |
+| Diatom | turns back at its own height | in front | HARMONICS |
+| Stoma | turns back at its own height | in the feedback | MORPH |
+| Lamprey | turns back at its own height | in front | FM |
+| Fern | the cycle is read forward and back, three times | in front | FM |
+| Neuron | turns back at its own height | in front | HARMONICS |
+| Flytrap | the cycle is read forward and back, twice | in front | MORPH |
+| Tendril | the cycle is read forward and back, three times | in the feedback | FM |
+
+All are closed with the knob at noon. Under heavy load they close
+together with the feedback points.

@@ -6,6 +6,7 @@
 #ifndef BG_WARP_H
 #define BG_WARP_H
 #include <stdint.h>
+#include "fold.h"
 #define BG_WARP_LINE 4096u
 #define BG_WARP_STAGES 6u
 #define BG_WARP_ECHO 4096u   /* at a quarter of the network rate: a third of a second */
@@ -52,6 +53,7 @@ typedef struct {
     uint32_t note,swing;
     int32_t open,turn,cut,near,band,apart,echo,echo_goal,quarter,heard_echo;
     int32_t shown;                            /* what the drawing may do with it, 0 at rest, +-32767 */
+    const bg_crease *crease;bg_crest crest;    /* a fold in the way back; 0 for none */
     int32_t ring[BG_WARP_STAGES][16];
     int16_t a[BG_WARP_LINE],b[BG_WARP_LINE];
     int16_t late_line[BG_WARP_ECHO];          /* last: only cleared for who has an echo */
@@ -61,6 +63,8 @@ void bg_warp_clear(bg_warp *w);
  * length. step is the note as a 32-bit phase increment per network step. turn is
  * where the knob of the gill stands, +-32767. */
 void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT],const bg_gill *gill,int32_t turn);
+/* A fold on every round trip; depth 0..32767. */
+void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth);
 /* Mixes in place. Costs nothing while all amounts are zero. returned is what
  * the instrument should take in with its next sample, about 16 bits. aim is the
  * peak level a held note ought to have, zero for sounds that fade by themselves. */

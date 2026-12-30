@@ -51,6 +51,21 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     w->goal[0]=fit(span);if(w->goal[0]>held*2)w->goal[0]-=held;
     w->goal[1]=fit((span*ratio)>>12);
 }
+void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth){
+    if(!w->running)return;
+    if(!w->crease){if(!depth)return;bg_crest_clear(&w->crest);w->crease=how;}
+    w->crest.goal=lim(depth,0,32767);
+}
+/* The first line again, folded inside one cycle of the note. */
+__attribute__((noinline)) static int32_t folded(bg_warp *w,int32_t dry){
+    bg_crest *const c=&w->crest;
+    if(!(w->at&15u)){bg_crest_slow(c);if(!c->depth&&!c->goal){w->crease=0;return 0;}}
+    bg_crest_step(c,w->note,dry);
+    if(w->crease->kind==BG_FOLD_CREASE)return 0;
+    c->point+=(lim(bg_hi(dry*256,c->inverse),-32767,32767)-c->point)/4;
+    const uint32_t period=(UINT32_MAX/(w->note?w->note:1u))*1024u;                      /* Q12 of a quarter of it */
+    return bg_scale((int32_t)(period>4000000u?4000000u:period),bg_crest_place(c,w->crease));
+}
 static int32_t tap(const int16_t *line,unsigned at,int32_t q12){
     const unsigned d=(unsigned)q12>>12;const int32_t f=q12&4095;
     const int32_t x=line[(at-d)&MASK],y=line[(at-d-1u)&MASK];
@@ -148,9 +163,14 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
     dry=lim(dry,-32767,32767);
     const unsigned organ=w->gill->kind,moved=organ==BG_GILL_SPLIT||organ==BG_GILL_WOW;
-    int32_t a=moved?elsewhere(w,w->length[0]):heads(w,w->a,w->length[0]),b=tap(w->b,w->at,w->length[1]);
-    if(w->cross){a+=fast((moved?elsewhere(w,w->next[0]):heads(w,w->a,w->next[0]))-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
+    const int creased=w->crease&&w->crease->kind==BG_FOLD_CREASE;
+    const int32_t move=w->crease&&!creased?folded(w,dry):0;
+    #define PLACE(x) (move?lim((x)+move,4<<12,(int32_t)(BG_WARP_LINE-2u)<<12):(x))
+    int32_t a=moved?elsewhere(w,PLACE(w->length[0])):heads(w,w->a,PLACE(w->length[0])),b=tap(w->b,w->at,w->length[1]);
+    if(w->cross){a+=fast((moved?elsewhere(w,PLACE(w->next[0])):heads(w,w->a,PLACE(w->next[0])))-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
+    #undef PLACE
     if(organ&&organ<=BG_GILL_HIGH)a=sieve(w,a);
+    if(creased){(void)folded(w,a);if(w->crease){if(w->crest.lift>4096)w->crest.lift=4096;a=bg_crest_fold(&w->crest,a);}} /* never more than came in */
     /* The louder it gets, the less comes back: it can sing, but not run away. */
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));

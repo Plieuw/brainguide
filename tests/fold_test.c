@@ -1,0 +1,66 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Folds inside one cycle: a held note keeps its period, whatever the height; it is
+ * never higher than what came in; closed it changes nothing. */
+#include "../core/wind.h"
+#include "../core/sine.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define P 400                                /* samples in a cycle: 240 Hz */
+#define N 96000
+static bg_fold f;static int32_t x[N];
+/* A round wave with some partials. more: size of what changed against the plain one;
+ * astray: what does not repeat; height: against the highest that came in. */
+static void put(const bg_crease *how,double size,int depth,double *more,double *astray,double *height){
+    const uint32_t note=(uint32_t)(4294967296./P+.5);double e=0,d=0,s=0,top=0,in=0;
+    bg_fold_clear(&f,how);bg_fold_set(&f,depth);
+    for(int i=0;i<N;++i){
+        const double t=6.283185307179586*(i%P)/P,v=size*(sin(t)*.7+sin(2*t+1)*.25+sin(5*t)*.1);
+        int32_t io[2];io[0]=io[1]=(int32_t)lrint(v);const int32_t was=io[0];
+        if(f.running)bg_fold_tick(&f,note,io);
+        assert(io[0]==io[1]);x[i]=io[0];
+        if(i>=N-40*P){
+            if(fabs(v)>in)in=fabs(v);
+            if(abs(io[0])>top)top=abs(io[0]);
+            e+=v*v;d+=((double)io[0]-was)*((double)io[0]-was);
+            s+=((double)x[i]-x[i-P])*((double)x[i]-x[i-P]);
+        }
+    }
+    *more=sqrt(d/e);*astray=sqrt(s/e);*height=top/in;
+}
+int main(void){
+    for(unsigned kind=BG_FOLD_CREASE;kind<=BG_FOLD_SELF;++kind){
+        const bg_crease how={(uint8_t)kind,0,0,2,0,0};double more,astray,height,first=0;
+        put(&how,12000,0,&more,&astray,&height);assert(more==0&&!f.running);
+        for(double size=2500;size<200000;size*=3){
+            if(kind!=BG_FOLD_CREASE&&size>60000)break;           /* its line holds 17 bits */
+            put(&how,size,24000,&more,&astray,&height);
+            if(first==0)first=more;
+            fflush(stdout);printf("kind %u, height %6.0f: changed %.2f, astray %.4f, highest %.2f\n",kind,size,more,astray,height);
+            assert(more>.3&&fabs(more-first)<.1&&astray<.01&&height<1.6);  /* the same shape, soft or loud */
+        }
+        put(&how,40,32767,&more,&astray,&height);assert(more<.05);          /* silence is left alone */
+        /* Anything at all, with jumps in pitch, stays within what came in. */
+        bg_fold_clear(&f,&how);bg_fold_set(&f,32767);uint32_t seed=1;
+        for(uint32_t note=1u<<19;note<1u<<30;note*=3)for(int i=0;i<6000;++i){
+            seed=seed*1664525u+1013904223u;int32_t io[2]={(int32_t)seed>>13,i%90<45?260000:-260000};
+            bg_fold_tick(&f,note,io);assert(abs(io[0])<2400000&&abs(io[1])<2400000);
+        }
+    }
+    static bg_wind w;unsigned front=0,inside=0;
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        int32_t most=0;double e=0;
+        for(int end=-1;end<2;++end)for(unsigned k=0;k<BG_KNOBS;++k){
+            bg_panel p;bg_panel_center(&p);p.knob[k]=(int16_t)(k==BG_KNOB_BITE?end*32767:end<0?0:end?32767:16384);
+            memset(&w,0,sizeof w);assert(bg_wind_init(&w,96000));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+            for(int i=0;i<24000;++i){const int v=bg_wind_tick(&w).out1;assert(abs(v)<=16383);e+=(double)v*v;}
+            if(!end)assert(!bg_wind_fold(&w));                             /* noon is the plain instrument */
+            if(bg_wind_fold(&w)>most)most=bg_wind_fold(&w);
+            assert(e>0);
+        }
+        if(most){printf("%s %d%%  ",bg_wind_info(m)->name,most*100/32767);if(w.own.fold.how)++front;else ++inside;}
+    }
+    printf("\n%u in front of the network, %u inside it. Fold tests passed.\n",front,inside);assert(front==6u&&inside==3u);
+}

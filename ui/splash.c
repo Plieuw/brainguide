@@ -332,107 +332,7 @@ int bg_splash_draw(uint8_t frame[1024],uint32_t ms){
     grass(frame,t);thinker(frame,t);garden(frame,t);name(frame,t);banner(frame,t);latecomer(frame,t);iris(frame,t);
     return 1;
 }
-/* ------------------------------------------------- who else lives there --- */
-/* The same garden comes to visit the models, everybody where it belongs: water fleas
- * in the pond, woodlice in the soil, bees on the flowers. They look left. */
-static picture daphnia[2][11]={
- {"#...#......",".#.#..#....","..##.#.....",".#####.....","#oo####....","#oo#####...","#######o#..",".####o#o#..","..##o##o#..","...#####...",".......###."},
- {"...........","##...##....","..###......",".#####.....","#oo####....","#oo#####...","#######o#..",".####o#o#..","..##o##o#..","...#####...",".......###."}};
-static picture copepod[2][9]={
- {"#..........#","##..........",".##...#.....","..######....",".#o#o####.##","..######....",".##...#.....","##..........","#..........#"},
- {"...........#","..##........","..#...#.....","..######....",".#o#o####.##","..######....","..#...#.....","..##........","...........#"}};
-static picture slipper[2][7]={ /* a paramecium */
- {"..#.#.#.#...",".#########..","###o##oo###.","####oo#oo###","###########.",".#########..","..#.#.#.#..."},
- {".#.#.#.#....",".#########..","###o##oo###.","####oo#oo###","###########.",".#########..","...#.#.#.#.."}};
-static picture tardigrade[2][9]={
- {"....#######...","..##########..",".####o###o###.","#o###o###o####","##########o###","#############.",".##.###.##.##.",".#..#...#...##","#..#...#......"},
- {"....#######...","..##########..",".####o###o###.","#o###o###o####","##########o###","#############.",".##.###.##.##.","..#...#..#..#.","..#...#..#..#."}};
-static picture snail[2][9]={
- {".......####...","......#oooo#..",".....#o####o#.","#.#..#o#oo#o#.","#.#..#o#o##o#.",".##..#o#oooo#.","#o#...#o####..","#############.",".#############"},
- {".......####...","......#oooo#..",".....#o####o#.","....##o#oo#o#.","###..#o#o##o#.",".##..#o#oooo#.","#o#...#o####..",".############.","..############"}};
-static picture spider[2][9]={
- {"#..#...#..#",".#..###..#.","..#######..","#.##o#o##.#",".#########.","..#######..",".#.#####.#.","#...###...#","...#...#..."},
- {".#.......#.","#...###...#",".#######.#.","..##o#o##..","###########","..#######..","##.#####.##","....###....","..#.....#.."}};
-static picture woodlouse[2][7]={
- {"...######....",".##o##o##o#..","###o##o##o##.","#o#o##o##o###","############.","#.#.#.#.#.#.#",".#.#.#.#.#..."},
- {"...######....",".##o##o##o#..","###o##o##o##.","#o#o##o##o###","############.",".#.#.#.#.#.#.","#.#.#.#.#.#.."}};
-static picture fish[2][7]={
- {"....##......","..######...#",".#######o.##","#o####o####.","########o.##","..#####....#","....#......."},
- {"....##......","..######..#.",".#######o##.","#o####o###..","########o##.","..#####...#.","....#......."}};
-static picture shrimp[2][8]={
- {"##...........",".##..####....","...########..","..#o####o###.",".######o##o##","#..#.#.#..o##","..#.#.#....##","..........###"},
- {"#............","###..####....","...########..","..#o####o###.",".######o##o##","#...#.#.#.o##","...#.#.#...##","..........###"}};
-static picture bacterium[2][5]={ /* a rod with its flagella */
- {".#####.......","##o#o##...##.","#######.##..#","##o#o###.....",".#####......."},
- {".#####....##.","##o#o##..#..#","#######.#....","##o#o####....",".#####......."}};
-static picture redcell[2][8]={ /* a dimple, no nucleus; it tumbles along */
- {"..#####..",".#######.","###ooo###","##ooooo##","##ooooo##","###ooo###",".#######.","..#####.."},
- {".........","..#####..",".###o###.","###ooo###","###ooo###",".###o###.","..#####..","........."}};
-static picture whitecell[2][13]={ /* with a nucleus in lobes, always after somebody */
- {"....##..##...","..########.##",".############","####oo#######","###oooo##ooo.","###oooo#oooo#","####oo##ooo##","######oo#o###",".####oooo####",".####oooo###.","##.###oo####.","...#######...","....##..#...."},
- {"...##...##...",".####.#####..","############.",".###oo#######",".##oooo##ooo#","###oooo#oooo#","####oo##ooo##","######oo#o##.","#####oooo####",".####oooo####","..####oo###..","..########.##","....#..##...."}};
-static picture featherlouse[2][7]={
- {"....#..#..#...","....#..#..#...",".####.########","#o###o##o##o##",".####.########","....#..#..#...","....#..#..#..."},
- {"...#..#....#..","....#..#..#...",".####.########","#o###o##o##o##",".####.########","....#..#..#...",".....#..#..#.."}};
-static picture worm[2][6]={ /* a small earthworm: long and thin, short and thick */
- {"....................","....................","...............###..","..####.......####o##",".###o####.####o#.###","###...######o##....."},
- {"....................",".......####.........","......##oo###.......","..######..###o####..",".###o###....####o###","..####.........###.."}};
-/* The neighbours inside somebody. They stay where they are, and breathe. */
-static picture lung[2][22]={ /* the left one of the picture; the other is its mirror image */
- {"............##..","......###...##..","....######..##..","...###o###..##..","..####oo###.##..","..#####oo#o###..",".#######ooo###..",".###o####oo##...",".####o##oo###...","#####oooo####...","######oo#o###...","####ooo##oo##...","###o##o###o##...","#####oo###o#....","####o##o##o#....","####o###o###....","#########o##....","###########.....","##########......","#######.........","####............","#..............."},
- {"............##..","............##..","......###...##..","....######..##..","...###oo##..##..","...####oo#o###..","..######ooo##...","..##o####oo##...","..###o##oo##....",".####oooo###....",".#####oo#o##....",".###ooo##oo#....",".##o##o###o#....",".####oo###o#....",".###o##o###.....",".###o###o##.....",".#########......",".########.......",".######.........",".###............",".#..............","................"}};
-static picture kidney[2][11]={
- {"..####...",".######..","##o#####.","##oo###..","###oo#...","###oo####","##oo###.#","##o#####.",".######.#","..####..#","........#"},
- {"..####...",".######..","##o#####.","##oo###..","###oo#...","###oo####","##oo###.#","##o#####.",".######.#","..####...","........#"}};
-static picture smallbrain[2][13]={
- {".......######.......","....####o##o####....","..###o##oo##o##o##..",".##o###o###o##o####.",".#oo#oo##oo##oo##o#.","###o###o###o###o##o#","##o##oo##oo##oo##o##","##oo####oooo###o####",".########..###oo###.","...####.....#######.","............##o#o##.","...........##.###...","...........##......."},
- {".......######.......","....####o##o####....","..###o###o##o##o##..",".##o##oo###o##o####.",".#o##oo##oo#oo##oo#.","###o###o###o###o##o#","##oo#oo##oo##oo##o##","##o#####oooo###o####",".########..###oo###.","...####.....#######.","............##o#o##.","...........##.###...","...........##......."}};
-static picture ossicles[2][15]={ /* hammer, anvil and stirrup, knocking on the window */
- {"...............###..","..............#####.","........####..##.##.",".......#############","......######..#####.",".....####.##..####..","....##....##.###....","....#.....#..##.....","...##....##..##.....","..#####..#...##.....",".##...####...##.....",".#......#....##.....",".##...###.....##....","..#####........#....","...............#...."},
- {"...............###..","..............#####.",".......####...##.##.","......######.#######",".....##############.","....####.##...####..","...##....##..###....","...#.....#...##.....","..##....##...##.....",".#####..#.....##....","##...####.....##....","#......#......##....","##...###.......##...",".#####..........#...","................#..."}};
-typedef struct {picture *a,*b;uint8_t h;} body_;
-#define TWO(p) {p[0],p[1],(uint8_t)(sizeof(p[0])/sizeof(p[0][0]))}
-enum {ANT,HUM,FLUTTER,DRAGON,LADY,DUNG,HOP,STAG,GNAT,FLEA,COPE,SLIP,BEAR,SNAIL,SPIDER,LOUSE,FISH,SHRIMP,GERM,RED,WHITE,LICE,WORM,LUNG,KIDNEY,THINK,BONES,CAST};
-static const body_ cast[CAST]={TWO(ant),TWO(bee),TWO(butterfly),TWO(dragonfly),TWO(ladybird),TWO(dung),TWO(hopper),TWO(stag),TWO(gnat),TWO(daphnia),TWO(copepod),TWO(slipper),TWO(tardigrade),TWO(snail),TWO(spider),TWO(woodlouse),TWO(fish),TWO(shrimp),TWO(bacterium),TWO(redcell),TWO(whitecell),TWO(featherlouse),TWO(worm),TWO(lung),TWO(kidney),TWO(smallbrain),TWO(ossicles)};
-/* Up to three kinds for everybody: who, and how many. Whoever really lives there: what eats
- * it, what it eats, or what shares the place. */
-static const uint8_t visit[30][6]={
- {FLEA,4,SLIP,3},      /* Stentor: fresh water, and slippers are what it eats */
- {WORM,2,ANT,3,LOUSE,1},   /* Earthworm: soil */
- {FISH,6,SHRIMP,2},    /* Jellyfish: open sea */
- {FISH,5,SHRIMP,1},    /* Anemone: its fish and its cleaner shrimp */
- {COPE,5,SLIP,1},      /* Diatom: copepods graze on them */
- {ANT,7,STAG,1},       /* Xylem: who lives in wood */
- {LADY,2,SPIDER,1},    /* Stoma: a leaf */
- {FLEA,3,DRAGON,1,FISH,2},   /* Tadpoles: a pond, and whose young eat them */
- {FISH,6,FLEA,2},      /* Lamprey: the fish it holds on to */
- {GERM,6,WHITE,1},     /* Vocal Folds: a sore throat */
- {SNAIL,1,LOUSE,3},    /* Fern: the forest floor; no flowers, so no bees */
- {WHITE,2,GERM,3},     /* Neuron: inside somebody, being looked after */
- {STAG,1,LOUSE,3},     /* Tree Rings: dead wood */
- {WORM,2,ANT,3,BEAR,1},    /* Roots: soil and moss */
- {GERM,5,WHITE,1},     /* Cochlea: an ear */
- {LICE,4,GNAT,5},      /* Feather: a bird's own lice */
- {GNAT,10,SPIDER,1},   /* Moth: night */
- {SLIP,4,GERM,4},      /* Amoeba: its dinner */
- {GERM,8,SLIP,0},      /* Mitosis: a dish that was not quite clean */
- {GNAT,6,LOUSE,2,WORM,1},   /* Mycelium: fungus gnats, and who eats dead leaves */
- {RED,8,WHITE,1},      /* Heart: blood */
- {SHRIMP,3,COPE,4},    /* Fishbone: who tidies up on the sea floor */
- {SNAIL,1,FLUTTER,2},  /* Tortoise: its food, and butterflies, who drink its tears */
- {ANT,6,GNAT,6},       /* Flytrap: mostly ants, sometimes something with wings */
- {LADY,2,HOP,1},       /* Dandelion: a meadow; gone to seed, so no bees */
- {SNAIL,2,GNAT,8},     /* Toadstool: slugs' cousins and fungus gnats */
- {HUM,3,FLUTTER,1},    /* Sunflower: who comes for the nectar */
- {FISH,4,COPE,6},      /* Manta: plankton, and fish who travel along */
- {DUNG,1,ANT,5},       /* Beetle: a colleague at work */
- {LADY,2,SPIDER,1}};   /* Tendril: greenfly hunters */
-/* The organs next to it. */
-static const struct {uint8_t model,who,x,y,turned;} next_to[]={
-    {20,LUNG,2,6,0},{20,LUNG,110,6,1},{20,KIDNEY,6,46,0},{20,KIDNEY,113,46,1}, /* Heart: between the lungs */
-    {9,LUNG,0,41,0},{9,LUNG,112,41,1},                                       /* Vocal Folds: where the air comes from */
-    {11,THINK,100,48,0},                                                      /* Neuron: one of many */
-    {14,BONES,104,4,0}};                                                      /* Cochlea: the bones that knock on it */
+/* ------------------------------------------------------ in the models --- */
 /* Who comes to have a look at you, in three dimensions: x along the body with the
  * head at -x, y down, z away from you. */
 typedef struct {int32_t x,y,z;} solid_;
@@ -469,31 +369,15 @@ static void band(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t high,int32
     }
 }
 static int32_t root(int32_t n){int32_t r=0;while((r+1)*(r+1)<=n)++r;return r;}
-enum {NOBODY,HOPPER,ROLLER,BORER,SWIMMER,VOLVOX,VIRUS,POLLEN,DISC};
-/* Round ones, with something all over them, turning. */
-static void globe(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t R,int32_t roll,unsigned kind){
-    const int32_t n=kind==VOLVOX?84:kind==VIRUS?30:kind==POLLEN?44:26,tall=kind==VIRUS?138:kind==POLLEN?120:100;
-    const solid_ m=seen(e,x,y,0);const int32_t d=lim(e->far+m.z,40,2000),r=R*100/d;
-    for(int32_t pass=0;pass<2;++pass){
-        if(pass){for(int32_t b=-r;b<=r;++b)for(int32_t a=-r;a<=r;++a)if(a*a+b*b<=r*r+r/2)dot(f,m.x+a,m.y+b,a*a+b*b>(r-1)*(r-1)+(r-1)/2);}
-        for(int32_t i=0;i<n;++i){ /* evenly over a sphere, like the seeds of a sunflower */
-            const int32_t v=(2*i+1-n)*64/n,q=root(4096-v*v),u=rc(q,i*40503),w=rs(q,i*40503);
-            const int32_t a=(u*rc(256,roll)-v*rs(256,roll))/256,b=(u*rs(256,roll)+v*rc(256,roll))/256;
-            const solid_ in=seen(e,x+a*R/64,y+b*R/64,w*R/64);const int front=in.z<m.z;
-            if(front!=pass)continue;
-            if(tall>100){
-                const solid_ out=seen(e,x+a*R*tall/6400,y+b*R*tall/6400,w*R*tall/6400);line(f,in.x,in.y,out.x,out.y);
-                if(kind==VIRUS&&r>8)for(int32_t k=0;k<4;++k)dot(f,out.x+(k&1),out.y+(k>>1),1);
-            }else if(pass){
-                dot(f,in.x,in.y,1);
-                if(kind==ROLLER&&i%3==0){dot(f,in.x+1,in.y,1);dot(f,in.x+1,in.y+1,1);}
-                if(kind==VOLVOX&&in.z<m.z-R*3/4&&r>12)dot(f,in.x+1,in.y,1);
-            }
-        }
-        if(pass&&kind==VOLVOX)for(int32_t k=0;k<4;++k){ /* its daughters, inside */
-            const solid_ c=seen(e,rc(R*48/100,k*16384+roll),y+(k&1?R/3:-R/4),rs(R*48/100,k*16384+roll));const int32_t s=R*(15+k*2)/d;
-            if(s>1){disc(f,c.x,c.y,s,1);if(s>2)disc(f,c.x,c.y,s-2,0);}
-        }
+/* The ball, turning. */
+static void globe(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t R,int32_t roll){
+    const int32_t n=26;const solid_ m=seen(e,x,y,0);const int32_t d=lim(e->far+m.z,40,2000),r=R*100/d;
+    for(int32_t b=-r;b<=r;++b)for(int32_t a=-r;a<=r;++a)if(a*a+b*b<=r*r+r/2)dot(f,m.x+a,m.y+b,a*a+b*b>(r-1)*(r-1)+(r-1)/2);
+    for(int32_t i=0;i<n;++i){ /* evenly over a sphere, like the seeds of a sunflower */
+        const int32_t v=(2*i+1-n)*64/n,q=root(4096-v*v),u=rc(q,i*40503),w=rs(q,i*40503);
+        const int32_t a=(u*rc(256,roll)-v*rs(256,roll))/256,b=(u*rs(256,roll)+v*rc(256,roll))/256;
+        const solid_ in=seen(e,x+a*R/64,y+b*R/64,w*R/64);if(in.z>=m.z)continue;
+        dot(f,in.x,in.y,1);if(i%3==0){dot(f,in.x+1,in.y,1);dot(f,in.x+1,in.y+1,1);}
     }
 }
 static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
@@ -514,41 +398,25 @@ static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
         if(pass||mag(e->c)<9000){const solid_ o=seen(e,-29,-4,6*s);disc(f,o.x,o.y,e->far<200?2:1,1);}
     }
 }
-/* A beetle on the ground (y 0). With a ball it goes backwards, head down, pushing
- * with its hind legs. */
-static void beetle(uint8_t *f,const eye_ *e,int32_t t,int ball){
-    static const int8_t low[6][4]={{-25,-4,3,5},{-18,-7,6,9},{-10,-10,8,12},{2,-14,10,14},{13,-18,9,12},{21,-20,2,4}};
-    static const int8_t level[6][4]={{-25,-9,3,5},{-18,-10,6,9},{-10,-11,8,12},{2,-12,10,14},{14,-11,8,12},{24,-9,2,4}};
-    const int8_t (*const b)[4]=ball?low:level;const int32_t roll=t*22;
-    if(ball&&e->s>0)globe(f,e,43,-16,16,roll,ROLLER);
+/* A beetle on the ground (y 0), backwards and head down, pushing its ball with its
+ * hind legs. */
+static void beetle(uint8_t *f,const eye_ *e,int32_t t){
+    static const int8_t b[6][4]={{-25,-4,3,5},{-18,-7,6,9},{-10,-10,8,12},{2,-14,10,14},{13,-18,9,12},{21,-20,2,4}};
+    const int32_t roll=t*22;
+    if(e->s>0)globe(f,e,43,-16,16,roll);
     for(int32_t pass=0;pass<2;++pass){
         const int32_t s=(e->c<0)==pass?1:-1,g=rs(4,t*150+(s>0?0:32768)),up=lim(rc(4,t*150+(s>0?0:32768)),0,4);
         if(pass){
             hull(f,e,b,6);band(f,e,-9,b[2][1],8,12);band(f,e,-18,b[1][1],6,9);
             for(int32_t i=2;i<5;++i)stick(f,e,b[i][0],b[i][1]-b[i][2],0,b[i+1][0],b[i+1][1]-b[i+1][2],0); /* where the wing cases meet */
-            if(ball)stick(f,e,-23,-6,0,-29,-14,0);
+            stick(f,e,-23,-6,0,-29,-14,0);
         }
         const int8_t front[3][3]={{-14,(int8_t)(b[1][1]+3),8},{-20,-9,17},{(int8_t)(-24+g),(int8_t)-up,20}};chain(f,e,front,3,s);
         const int8_t middle[3][3]={{-3,-6,11},{-5,-13,21},{(int8_t)(-6-g),(int8_t)(up-4),25}};chain(f,e,middle,3,s);
-        if(ball){const int8_t hind[3][3]={{12,-13,9},{21,-27,16},{(int8_t)(31+g/2),(int8_t)(-27+g),8}};chain(f,e,hind,3,s);}
-        else{const int8_t hind[3][3]={{11,-6,9},{19,-12,19},{(int8_t)(24+g),(int8_t)-up,23},},feeler[3][3]={{-26,-10,2},{-33,-15,7},{-39,-13,12}};chain(f,e,hind,3,s);chain(f,e,feeler,3,s);}
+        const int8_t hind[3][3]={{12,-13,9},{21,-27,16},{(int8_t)(31+g/2),(int8_t)(-27+g),8}};chain(f,e,hind,3,s);
         if(pass&&e->far<200){const solid_ o=seen(e,-23,b[0][1]-2,5*s);disc(f,o.x,o.y,1,1);}
     }
-    if(ball&&e->s<=0)globe(f,e,43,-16,16,roll,ROLLER);
-}
-static void swimmer(uint8_t *f,const eye_ *e,int32_t t){
-    static const int8_t ring[7][4]={{-34,1,2,2},{-26,0,9,6},{-14,-1,15,9},{0,0,15,8},{14,0,10,5},{25,0,4,2},{29,0,3,1}};
-    const int8_t lash=(int8_t)rs(11,t*110),half=(int8_t)(lash/2);
-    const int8_t tail[5][3]={{28,0,0},{43,-14,lash},{38,0,half},{43,14,lash},{28,0,0}},back[4][3]={{-12,-15,0},{-3,-26,half},{13,-18,half},{13,-10,0}},belly[3][3]={{4,14,0},{12,22,half},{14,10,0}};
-    if(e->s<0){chain(f,e,back,4,1);chain(f,e,belly,3,1);}else chain(f,e,tail,5,1);
-    for(int32_t pass=0;pass<2;++pass){
-        const int32_t s=(e->c<0)==pass?1:-1,wave=rs(5,t*60);
-        if(pass){hull(f,e,ring,7);if(e->far<230){band(f,e,-19,0,12,8);band(f,e,-2,0,14,8);band(f,e,3,0,14,7);band(f,e,18,0,7,4);}}
-        const int8_t fin[4][3]={{-12,4,8},{-3,(int8_t)(10+wave),20},{2,(int8_t)(5+wave),18},{-8,2,8}};chain(f,e,fin,4,s);
-        if(pass||mag(e->c)<8000){const solid_ o=seen(e,-26,-3,6*s);disc(f,o.x,o.y,e->far<170?2:1,1);if(e->far<170)dot(f,o.x,o.y,0);}
-    }
-    if(e->s<0)chain(f,e,tail,5,1);else{chain(f,e,back,4,1);chain(f,e,belly,3,1);}
-    stick(f,e,-34,2,0,-29,4,0);
+    if(e->s<=0)globe(f,e,43,-16,16,roll);
 }
 static void leaps(uint8_t *f,int32_t t){
     static const int16_t stop[4][3]={{-330,720,19600},{-60,270,19600},{4,108,21500},{230,96,31000}}; /* across, how far, which way */
@@ -561,76 +429,14 @@ static void leaps(uint8_t *f,int32_t t){
     grasshopper(f,&e,lim(arc,0,256),t);
 }
 /* In from one side in the distance, once round right in front of you, and on. */
-static void round_you(uint8_t *f,int32_t t,unsigned who){
-    const int32_t all=who==SWIMMER?9000:who==ROLLER?15000:11000;if(t>=all)return;
-    const int32_t part=t*1000/all,on=part<240?part:part<760?240:part-520,a=lim(part-240,0,520)*65536/520;
-    const int32_t x=(on-240)*(who==SWIMMER?260:250)/240+rs(78,a),far=who==SWIMMER?176+rc(80,a):180+rc(78,a);
-    const int back=who==ROLLER;                                /* who rolls a ball goes tail first */
-    const int32_t c=rc(back?16384:-16384,a),s=rs(back?-16384:16384,a);
-    const eye_ e={64+x*100/far,(who==SWIMMER?31+rs(5,t*9):28+31*100/far),far,c,s};
-    if(who==SWIMMER)swimmer(f,&e,t);else beetle(f,&e,t,back);
+static void round_you(uint8_t *f,int32_t t){
+    if(t>=15000)return;
+    const int32_t part=t*1000/15000,on=part<240?part:part<760?240:part-520,a=lim(part-240,0,520)*65536/520;
+    const int32_t x=(on-240)*250/240+rs(78,a),far=180+rc(78,a);
+    const eye_ e={64+x*100/far,28+31*100/far,far,rc(16384,a),rs(-16384,a)}; /* who rolls a ball goes tail first */
+    beetle(f,&e,t);
 }
-/* Out of the depth, slowly turning, and past you. */
-static void adrift(uint8_t *f,int32_t t,unsigned who){
-    if(t>=12000)return;
-    const int32_t near_=ease(t,0,6500),off=ease(t,7500,12000),far=700-near_*590/256+off*20/256,x=-260+near_*250/256+off*150/256,turn=t*9;
-    const eye_ e={64+x*100/far,32+rs(4,t*11)+(256-near_)*rs(8,t*7)/256,far,rc(16384,turn),rs(16384,turn)};
-    if(who!=DISC){globe(f,&e,0,0,who==VOLVOX?27:who==POLLEN?22:19,t*4,who);return;}
-    static const int8_t ring[6][4]={{-8,0,13,13},{-7,0,20,20},{-3,0,25,25},{3,0,25,25},{7,0,20,20},{8,0,13,13}};
-    hull(f,&e,ring,6);
-    const int32_t face=e.s>0?-8:8;                             /* the dimple on the side that you see */
-    if(mag(e.s)>3000){for(int32_t k=0;k<9;++k){const int32_t q=k*4096-4096;stick(f,&e,face,rs(14,q),rc(14,q),face,rs(14,q+4096),rc(14,q+4096));if(k>1&&k<7)stick(f,&e,face,rs(11,q),rc(11,q),face,rs(11,q+4096),rc(11,q+4096));}}
-}
-/* Who it is depends on where. */
-static const uint8_t caller[30]={VOLVOX,ROLLER,SWIMMER,SWIMMER,VOLVOX,BORER,POLLEN,VOLVOX,SWIMMER,VIRUS,
-    HOPPER,VIRUS,BORER,ROLLER,VIRUS,HOPPER,POLLEN,VOLVOX,VIRUS,ROLLER,
-    DISC,SWIMMER,HOPPER,HOPPER,HOPPER,HOPPER,HOPPER,SWIMMER,ROLLER,HOPPER};
-static void calls(uint8_t *f,unsigned who,int32_t t){
-    if(who==HOPPER)leaps(f,t);else if(who==ROLLER||who==BORER||who==SWIMMER)round_you(f,t,who);else if(who)adrift(f,t,who);
-}
-static void put(uint8_t *f,unsigned who,int32_t x,int32_t y,int flap,int turned){
-    if(x>-24&&x<128)art(f,x,y,flap?cast[who].b:cast[who].a,cast[who].h,turned);
-}
-void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms,uint32_t loud){
-    if(model>=30u)return;
-    const int32_t t=(int32_t)(ms%14400000u),scare=(int32_t)(loud>>11);          /* pixels, up to 31 */
-    const int32_t floor=model==3u||model==10u||(model>=23u&&model<=25u)?60:64;
-    for(unsigned i=0;i<sizeof next_to/sizeof next_to[0];++i)if(next_to[i].model==model){
-        const unsigned who=next_to[i].who;const int32_t y=next_to[i].y;
-        put(f,who,next_to[i].x,y,who==BONES?scare>4||(t/500)%4==0:(t/(who==LUNG?1700:900))&1,next_to[i].turned);
-    }
-    for(unsigned k=0;k<3u;++k){
-        const unsigned who=visit[model][k*2u];const int32_t n=visit[model][k*2u+1u],side=(int32_t)((model+k)&1u),h=cast[who].h;
-        for(int32_t i=0;i<n;++i){
-            const uint32_t d=dice(model*64u+k*32u+(uint32_t)i);const int32_t own=t+(int32_t)(d&16383u);
-            if(who==ANT||who==LADY||who==DUNG||who==STAG||who==SNAIL||who==LOUSE||who==BEAR||who==LICE||who==WORM){
-                /* On foot, one behind the other; a bang makes them jump. */
-                const int32_t slow=who==SNAIL?420:who==BEAR||who==WORM?230:who==DUNG?150:who==LOUSE||who==LICE?110:70,gap=who==ANT?14:who==LOUSE?19:47;
-                const int32_t at=((t/slow-i*gap+(int32_t)k*70)%176+176)%176-24,x=side?at:128-at-24;
-                put(f,who,x,floor-h-(scare>9?(scare-9)*(int32_t)(1u+(d>>20)%3u)/4:0),(own/(who==SNAIL||who==WORM?700:slow+40))&1,side);
-                if(who==DUNG)disc(f,side?x-5:x+13,floor-6,5,((own/600)&1)==0);
-            }else if(who==HOP){ /* sits, and is somewhere else */
-                const int32_t leg=own/1700,in=own%1700,e=ease(in,1000,1600),span=(leg*37+e*37/256)%176-24;
-                put(f,who,side?span:104-span,floor-h-e*(256-e)*26/16384,in<=1000||in>=1600,side);
-            }else if(who==SPIDER){ /* down its thread, and up again when it is frightened */
-                const int32_t x=side?8:108,y=lim(20+rs(16,own*5)+rs(3,own*31)-scare,0,46);
-                for(int32_t j=0;j<y;j+=2)dot(f,x+5,j,1);
-                put(f,who,x,y,(own/260)&1,0);
-            }else if(who==FISH||who==SHRIMP||who==RED){ /* a school keeps together, and shoots off as one */
-                const int32_t row=who==RED?20:who==FISH?14+rs(7,t*3):40+rs(5,t*2),at=(t/(who==SHRIMP?75:42)+scare+(int32_t)k*80+(i*(who==RED?25:13)+(int32_t)(d>>8)%7))%200-24;
-                put(f,who,side?at:104-at,row+(int32_t)(d>>16)%27-9+rs(2,own*20)+(who==SHRIMP?6:0),(own/(who==RED?420:130))&1,side);
-            }else if(who==FLEA){ /* a stroke of the arms, up it goes, and slowly it sinks */
-                const int32_t in=own%1300,up=in<260?ease(in,0,260)*9/256:9-(in-260)*9/1040;
-                const int32_t x=((own/160+i*46)%160)-16;
-                put(f,who,side?x:112-x,8+(i*23+(int32_t)(d>>9)%9)%42-up-scare/3,in<260,side);
-            }else{ /* round and round on its own way, by air or by water */
-                const int32_t pace=who==WHITE?1:who==SLIP||who==COPE||who==GERM?2:who==FLUTTER?3:who==HUM?5:6,a=own*pace+(int32_t)(d&65535u),b=own*(pace+1)+(int32_t)(d>>16);
-                const int32_t wide=who==GNAT?20:46,x0=who==GNAT?(side?96:30):58,y0=who==GNAT?16:26,high=who==GNAT?11:20;
-                const int32_t x=x0+rs(wide+scare,a)+rs(6,b*2),y=y0+rs(high+scare/3,b)+rs(3,a*3);
-                put(f,who,x,y,(own/(who==WHITE?700:who==SLIP?300:who==GERM?110:who==COPE?380:who==FLUTTER?190:60))&1,rc(16,a)>0);
-            }
-        }
-    }
-    /* Every half minute somebody comes to have a look at you. */
-    calls(f,caller[model],(t+22000-(int32_t)(model%5u)*900)%31000);
+void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms){
+    const int32_t t=(int32_t)((ms+80000u)%120000u);
+    if(model==28u)round_you(f,t);else if(model==24u)leaps(f,t);
 }
