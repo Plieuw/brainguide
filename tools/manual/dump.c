@@ -16,6 +16,7 @@ static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space
         bg_solid_shape(&wind.solid,surface);in.surface=surface;
     }
     bg_ui_init(&ui);for(unsigned i=0;i<70u;++i){ui.path=ui.spin=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
+    if(!space&&!knob[0]&&!knob[1]&&!knob[2]&&!knob[3])bg_guests_draw(ui.frame,m,3000u+m*777u,0); /* with company, as on the module */
     fwrite(ui.frame,1,1024,f);
 }
 /* 0 asleep, 1 awake, 2 just hit far too hard. */
@@ -32,6 +33,7 @@ static void mood(FILE *f,unsigned m,int how){
 static void walk(FILE *f,unsigned m,unsigned pixels,unsigned spin,int gill){
     bg_ui_input in={{0},{0},7000,(uint8_t)m,2,0,{0},0,0,(int16_t)gill};bg_ui_init(&ui);
     for(unsigned i=0;i<62u;++i){ui.path=pixels*24000u;ui.spin=spin;bg_ui_begin(&ui,&in,i?33u:1u);while(bg_ui_raster(&ui,64)){}}
+    bg_guests_draw(ui.frame,m,15000u+pixels*70u,0);
     fwrite(ui.frame,1,1024,f);
 }
 int main(int argc,char **argv){

@@ -608,6 +608,12 @@ int bg_display_service(void){
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     while(bg_ui_raster(&ui,32u)){}
+    if(!in.shift){                          /* the small ones, but never on top of a word */
+        static uint8_t words[256];
+        for(unsigned i=0;i<256u;++i)words[i]=ui.frame[768u+i];
+        bg_guests_draw(ui.frame,in.model,ui.time,in.energy);
+        if(ui.label_ms)for(unsigned i=0;i<256u;++i)ui.frame[768u+i]=words[i];
+    }
     oled_send();
     return 1;
 }

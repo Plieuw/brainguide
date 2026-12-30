@@ -13,7 +13,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* diatom: glass ribs shimmer */ {{{BG_P_COMB,BG_WAVE,8,60},{BG_P_NOISE,BG_WAVE,8,36},{L,BG_FLOW,8,34}},0,0},
  /* xylem: bubbles rise */ {{{BG_P_SIZE,BG_RISE,5,-34},{BG_P_NOISE,BG_RISE,3,24},{L,BG_RISE,5,12}},0,0},
  /* stoma: opens and closes */ {{{BG_P_FOCUS,BG_WAVE,5,-30},{L,BG_WAVE,5,14},{BG_P_COLOR,BG_CURLED,0,-24}},0,0},
- /* euglena: the whip in front, and it rolls */ {{{L,BG_WAVE,18,18},{BG_P_NOISE,BG_WAVE,18,16},{BG_P_POINT,BG_WAVE,6,20}},0,0},
+ /* tadpoles: a tail that wriggles */ {{{L,BG_WAVE,18,18},{BG_P_NOISE,BG_WAVE,18,16},{BG_P_POINT,BG_WAVE,6,20}},0,0},
  /* lamprey: rows of teeth turn; it bites */ {{{BG_P_COMB,BG_WAVE,2,30},{BG_P_COLOR,BG_WAVE,2,14},{BG_P_BUZZ,BG_FLINCH,0,45}},0,0},
  /* vocal folds: vowels, and a tremble */ {{{BG_P_SIZE,BG_WAVE,3,22},{BG_P_FOCUS,BG_FLOW,3,22},{L,BG_WAVE,22,10}},0,0},
  /* fern: uncurls after every pluck */ {{{BG_P_COLOR,BG_CURLED,0,-34},{BG_P_SIZE,BG_CURLED,0,24},{BG_P_COMB,BG_WAVE,6,16}},0,0},

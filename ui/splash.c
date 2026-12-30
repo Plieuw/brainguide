@@ -39,7 +39,7 @@ static void art(uint8_t *f,int32_t x,int32_t y,picture *rows,int32_t h,int turne
         else if(c=='#')for(int32_t k=0;k<9;++k)dot(f,x+i+k%3-1,y+j+k/3-1,0);
     }
 }
-/* Now and then somebody turns round once, about an upright axis: a soft start, a
+/* Now and then who flies or jumps turns round once, about an upright axis (who walks does not): a soft start, a
  * soft end, and the feet stay where they are. 0 while it looks where it goes. */
 static int32_t pirouette(int32_t t,int32_t every,int32_t takes){
     const int32_t in=t%every;return t<0||in>=takes?0:ease(in,0,takes)*256;
@@ -91,7 +91,7 @@ static picture dung[2][8]={ /* it pushes with its hind legs, head down */
  {"#.......",".###....",".####...","######..",".######.","..#####.","..#.####",".#..##o#"}};
 static picture hopper[2][9]={
  {"#..............",".#......#......","..#....#.#.....",".###..#...#....","#o####.##..#...","############.#.",".###########..#","..#..#...#.....",".#..#....##...."},
- {"...............","...............","#..............",".#.............",".###...........","#o###########..","################","..#...##....###","...##...####..."}};
+ {"...............","...............","#..............",".#.............",".###...........","#o###########..","###############","..#...##....###","...##...####..."}};
 static picture stag[2][8]={
  {"#.#...........","#..#...####...",".#.#.##.####..","..####.######.","..#o##.#######",".#####.######.","..#..#...#....",".#...#....#..."},
  {"#.#...........","#..#...####...",".#.#.##.####..","..####.######.","..#o##.#######",".#####.######.","...#..#..#....","...#.#....#..."}};
@@ -296,8 +296,8 @@ static void garden(uint8_t *f,int32_t t){
         const int32_t u=s-1000,leg=u/620,in=u%620,air=in>220,e=air?(in-220)*256/400:0;
         SPUN(f,132-(leg*256+e)*41/256%ROUND,54-e*(256-e)*22/16384,hopper[air],0,air&&leg%2?e*256:0);
     }
-    {const int32_t at=round_(w,300,18,&over);if(at>=0)SPUN(f,over?132-at:-14+at,over?0:58,ladybird[(w/90)&1],over?2:1,pirouette(s-1500,2600,1000));}
-    {const int32_t at=round_(w,1300,16,&over);if(at>=0)SPUN(f,over?-16+at:132-at,over?0:56,stag[(w/80)&1],over?3:0,pirouette(s-2400,3100,1200));}
+    {const int32_t at=round_(w,300,18,&over);if(at>=0)SPUN(f,over?132-at:-14+at,over?0:58,ladybird[(w/90)&1],over?2:1,0);}
+    {const int32_t at=round_(w,1300,16,&over);if(at>=0)SPUN(f,over?-16+at:132-at,over?0:56,stag[(w/80)&1],over?3:0,0);}
     for(int32_t i=0;i<9;++i){ /* gnats that stayed behind */
         const uint32_t d=dice((uint32_t)i+77u);
         const int32_t x=(int32_t)(d%128u)+rs(9,s*(15+i)+i*9000)+rs(4,s*61+i*5000),y=35+(int32_t)(d>>9&15u)+rs(5,s*(23-i)+i*7000)-(s<500?(500-s)/12:0);
@@ -331,4 +331,206 @@ int bg_splash_draw(uint8_t frame[1024],uint32_t ms){
     const int32_t t=(int32_t)ms;
     grass(frame,t);thinker(frame,t);garden(frame,t);name(frame,t);banner(frame,t);latecomer(frame,t);iris(frame,t);
     return 1;
+}
+/* ------------------------------------------------- who else lives there --- */
+/* The same garden comes to visit the models, everybody where it belongs: water fleas
+ * in the pond, woodlice in the soil, bees on the flowers. They look left. */
+static picture daphnia[2][11]={
+ {"#...#......",".#.#..#....","..##.#.....",".#####.....","#oo####....","#oo#####...","#######o#..",".####o#o#..","..##o##o#..","...#####...",".......###."},
+ {"...........","##...##....","..###......",".#####.....","#oo####....","#oo#####...","#######o#..",".####o#o#..","..##o##o#..","...#####...",".......###."}};
+static picture copepod[2][9]={
+ {"#..........#","##..........",".##...#.....","..######....",".#o#o####.##","..######....",".##...#.....","##..........","#..........#"},
+ {"...........#","..##........","..#...#.....","..######....",".#o#o####.##","..######....","..#...#.....","..##........","...........#"}};
+static picture slipper[2][7]={ /* a paramecium */
+ {"..#.#.#.#...",".#########..","###o##oo###.","####oo#oo###","###########.",".#########..","..#.#.#.#..."},
+ {".#.#.#.#....",".#########..","###o##oo###.","####oo#oo###","###########.",".#########..","...#.#.#.#.."}};
+static picture tardigrade[2][9]={
+ {"....#######...","..##########..",".####o###o###.","#o###o###o####","##########o###","#############.",".##.###.##.##.",".#..#...#...##","#..#...#......"},
+ {"....#######...","..##########..",".####o###o###.","#o###o###o####","##########o###","#############.",".##.###.##.##.","..#...#..#..#.","..#...#..#..#."}};
+static picture snail[2][9]={
+ {".......####...","......#oooo#..",".....#o####o#.","#.#..#o#oo#o#.","#.#..#o#o##o#.",".##..#o#oooo#.","#o#...#o####..","#############.",".#############"},
+ {".......####...","......#oooo#..",".....#o####o#.","....##o#oo#o#.","###..#o#o##o#.",".##..#o#oooo#.","#o#...#o####..",".############.","..############"}};
+static picture spider[2][9]={
+ {"#..#...#..#",".#..###..#.","..#######..","#.##o#o##.#",".#########.","..#######..",".#.#####.#.","#...###...#","...#...#..."},
+ {".#.......#.","#...###...#",".#######.#.","..##o#o##..","###########","..#######..","##.#####.##","....###....","..#.....#.."}};
+static picture woodlouse[2][7]={
+ {"...######....",".##o##o##o#..","###o##o##o##.","#o#o##o##o###","############.","#.#.#.#.#.#.#",".#.#.#.#.#..."},
+ {"...######....",".##o##o##o#..","###o##o##o##.","#o#o##o##o###","############.",".#.#.#.#.#.#.","#.#.#.#.#.#.."}};
+static picture fish[2][7]={
+ {"....##......","..######...#",".#######o.##","#o####o####.","########o.##","..#####....#","....#......."},
+ {"....##......","..######..#.",".#######o##.","#o####o###..","########o##.","..#####...#.","....#......."}};
+static picture shrimp[2][8]={
+ {"##...........",".##..####....","...########..","..#o####o###.",".######o##o##","#..#.#.#..o##","..#.#.#....##","..........###"},
+ {"#............","###..####....","...########..","..#o####o###.",".######o##o##","#...#.#.#.o##","...#.#.#...##","..........###"}};
+static picture bacterium[2][5]={ /* a rod with its flagella */
+ {".#####.......","##o#o##...##.","#######.##..#","##o#o###.....",".#####......."},
+ {".#####....##.","##o#o##..#..#","#######.#....","##o#o####....",".#####......."}};
+static picture redcell[2][8]={ /* a dimple, no nucleus; it tumbles along */
+ {"..#####..",".#######.","###ooo###","##ooooo##","##ooooo##","###ooo###",".#######.","..#####.."},
+ {".........","..#####..",".###o###.","###ooo###","###ooo###",".###o###.","..#####..","........."}};
+static picture whitecell[2][13]={ /* with a nucleus in lobes, always after somebody */
+ {"....##..##...","..########.##",".############","####oo#######","###oooo##ooo.","###oooo#oooo#","####oo##ooo##","######oo#o###",".####oooo####",".####oooo###.","##.###oo####.","...#######...","....##..#...."},
+ {"...##...##...",".####.#####..","############.",".###oo#######",".##oooo##ooo#","###oooo#oooo#","####oo##ooo##","######oo#o##.","#####oooo####",".####oooo####","..####oo###..","..########.##","....#..##...."}};
+static picture featherlouse[2][7]={
+ {"....#..#..#...","....#..#..#...",".####.########","#o###o##o##o##",".####.########","....#..#..#...","....#..#..#..."},
+ {"...#..#....#..","....#..#..#...",".####.########","#o###o##o##o##",".####.########","....#..#..#...",".....#..#..#.."}};
+static picture worm[2][6]={ /* a small earthworm: long and thin, short and thick */
+ {"....................","....................","...............###..","..####.......####o##",".###o####.####o#.###","###...######o##....."},
+ {"....................",".......####.........","......##oo###.......","..######..###o####..",".###o###....####o###","..####.........###.."}};
+/* The neighbours inside somebody. They stay where they are, and breathe. */
+static picture lung[2][22]={ /* the left one of the picture; the other is its mirror image */
+ {"............##..","......###...##..","....######..##..","...###o###..##..","..####oo###.##..","..#####oo#o###..",".#######ooo###..",".###o####oo##...",".####o##oo###...","#####oooo####...","######oo#o###...","####ooo##oo##...","###o##o###o##...","#####oo###o#....","####o##o##o#....","####o###o###....","#########o##....","###########.....","##########......","#######.........","####............","#..............."},
+ {"............##..","............##..","......###...##..","....######..##..","...###oo##..##..","...####oo#o###..","..######ooo##...","..##o####oo##...","..###o##oo##....",".####oooo###....",".#####oo#o##....",".###ooo##oo#....",".##o##o###o#....",".####oo###o#....",".###o##o###.....",".###o###o##.....",".#########......",".########.......",".######.........",".###............",".#..............","................"}};
+static picture kidney[2][11]={
+ {"..####...",".######..","##o#####.","##oo###..","###oo#...","###oo####","##oo###.#","##o#####.",".######.#","..####..#","........#"},
+ {"..####...",".######..","##o#####.","##oo###..","###oo#...","###oo####","##oo###.#","##o#####.",".######.#","..####...","........#"}};
+static picture smallbrain[2][13]={
+ {".......######.......","....####o##o####....","..###o##oo##o##o##..",".##o###o###o##o####.",".#oo#oo##oo##oo##o#.","###o###o###o###o##o#","##o##oo##oo##oo##o##","##oo####oooo###o####",".########..###oo###.","...####.....#######.","............##o#o##.","...........##.###...","...........##......."},
+ {".......######.......","....####o##o####....","..###o###o##o##o##..",".##o##oo###o##o####.",".#o##oo##oo#oo##oo#.","###o###o###o###o##o#","##oo#oo##oo##oo##o##","##o#####oooo###o####",".########..###oo###.","...####.....#######.","............##o#o##.","...........##.###...","...........##......."}};
+static picture ossicles[2][15]={ /* hammer, anvil and stirrup, knocking on the window */
+ {"...............###..","..............#####.","........####..##.##.",".......#############","......######..#####.",".....####.##..####..","....##....##.###....","....#.....#..##.....","...##....##..##.....","..#####..#...##.....",".##...####...##.....",".#......#....##.....",".##...###.....##....","..#####........#....","...............#...."},
+ {"...............###..","..............#####.",".......####...##.##.","......######.#######",".....##############.","....####.##...####..","...##....##..###....","...#.....#...##.....","..##....##...##.....",".#####..#.....##....","##...####.....##....","#......#......##....","##...###.......##...",".#####..........#...","................#..."}};
+typedef struct {picture *a,*b;uint8_t h;} body_;
+#define TWO(p) {p[0],p[1],(uint8_t)(sizeof(p[0])/sizeof(p[0][0]))}
+enum {ANT,HUM,FLUTTER,DRAGON,LADY,DUNG,HOP,STAG,GNAT,FLEA,COPE,SLIP,BEAR,SNAIL,SPIDER,LOUSE,FISH,SHRIMP,GERM,RED,WHITE,LICE,WORM,LUNG,KIDNEY,THINK,BONES,CAST};
+static const body_ cast[CAST]={TWO(ant),TWO(bee),TWO(butterfly),TWO(dragonfly),TWO(ladybird),TWO(dung),TWO(hopper),TWO(stag),TWO(gnat),TWO(daphnia),TWO(copepod),TWO(slipper),TWO(tardigrade),TWO(snail),TWO(spider),TWO(woodlouse),TWO(fish),TWO(shrimp),TWO(bacterium),TWO(redcell),TWO(whitecell),TWO(featherlouse),TWO(worm),TWO(lung),TWO(kidney),TWO(smallbrain),TWO(ossicles)};
+/* Up to three kinds for everybody: who, and how many. Whoever really lives there: what eats
+ * it, what it eats, or what shares the place. */
+static const uint8_t visit[30][6]={
+ {FLEA,4,SLIP,3},      /* Stentor: fresh water, and slippers are what it eats */
+ {WORM,2,ANT,3,LOUSE,1},   /* Earthworm: soil */
+ {FISH,6,SHRIMP,2},    /* Jellyfish: open sea */
+ {FISH,5,SHRIMP,1},    /* Anemone: its fish and its cleaner shrimp */
+ {COPE,5,SLIP,1},      /* Diatom: copepods graze on them */
+ {ANT,7,STAG,1},       /* Xylem: who lives in wood */
+ {LADY,2,SPIDER,1},    /* Stoma: a leaf */
+ {FLEA,3,DRAGON,1,FISH,2},   /* Tadpoles: a pond, and whose young eat them */
+ {FISH,6,FLEA,2},      /* Lamprey: the fish it holds on to */
+ {GERM,6,WHITE,1},     /* Vocal Folds: a sore throat */
+ {SNAIL,1,LOUSE,3},    /* Fern: the forest floor; no flowers, so no bees */
+ {WHITE,2,GERM,3},     /* Neuron: inside somebody, being looked after */
+ {STAG,1,LOUSE,3},     /* Tree Rings: dead wood */
+ {WORM,2,ANT,3,BEAR,1},    /* Roots: soil and moss */
+ {GERM,5,WHITE,1},     /* Cochlea: an ear */
+ {LICE,4,GNAT,5},      /* Feather: a bird's own lice */
+ {GNAT,10,SPIDER,1},   /* Moth: night */
+ {SLIP,4,GERM,4},      /* Amoeba: its dinner */
+ {GERM,8,SLIP,0},      /* Mitosis: a dish that was not quite clean */
+ {GNAT,6,LOUSE,2,WORM,1},   /* Mycelium: fungus gnats, and who eats dead leaves */
+ {RED,8,WHITE,1},      /* Heart: blood */
+ {SHRIMP,3,COPE,4},    /* Fishbone: who tidies up on the sea floor */
+ {SNAIL,1,FLUTTER,2},  /* Tortoise: its food, and butterflies, who drink its tears */
+ {ANT,6,GNAT,6},       /* Flytrap: mostly ants, sometimes something with wings */
+ {LADY,2,HOP,1},       /* Dandelion: a meadow; gone to seed, so no bees */
+ {SNAIL,2,GNAT,8},     /* Toadstool: slugs' cousins and fungus gnats */
+ {HUM,3,FLUTTER,1},    /* Sunflower: who comes for the nectar */
+ {FISH,4,COPE,6},      /* Manta: plankton, and fish who travel along */
+ {DUNG,1,ANT,5},       /* Beetle: a colleague at work */
+ {LADY,2,SPIDER,1}};   /* Tendril: greenfly hunters */
+/* The organs next to it. */
+static const struct {uint8_t model,who,x,y,turned;} next_to[]={
+    {20,LUNG,2,6,0},{20,LUNG,110,6,1},{20,KIDNEY,6,46,0},{20,KIDNEY,113,46,1}, /* Heart: between the lungs */
+    {9,LUNG,0,41,0},{9,LUNG,112,41,1},                                       /* Vocal Folds: where the air comes from */
+    {11,THINK,100,48,0},                                                      /* Neuron: one of many */
+    {14,BONES,104,4,0}};                                                      /* Cochlea: the bones that knock on it */
+/* A grasshopper in three dimensions, head at -x, y down, z away from you. It comes
+ * leaping out of the distance, shows itself all round, and is off again. */
+typedef struct {int32_t x,y,z;} solid_;
+typedef struct {int32_t x,y,far,c,s;} eye_;       /* where it is, and which way it looks */
+static solid_ seen(const eye_ *e,int32_t x,int32_t y,int32_t z){
+    const int32_t across=(x*e->c-z*e->s)/16384,deep=(x*e->s+z*e->c)/16384,d=lim(e->far+deep,40,2000);
+    return (solid_){e->x+across*100/d,e->y+y*100/d,deep};
+}
+static void edge(uint8_t *f,const eye_ *e,const int8_t p[3],const int8_t q[3],int32_t side){
+    const solid_ a=seen(e,p[0],p[1],p[2]*side),b=seen(e,q[0],q[1],q[2]*side);line(f,a.x,a.y,b.x,b.y);
+}
+static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
+    static const int8_t ring[6][4]={{-33,-1,4,3},{-27,-2,8,6},{-19,-2,9,7},{-8,-1,9,7},{12,0,6,5},{34,2,1,1}}; /* x, y, height, width */
+    for(int32_t pass=0;pass<2;++pass)for(int32_t s=-1;s<2;s+=2){ /* what is behind the body first */
+        const int near_=(rc(16,0)*e->c)/16384*s<0;
+        if(near_!=pass)continue;
+        if(pass){ /* the body: dark inside, and only the side that faces you */
+            for(int32_t skin=1;skin>=0;--skin)for(int32_t i=0;i<5;++i)for(int32_t k=0;k<=8;++k){
+                const solid_ c=seen(e,ring[i][0]+(ring[i+1][0]-ring[i][0])*k/8,ring[i][1]+(ring[i+1][1]-ring[i][1])*k/8,0);
+                const int32_t r=(ring[i][2]*8+(ring[i+1][2]-ring[i][2])*k)*100/8/lim(e->far+c.z,40,2000)-!skin;
+                for(int32_t b=-r;b<=r;++b)for(int32_t a=-r;a<=r;++a)if(a*a+b*b<=r*r+r/2)dot(f,c.x+a,c.y+b,skin);
+            }
+            static const int8_t band[7][4]={{-26,-2,7,5},{-14,-2,8,6},{-6,-1,7,6},{3,0,6,5},{11,0,5,4},{18,1,4,3},{25,1,3,2}}; /* its rings, on the side that faces you */
+            if(e->far<220)for(int32_t i=0;i<7;++i)for(int32_t k=0;k<16;++k){
+                const int32_t a=k*4096;solid_ q[2];int32_t faces=0;
+                for(int32_t h=0;h<2;++h){q[h]=seen(e,band[i][0],band[i][1]+rs(band[i][2],a+h*4096),rc(band[i][3],a+h*4096));faces+=q[h].z-(band[i][0]*e->s)/16384;}
+                if(faces<=0&&(i<3||k<7||k>8))line(f,q[0].x,q[0].y,q[1].x,q[1].y);
+            }
+        }
+        static const int8_t hip[3]={0,2,6},hip2[3]={2,7,6},chest[3]={-18,5,5},waist_[3]={-9,6,5},brow[3]={-32,-6,3};
+        const int8_t knee[3]={(int8_t)(15+air*8/256),(int8_t)(-21+air*22/256),12},foot[3]={(int8_t)(19+air*32/256),(int8_t)(15-air*4/256),14};
+        const int8_t toe[3]={(int8_t)(foot[0]+5),(int8_t)(foot[1]+1),14};
+        edge(f,e,hip,knee,s);edge(f,e,hip2,knee,s);edge(f,e,knee,foot,s);edge(f,e,foot,toe,s);
+        const int8_t f1[3]={-24,-1,13},f2[3]={(int8_t)(-27-air*6/256),(int8_t)(15-air*6/256),16},m1[3]={-6,-1,14},m2[3]={(int8_t)(-3+air*6/256),(int8_t)(15-air*4/256),17};
+        edge(f,e,chest,f1,s);edge(f,e,f1,f2,s);edge(f,e,waist_,m1,s);edge(f,e,m1,m2,s);
+        const int8_t a1[3]={-42,(int8_t)(-20+rs(3,t*37)),7},a2[3]={-55,(int8_t)(-26+rs(5,t*37)),14};
+        edge(f,e,brow,a1,s);edge(f,e,a1,a2,s);
+        if(air>40){ /* the wings, out only in the air, and beating */
+            const int32_t up=rs(14,t*700);static const int8_t root[3]={-13,-8,4};
+            const int8_t w1[3]={-6,(int8_t)(-16-up),30},w2[3]={12,(int8_t)(-15-up),36},w3[3]={26,(int8_t)(-9-up/2),20},w4[3]={16,-6,5};
+            edge(f,e,root,w1,s);edge(f,e,w1,w2,s);edge(f,e,w2,w3,s);edge(f,e,w3,w4,s);edge(f,e,root,w2,s);edge(f,e,root,w3,s);
+        }else{static const int8_t c1[3]={-14,-9,3},c2[3]={33,-6,3},c3[3]={30,1,5};edge(f,e,c1,c2,s);edge(f,e,c2,c3,s);} /* folded away */
+        if(pass||e->c*(e->c<0?-1:1)<9000){const solid_ o=seen(e,-29,-4,6*s);const int32_t r=e->far<200?2:1;disc(f,o.x,o.y,r,1);}
+    }
+}
+static void leaps(uint8_t *f,int32_t t){
+    static const int16_t stop[4][3]={{-330,720,19600},{-60,270,19600},{4,108,21500},{230,96,31000}}; /* across, how far, which way */
+    static const int16_t when[3][2]={{0,1300},{1900,3000},{6200,7600}};
+    if(t>=7600)return;
+    int32_t leg=t<1900?0:t<6200?1:2;const int32_t k=ease(t,when[leg][0],when[leg][1]),flat=lim((t-when[leg][0])*256/(when[leg][1]-when[leg][0]),0,256);
+    const int32_t far=stop[leg][1]+(stop[leg+1][1]-stop[leg][1])*flat/256,x=stop[leg][0]+(stop[leg+1][0]-stop[leg][0])*flat/256,arc=flat*(256-flat)/64;
+    const int32_t turn=leg==0?19600:leg==1?19600+(21500-19600)*k/256+(int32_t)((int64_t)ease(t,3300,5900)*(65536+9500)/256):31000;
+    const eye_ e={64+x*100/far,28+20*100/far-arc*(leg==2?6:9)/100*100/far*(far>200?2:1),far,rc(16384,turn),rs(16384,turn)};
+    grasshopper(f,&e,lim(arc,0,256),t);
+}
+static void put(uint8_t *f,unsigned who,int32_t x,int32_t y,int flap,int turned){
+    if(x>-24&&x<128)art(f,x,y,flap?cast[who].b:cast[who].a,cast[who].h,turned);
+}
+void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms,uint32_t loud){
+    if(model>=30u)return;
+    const int32_t t=(int32_t)(ms%14400000u),scare=(int32_t)(loud>>11);          /* pixels, up to 31 */
+    const int32_t floor=model==3u||model==10u||(model>=23u&&model<=25u)?60:64;
+    for(unsigned i=0;i<sizeof next_to/sizeof next_to[0];++i)if(next_to[i].model==model){
+        const unsigned who=next_to[i].who;const int32_t y=next_to[i].y;
+        put(f,who,next_to[i].x,y,who==BONES?scare>4||(t/500)%4==0:(t/(who==LUNG?1700:900))&1,next_to[i].turned);
+    }
+    for(unsigned k=0;k<3u;++k){
+        const unsigned who=visit[model][k*2u];const int32_t n=visit[model][k*2u+1u],side=(int32_t)((model+k)&1u),h=cast[who].h;
+        for(int32_t i=0;i<n;++i){
+            const uint32_t d=dice(model*64u+k*32u+(uint32_t)i);const int32_t own=t+(int32_t)(d&16383u);
+            if(who==ANT||who==LADY||who==DUNG||who==STAG||who==SNAIL||who==LOUSE||who==BEAR||who==LICE||who==WORM){
+                /* On foot, one behind the other; a bang makes them jump. */
+                const int32_t slow=who==SNAIL?420:who==BEAR||who==WORM?230:who==DUNG?150:who==LOUSE||who==LICE?110:70,gap=who==ANT?14:who==LOUSE?19:47;
+                const int32_t at=((t/slow-i*gap+(int32_t)k*70)%176+176)%176-24,x=side?at:128-at-24;
+                put(f,who,x,floor-h-(scare>9?(scare-9)*(int32_t)(1u+(d>>20)%3u)/4:0),(own/(who==SNAIL||who==WORM?700:slow+40))&1,side);
+                if(who==DUNG)disc(f,side?x-5:x+13,floor-6,5,((own/600)&1)==0);
+            }else if(who==HOP){ /* sits, and is somewhere else */
+                const int32_t leg=own/1700,in=own%1700,e=ease(in,1000,1600),span=(leg*37+e*37/256)%176-24;
+                put(f,who,side?span:104-span,floor-h-e*(256-e)*26/16384,in<=1000||in>=1600,side);
+            }else if(who==SPIDER){ /* down its thread, and up again when it is frightened */
+                const int32_t x=side?8:108,y=lim(20+rs(16,own*5)+rs(3,own*31)-scare,0,46);
+                for(int32_t j=0;j<y;j+=2)dot(f,x+5,j,1);
+                put(f,who,x,y,(own/260)&1,0);
+            }else if(who==FISH||who==SHRIMP||who==RED){ /* a school keeps together, and shoots off as one */
+                const int32_t row=who==RED?20:who==FISH?14+rs(7,t*3):40+rs(5,t*2),at=(t/(who==SHRIMP?75:42)+scare+(int32_t)k*80+(i*(who==RED?25:13)+(int32_t)(d>>8)%7))%200-24;
+                put(f,who,side?at:104-at,row+(int32_t)(d>>16)%27-9+rs(2,own*20)+(who==SHRIMP?6:0),(own/(who==RED?420:130))&1,side);
+            }else if(who==FLEA){ /* a stroke of the arms, up it goes, and slowly it sinks */
+                const int32_t in=own%1300,up=in<260?ease(in,0,260)*9/256:9-(in-260)*9/1040;
+                const int32_t x=((own/160+i*46)%160)-16;
+                put(f,who,side?x:112-x,8+(i*23+(int32_t)(d>>9)%9)%42-up-scare/3,in<260,side);
+            }else{ /* round and round on its own way, by air or by water */
+                const int32_t pace=who==WHITE?1:who==SLIP||who==COPE||who==GERM?2:who==FLUTTER?3:who==HUM?5:6,a=own*pace+(int32_t)(d&65535u),b=own*(pace+1)+(int32_t)(d>>16);
+                const int32_t wide=who==GNAT?20:46,x0=who==GNAT?(side?96:30):58,y0=who==GNAT?16:26,high=who==GNAT?11:20;
+                const int32_t x=x0+rs(wide+scare,a)+rs(6,b*2),y=y0+rs(high+scare/3,b)+rs(3,a*3);
+                put(f,who,x,y,(own/(who==WHITE?700:who==SLIP?300:who==GERM?110:who==COPE?380:who==FLUTTER?190:60))&1,rc(16,a)>0);
+            }
+        }
+    }
+    /* Sometimes, among plants, by land: somebody comes to have a look at you. */
+    if((0x37C09400u>>model)&1u)leaps(f,(t+22000-(int32_t)(model%5u)*900)%31000);
 }

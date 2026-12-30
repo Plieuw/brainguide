@@ -32,7 +32,7 @@ instrument its physics comes from.
 | Diatom | recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
 | Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
 | Stoma | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
-| Euglena | transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
+| Tadpoles | transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
 | Lamprey | lip and reed | Throat | Reed | Drone | Snarl | yellow brass | yellow brass |
 | Vocal Folds | jet and reed | Vowel | Whisper | Choir | Voice | glass | glass |
 | Fern | guitar | Wire | Pluck | Sustain | Fret | nylon | cedar |
@@ -76,7 +76,7 @@ without a cable half. The display shows the turn of the knob itself.
 | Diatom | LFO | Ring mod |
 | Xylem | Noise | Env |
 | Stoma | LFO | Phase |
-| Euglena | Drift | Shift |
+| Tadpoles | Drift | Shift |
 | Lamprey | Env | Ring mod |
 | Vocal Folds | Drift | Shift |
 | Fern | Dice | Shift |
@@ -122,7 +122,7 @@ It is there to keep models of the same kind apart.
 ### Cross modulation
 
 Of two models that lay close together, one has two sources that bend each other.
-In Jellyfish, Euglena, Lamprey and Tree Rings the second oscillator also listens
+In Jellyfish, Tadpoles, Lamprey and Tree Rings the second oscillator also listens
 to the first (`cross` in `seconds[]`). It is phase modulation both ways at
 whole ratios to the note, so the note stays put.
 Feather, Mitosis and Tortoise have no oscillator: there the object itself is one
@@ -150,7 +150,7 @@ or no note would ever end.
 | Diatom | HARM + TIMBRE: main to breath | MORPH + BITE: body to far | TIMBRE + MORPH: side to main |
 | Xylem | TIMBRE + BITE: body to main | HARM + MORPH: main to breath | HARM + TIMBRE: far to side |
 | Stoma | HARM + BITE: main to breath | HARM + TIMBRE: far to main | TIMBRE + MORPH: body to side |
-| Euglena | HARM + MORPH: body to breath | TIMBRE + BITE: main to side | MORPH + BITE: far to main |
+| Tadpoles | HARM + MORPH: body to breath | TIMBRE + BITE: main to side | MORPH + BITE: far to main |
 | Lamprey | HARM + TIMBRE: main to breath | MORPH + BITE: side to main | HARM + MORPH: body to far |
 | Vocal Folds | TIMBRE + MORPH: body to main | HARM + BITE: far to breath | HARM + TIMBRE: main to side |
 | Fern | HARM + TIMBRE: body to main | TIMBRE + BITE: side to far | HARM + MORPH: main to side |
@@ -252,7 +252,7 @@ drawing of eight of them shows how far it is open.
 | Diatom | Band-pass, two to four octaves up | TIMBRE | |
 | Xylem | Echo, 310 ms | MORPH | small drops follow each drop |
 | Stoma | Low-pass | TIMBRE | the pore |
-| Euglena | Quick, thin comb | TIMBRE | |
+| Tadpoles | Quick, thin comb | TIMBRE | the tails |
 | Heart | Echo, 235 ms | MORPH | the second beat |
 | Fishbone | Comb, wider when loud | HARMONICS | |
 | Tortoise | Hollow band-pass | HARMONICS | |
@@ -369,12 +369,29 @@ the latest. The same holds for the space when MODEL is pressed again.
 Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
 Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
 Beetle go straight across, head first, slowly: half a minute or so to come round. Louder playing hurries them. Every ten
-seconds or so the flat ones turn right round on their axis. They start in the middle
-when chosen. Euglena always swam. What has roots, or is part of somebody, stays.
+seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
+Lamprey, Tortoise and Beetle lie flat and are seen from above, so they only turn in the
+plane, as in a dish; the diatom glides along its slit. They start in the middle
+when chosen. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and a loud note scares them apart. What has roots, or is part of somebody, stays.
 
 What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
-Fern, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
+Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
 holds on to its stem. They bend more the further they are from there.
+
+### Who else lives there
+
+Every model has company, drawn over its picture: whoever really lives there, eats it or
+is eaten by it. Water fleas and slipper animalcules around Stentor, copepods grazing on
+the diatom, fish at the anemone and the lamprey, woodlice and ants in the soil, lice on
+the feather, bacteria and a white blood cell in the throat, the ear and around the
+neuron, red blood cells through the heart, bees on the sunflower, and butterflies at the
+tortoise because they drink its tears. The whole list, with the reasons, is `visit[]` in
+`ui/splash.c`. Loud playing makes them jump or
+scatter. Small earthworms crawl through the soil. Next to what is inside somebody are the
+organs it belongs to: lungs and kidneys at the heart, lungs under the vocal folds, a brain
+at the neuron, the ear bones at the cochlea. Every half minute, where there are plants, a
+grasshopper drawn in three dimensions leaps out of the distance, turns all the way round
+in front of you and is off. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 

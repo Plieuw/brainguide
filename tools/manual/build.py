@@ -68,7 +68,7 @@ BOWL = {13: (("huddles together", ""), ("stretches in all directions", ""))}
 # What core/critter.c makes each of them do, for the ear.
 LISTEN = [
     "the lashes beating, and a shy little shrink when you touch it", "a squeeze that travels from nose to tail", "every pulse of the bell", "arms swaying, after a moment of hiding",
-    "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "the pore opening and closing", "the tiny whip in front", "teeth turning, right after the bite", "vowels wandering about, and a tremble",
+    "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "the pore opening and closing", "tails, wriggling, and then a little rest", "teeth turning, right after the bite", "vowels wandering about, and a tremble",
     "the frond uncurling after every pluck", "a spark racing down the tail", "another ring being added", "it reaching down and bumping into things", "a note walking in at the bright end and out at the dark one",
     "a rustle, then a flutter", "wings", "it changing its mind about its shape", "one becoming two becoming one", "little messages in the threads",
     "lub, and then dub. Play faster and its heart races", "ribs rattling one after the other", "a shell in no hurry at all", "the snap, and then it slowly opening again", "seeds leaving in gusts", "spores drifting down",
@@ -85,7 +85,7 @@ ABOUT = [
     ("a recorder", "Lives in a tiny glass box with one slit in it. Very tidy. Whistles through the gap."),
     ("a pan flute", "A row of straws with bubbles going up. Always thirsty."),
     ("a clarinet", "A pair of green lips on the bottom of a leaf. Gossips when the sun is out."),
-    ("a flute", "They all swim the same way and none of them knows why. Lovely whistlers."),
+    ("a flute", "Forty of them in one heap. Say something loud and they are all somewhere else. Lovely whistlers, will be frogs."),
     ("a kazoo with ambitions", "All mouth, all teeth, no manners. Would like a hug. Do not hug it."),
     ("a ghost doing choir practice", "You have a pair of these in your neck. These two have learned to sing without you."),
     ("a guitar", "Shy. Rolled up most of the time. Pluck it and it peeks out."),
@@ -112,7 +112,7 @@ ABOUT = [
 # What lives in the feedback of each, gills[] in core/wind.c. Which way it goes is in the table there.
 GILL = {0: "a funnel that opens wide when it shouts", 1: "a lump that crawls from nose to tail and rubs out colours on its way", 2: "water. Everything wobbles a little",
         3: "a curtain, slowly opening and closing", 4: "a glass pipe that only likes the high bits", 5: "drops that fall up, and then the same drops again", 6: "the pore itself. Open is bright, shut is dark",
-        7: "a whip, going swish swish swish", 20: "a second heart, a moment later", 21: "a comb made of ribs", 22: "a hollow shell with somebody humming in it", 23: "a trap. Hit it hard, and it shuts on the sound",
+        7: "a tail, going swish swish swish", 20: "a second heart, a moment later", 21: "a comb made of ribs", 22: "a hollow shell with somebody humming in it", 23: "a trap. Hit it hard, and it shuts on the sound",
         28: "a lid that keeps the rumble out", 29: "a spring that sends everything back, sproing"}
 PANEL = ["HARMONICS", "TIMBRE", "MORPH", "FM"]
 PAIRS = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]

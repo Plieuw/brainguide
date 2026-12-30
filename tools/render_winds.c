@@ -14,7 +14,7 @@ int main(int argc,char **argv){
     const int expressive=argc==3&&!strcmp(argv[2],"expressive");
     if(argc==3&&!expressive)return 2;
     const unsigned frames=BG_WIND_RATE*2u;
-    const char *names[]={"stentor","earthworm","jellyfish","anemone","diatom","xylem","stoma","euglena","lamprey","vocal-folds","fern","neuron","tree-rings","roots","cochlea","feather","moth","amoeba","mitosis","mycelium","heart","fishbone","tortoise","flytrap","dandelion","toadstool","sunflower","manta","beetle","tendril"};
+    const char *names[]={"stentor","earthworm","jellyfish","anemone","diatom","xylem","stoma","tadpoles","lamprey","vocal-folds","fern","neuron","tree-rings","roots","cochlea","feather","moth","amoeba","mitosis","mycelium","heart","fishbone","tortoise","flytrap","dandelion","toadstool","sunflower","manta","beetle","tendril"};
     if(!bg_wind_init(&w,BG_WIND_RATE))return 2;
     for(unsigned m=0;m<(expressive?BG_MODEL_COUNT:BG_ALL_MODELS);++m){
         char path[512];

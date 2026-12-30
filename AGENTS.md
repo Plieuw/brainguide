@@ -197,7 +197,7 @@ real overflows in the grids.
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |
 | Pitch at half knob travel | within 25 cents |
 | Reverb T60 | 0.12 s to 28 s, then self-sustaining |
-| Overlap at noon | nearest pair Stentor and Euglena, 7.3 (was 3.8) |
+| Overlap at noon | nearest pair Stentor and Tadpoles, 7.3 (was 3.8) |
 | Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
@@ -241,7 +241,7 @@ come back when it has been easy for a while, or with the next model. Hold BANK t
    kit uses BRAINIAC's web installer with self-chosen files. That route is
    untested with our files.
 4. The heaviest models leave almost no margin; the reverb may switch itself off.
-   Euglena and Vocal Folds lose their
+   Tadpoles and Vocal Folds lose their
    identity most easily.
 5. Model and reverb settings are stored since 0.12; not yet confirmed on the module.
 6. Nobody has judged the sound by ear on speakers. The simulator is the quickest
