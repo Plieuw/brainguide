@@ -38,7 +38,8 @@ PAGES = {
         "LISTEN": f"""<h2>4. Spelen</h2>
 <p><strong>Dit is veel harder dan de testtoon:</strong> tot negen keer de spanning. Zonder kabels begint het eerste model, Stentor, meteen te blazen. Draai de mixer heel langzaam open.</p>
 <ul>
-<li>Op het scherm beweegt een beestje. Zie je dat, dan loopt de firmware.</li>
+<li>Eerst speelt er een filmpje van 18 seconden met insecten. Het geluid is er dan al. Een knop indrukken of ergens aan draaien slaat het over.</li>
+<li>Daarna beweegt er een beestje op het scherm. Zie je dat, dan loopt de firmware.</li>
 <li>MODEL kiest het volgende model, BANK de volgende bank van tien. Allebei tegelijk speelt de noot opnieuw.</li>
 <li>FREQ en V/OCT maken de toonhoogte. De snaren en slagmodellen wachten op een trigger, of op een nieuwe noot als TRIG leeg is.</li>
 <li>Houd MODEL ingedrukt: dan regelen de knoppen de galm.</li>
@@ -47,7 +48,8 @@ PAGES = {
 <h2>Wat ik graag terug hoor</h2>
 <ul>
 <li>Houd BANK een seconde ingedrukt. Welk getal staat er achter CPU bij Stentor, en bij Mycelium (bank 2, nummer 10)?</li>
-<li>Klopt de toonhoogte, en doen alle knoppen wat?</li>
+<li>Klopt de toonhoogte, en doen alle knoppen wat? FREQ blijft hangen op zuivere noten; dat hoort zo.</li>
+<li>Blijft het geluid stil staan als je nergens aan draait?</li>
 <li>Verschijnt er een melding? NO CAL: de stemming is bij benadering. NO KNOBS: de knoppen worden niet gelezen. REVERB OFF: dit model is te zwaar met galm; bij het volgende model komt de galm terug.</li>
 </ul>
 <h2>Loopt hij vast?</h2>
