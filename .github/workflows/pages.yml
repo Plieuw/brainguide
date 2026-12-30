@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6f1a444a675b01b14dab13c1123edfdb74414eb5
+          ref: 741a4b5cc610b4af4f5fc624cb1f080e83aafa96
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
       - run: make guide-page
       - run: |
