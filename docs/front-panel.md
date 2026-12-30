@@ -281,6 +281,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | TRIG, cable in | Winds and bows sound while it is high, at least 80 ms. Strings and bowl strike |
 | TRIG, no cable | Winds and bows sound continuously. A pitch step of over half a semitone strikes strings and bowl |
 | V/OCT with TRIG on strings | A step waits for the trigger, so the ringing note does not jump. Bends under 0.8 semitone are followed |
+| FM, cable in | The FM knob sets how much of it goes to the FM knob's own effect. Stentor, Earthworm, Roots and Moth use it for oscillator sync instead: one volt an octave with the knob fully right, upside down to the left, nothing at noon |
 | LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
 | MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger |
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
@@ -291,6 +292,20 @@ Plug detection exists for TRIG, LEVEL, TIMBRE, FM and MORPH. The module's own
 calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
+
+### Oscillator sync
+
+Four models lie close to another one, so their source is no longer a phase that
+bends but a hard-synced oscillator: Stentor and Earthworm in the mouth of the pipe,
+Roots and Moth in the bow. It runs faster than the note and starts again with
+every period of the note, with some plain sine
+of the note underneath. The note stays in tune; a ridge of overtones moves.
+Breath, attack and the FM knob move the ridge a little, a cable in FM moves it
+over octaves. The restarts are band limited.
+
+The clock is always the note itself. The FM jack is read 1500 times a second,
+like every input, which suits envelopes, LFOs and sequencers. It is too slow to
+take the sync pulses of another oscillator.
 
 ## Status
 

@@ -66,6 +66,7 @@ typedef struct {
     /* Breath, bow force or stroke. 0 to BG_NATURAL is normal playing, from there
      * to 32767 is more than the instrument can take. */
     int16_t level;
+    int16_t sync;                       /* octaves Q12 for the synced oscillator, from the FM jack; see bg_wind_synced */
     uint8_t alive;                      /* the creature moves, see critter.h; 0 is the bare instrument */
 } bg_panel;
 #define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
@@ -125,6 +126,7 @@ typedef struct {
     int32_t late[2][4];
     /* What the parameters come to, worked out when they move: see settle(). */
     struct {int32_t rough,chiff,comb,point,buzz,gain[2],pd,attack,index;} now;
+    int32_t sync,sync_goal;   /* how far the FM jack pushes the synced oscillator up, Q20 */
     uint32_t second,bent;     /* the second oscillator, and the phase it bent last time */
     int32_t second_out;
     int32_t correction[BG_VECTOR_PORTS]; /* of each delay, for the loss filter and a hard pluck */
@@ -173,6 +175,8 @@ void bg_wind_panel(bg_wind *w,const bg_panel *p);
 /* Knob position after CV and envelope, -32767..32767. */
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
 /* The same after everything else in the model has pulled at it, for a display. */
+/* Nonzero for models whose source is a hard-synced oscillator. */
+int bg_wind_synced(unsigned model);
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);
 /* Short label for the display, or zero. */
 const char *bg_wind_knob_name(unsigned model,unsigned knob);

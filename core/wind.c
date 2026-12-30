@@ -196,43 +196,43 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 };
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
-    {  18, -15},
-    { -36, -18},
-    { -30, -73},
-    {   8,  24},
-    { -12, -51},
-    { -26,  11},
-    { -24, -64},
-    {   9, -30},
-    { -34, -94},
-    {   5,-113},
-    {  26,  44},
-    {  22,-120},
+    {  60,  48},
+    { -23,  -9},
+    { -31, -73},
+    {   4,  21},
+    { -12, -50},
+    { -26,  10},
+    { -24, -65},
+    {   9, -16},
+    { -34, -95},
+    {   5,-117},
+    {  25,  43},
+    {  21,-119},
     {  39, -11},
-    {  46,  -8},
-    {  -7, -44},
-    {  26,  35},
-    {  55, -10},
-    {  -4,  33},
+    {  34, -20},
+    { -21, -50},
+    {  25,  33},
+    {  30,   6},
+    {  -3,  33},
     {  11,   0},
-    {  21,  13},
+    {  21,   7},
     { -35, -75},
     {  -5, -21},
-    { -24, -46},
-    {  25,-108},
-    { -18, -59},
-    {   6, -26},
-    { -19, -63},
-    {   2, -35},
+    { -24, -47},
+    {  25, -94},
+    { -20, -66},
+    {   5, -26},
+    { -19, -65},
+    {   2, -39},
     {-120,-120},
-    { -15, -32},
+    { -13, -31},
 };
 const char *bg_wind_knob_name(unsigned model,unsigned knob){
     return model<BG_ALL_MODELS&&knob<BG_KNOBS?macros[model][knob].name:0;
 }
 void bg_panel_center(bg_panel *p){
     for(unsigned i=0;i<BG_KNOBS;++i){p->knob[i]=i==BG_KNOB_BITE?0:16384;p->cv[i]=0;}
-    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->alive=0;
+    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->sync=0;p->alive=0;
 }
 /* 2^x for |x| < 8, both Q12; within 0.3%. */
 static int32_t exp2_q12(int32_t x){
@@ -432,13 +432,32 @@ static const second seconds[BG_STRING_MODELS+BG_WIND_MODELS]={
  {0,0,0,0,0}, /* plucked or struck */
  {0,0,0,0,0} /* plucked or struck */
 };
+/* Models that lie close to another one have a hard-synced oscillator where the
+ * others bend a phase. It runs faster than the note and starts again with every
+ * period of the note, so the note stays in tune and what moves is a ridge of
+ * overtones. rest: its speed against the note, Q12, when nothing pushes; reach:
+ * how much faster at full depth, which follows breath, attack, knobs and, for
+ * the bow, grit. note: share of a plain sine at the note itself, percent,
+ * which keeps its foot on the ground however high the ridge climbs. A cable in FM drives it at one volt an octave. */
+typedef struct {uint16_t rest,reach;uint8_t note;} synced;
+static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
+ /* trumpet: a blare that climbs with the breath, against Flute and Trombone */ {6144,36000,40},
+ /* trombone: hardly climbs, a fixed throat, against Trumpet and Flugelhorn */ {6144,6000,30},
+ {0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},
+ {0,0,0},{0,0,0},{0,0,0},
+ /* contrabass: the string slips twice and a bit in every period, against Flugelhorn */ {9216,16000,40},
+ {0,0,0},{0,0,0},
+ /* viola: the same, and more often with grit and a heavy bow, against Cello */ {9216,50000,40},
+ {0,0,0},{0,0,0},{0,0,0}
+};
+int bg_wind_synced(unsigned model){return model<BG_MODEL_COUNT&&syncs[model].rest!=0;}
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
     const bg_panel *p=&w->panel;
     if(k>=BG_KNOBS)return 0;
     int32_t x=k==BG_KNOB_BITE?p->knob[k]:clip(2*((int32_t)p->knob[k]-16384),-32767,32767);
     const int patched=(p->patched>>k)&1u;
     if(k==BG_KNOB_HARMONICS)x+=p->cv[k];
-    else if(k==BG_KNOB_BITE){if(patched)x=2*mul(p->cv[k],p->knob[k]);}
+    else if(k==BG_KNOB_BITE){if(patched)x=bg_wind_synced(w->model)?0:2*mul(p->cv[k],p->knob[k]);}
     /* Twice over: one source can sweep from one end of the knob to the other. */
     else x+=2*mul(patched?p->cv[k]:let_in(w,k==BG_KNOB_MORPH),k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
     return clip(x,-32767,32767);
@@ -597,6 +616,7 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
     }
 }
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned k){
+    if(k==BG_KNOB_BITE&&w->panel.sync&&bg_wind_synced(w->model))return clip(w->panel.sync*4,-32767,32767); /* the drawing goes along */
     return k<BG_KNOBS?clip(bg_wind_knob_value(w,k)+(bg_organism_organ(&w->life,k)+bg_organism_organ(&w->life,k+4u))/3,-32767,32767):0;
 }
 /* One heartbeat: knobs, force, sound and all parameters go in; what comes out
@@ -793,6 +813,35 @@ static uint32_t bent_phase(bg_wind *w,int32_t heard,int32_t onset,int32_t breath
     const int32_t index=mul(clip(w->now.index+onset*p->onset/100,0,32767),clip(breath*11/8,0,32767));
     return w->phase+((uint32_t)mul(w->second_out,index)<<16);
 }
+/* How fast the synced oscillator runs now, Q12: never slower than the note, and
+ * at most a fifth of the sample rate. */
+static int32_t sync_ratio(bg_wind *w,int32_t depth){
+    const synced *p=&syncs[w->model];
+    w->sync+=(w->sync_goal-w->sync)>>6;
+    const int32_t x=(int32_t)(((int64_t)(p->rest+mul(clip(depth,0,32767),p->reach))*w->sync)>>20),most=(int32_t)(UINT32_C(858993459)/((w->step>>12)+1u));
+    return clip(x,4096,most>4096?most:4096);
+}
+/* A sine that starts again with every period of the note. The jump that makes is
+ * rounded off with its own size. bend: phase from the second oscillator. */
+static int32_t sync_sine(const bg_wind *w,uint32_t bend,int32_t ratio){
+    const uint32_t at=(uint32_t)(((uint64_t)w->phase*(uint32_t)ratio)>>12);
+    int32_t s=bg_sine_q15(at+bend);
+    if(w->phase<w->step||0u-w->phase<w->step){
+        const int32_t jump=bg_sine_q15(bend)-bg_sine_q15(((uint32_t)ratio<<20)+bend);
+        s+=mul(bg_blep(w->phase,w->step),jump/2);
+    }
+    return s;
+}
+/* The same for the slip and stick of a bow: a ramp, as bow_tick makes it. */
+static int32_t sync_ramp(const bg_wind *w,uint32_t bend,int32_t ratio){
+    const uint32_t phase=(uint32_t)(((uint64_t)w->phase*(uint32_t)ratio)>>12)+bend;
+    const int32_t s=(int32_t)(phase>>16)-32768;
+    if(w->phase<w->step||0u-w->phase<w->step){
+        const int32_t jump=(int32_t)(bend>>16)-(int32_t)((((uint32_t)ratio<<20)-1u+bend)>>16);
+        return s+mul(bg_blep(w->phase,w->step),jump/2);
+    }
+    return s-bg_blep(phase,(uint32_t)(((uint64_t)w->step*(uint32_t)ratio)>>12));
+}
 /* Two-segment phase distortion of the sine. A smaller knee moves energy into
  * even and odd harmonics; it never gets shorter than three samples. */
 static int32_t pd_sine(uint32_t phase,uint32_t step,int32_t depth){
@@ -917,8 +966,8 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
  * a decibel, from tools/level_models.py (ITU-R BS.1770 weighting, loudest 200
  * ms, all knobs at noon). The one ceiling comes after this. */
 static const int8_t loudness[BG_ALL_MODELS][7]={
-    { 120,  99,  62,  37,  17,  -6, -15},
-    { 120,  64,  28,  -2, -21, -19, -13},
+    {  50,  20,  -4, -22, -30,   3,   0},
+    {  73,  42,  11, -18, -24, -21,  -2},
     { 120,  83,  58,  33,  16,  24,  23},
     { 120,  59,   8,  -9,   6,  26,  41},
     { 120,  81,  59,  49,  34,  25,  20},
@@ -926,16 +975,16 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 113,  76,  51,  30,  14,  18,   3},
     {  90,  74,  63,  42,  38,  39,  44},
     {  41,  14,  27,  11, -15, -41,  45},
-    { 120, 120, 102,  59,   3,  13,  64},
+    { 120, 120, 102,  59,   3,  13,  63},
     { 120, 120, 103, 113, 120, 120, 120},
-    { 120, 120, 120,  98,  53,  55,   4},
+    { 120, 120, 120,  97,  53,  55,   4},
     { 120, 103,  64,   8,  -2,  12,   6},
-    { 116,  78,  62,  38,  40,  52,  62},
-    { 120,  99,  79, 103,  74,  94, 120},
+    { 116,  78,  66,  38,  34,  44,  65},
+    { 120,  99,  79, 103,  73,  94, 120},
     {  93,  93,  83,  79,  70,  66, 120},
-    { 120, 120,  88,  54,  11,  -9,  26},
+    { 120, 120, 110,  58,  45,  12,  43},
     { 114, 114, 107, 119, 120, 120, 120},
-    { 103,  82,  74,  83, 103, 116, 106},
+    { 103,  82,  74,  83, 103, 116, 105},
     { 120, 120, 102, 107, 117, 120, 120},
     { 108,  85, 112, 107, 120, 120, 120},
     { 100,  82,  96, 109, 120, 120, 120},
@@ -1033,7 +1082,7 @@ static int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames);
 int bg_wind_select(bg_wind *w,unsigned m){
     if(m>=BG_ALL_MODELS||w->rate<64000u||w->rate>96000u)return 0;
     if(m>=BG_MODEL_COUNT){
-        w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=0;
+        w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=0;w->sync=w->sync_goal=1<<20;
         fresh(w);arrive(w);
         for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)w->tail[n].courses=w->tail[n].used=w->tail[n].ready=0;
         bg_allpass_clear(&w->spatial);
@@ -1041,7 +1090,7 @@ int bg_wind_select(bg_wind *w,unsigned m){
         (void)solid_pitch(w,bg_wind_info(m)->pitch_millihz);w->gain=w->gain_goal;
         return 1;
     }
-    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=0;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
+    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=0;w->sync=w->sync_goal=1<<20;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
     w->body_low=0;w->body_mid=0;w->bridge_previous=0;for(unsigned c=0;c<2;++c){w->pluck_total[c]=0;w->pluck_remaining[c]=0;w->pluck_position[c]=0;}w->pluck_level=0;w->string_gate=0;w->pluck_pending=1;
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
     bg_allpass_clear(&w->spatial);
@@ -1323,7 +1372,7 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
     const int32_t depth=mul(w->now.pd,breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     const uint32_t phase=bent_phase(w,a,onset,breath);
-    int32_t s=p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
+    int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
     if(w->split|w->split_goal){
         if(!w->odd){
         }else if(w->partial!=w->partial_goal){          /* cross over at the bottom: an audible crack */
@@ -1405,7 +1454,8 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
     const int32_t velocity=mul(returned,21000);
     const uint32_t phase=bent_phase(w,returned,onset,breath),went=phase-w->bent;w->bent=phase;
     /* The edge needs the speed of the bent phase; backwards has its edge too. */
-    int32_t seed=(int32_t)(phase>>16)-32768-(went<UINT32_C(0x40000000)&&went>65536u?bg_blep(phase,went):0);
+    int32_t seed=bg_wind_synced(w->model)?mix(sync_ramp(w,phase-w->phase,sync_ratio(w,mul(w->now.index+onset/4,breath))),bg_sine_q15(w->phase+(UINT32_C(1)<<31)),syncs[w->model].note*327):
+        (int32_t)(phase>>16)-32768-(went<UINT32_C(0x40000000)&&went>65536u?bg_blep(phase,went):0);
     if(w->split|w->split_goal){
         if(w->odd)w->split+=(int16_t)((w->split_goal-w->split)/256+(w->split_goal>w->split)-(w->split_goal<w->split));
         const uint32_t whistle=w->phase*w->partial;
@@ -1596,7 +1646,7 @@ void bg_wind_panel(bg_wind *w,const bg_panel *p){
 static void panel_tick(bg_wind *w){
     w->flutter_phase+=(uint32_t)((UINT32_MAX/(w->rate/2u))*(w->mod[FLUTTER]>0?23u:5u));
     if(w->panel_count){--w->panel_count;return;}
-    w->panel_count=31;
+    w->panel_count=31;w->sync_goal=w->panel.sync?exp2_q12(clip(w->panel.sync,-20480,20480))<<8:1<<20;
     w->envelope-=w->envelope>>8;sources_step(w);
     strain(w,0);live(w);
     int32_t goal[BG_MODS];macro_goals(w,goal);

@@ -214,6 +214,8 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
     p.cv[BG_KNOB_MORPH]=wide(jack(c,BG_CAL_MORPH,BG_IN_MORPH_CV));
     p.cv[BG_KNOB_BITE]=wide(jack(c,BG_CAL_FM,BG_IN_FM_CV)/38);
+    /* A synced model hears the FM jack at one volt an octave, times the FM knob. */
+    if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/32767/12),-20480,20480);
     p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1);
     p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1);
     p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));

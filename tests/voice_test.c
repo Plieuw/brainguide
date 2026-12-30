@@ -90,9 +90,12 @@ int main(void){
         assert(fabs(t60-4)<.2);
     }
     /* Harder blowing is brighter; the open recorder has its octave back. */
-    const double soft=harmonic(BG_TRUMPET,9000,4),loud=harmonic(BG_TRUMPET,30000,4),octave=harmonic(BG_RECORDER,23500,2);
-    printf("Trumpet H4/H1 soft %.3f loud %.3f; recorder H2/H1 %.3f\n",soft,loud,octave);
-    assert(loud>soft*1.5&&octave>.08);
+    /* A synced trumpet: its ridge climbs past any one harmonic, so take their mean number. */
+    double mean[2];for(int l=0;l<2;++l){double a=0,b=0;for(int k=1;k<=24;++k){const double h=harmonic(BG_TRUMPET,l?30000:9000,k);a+=h;b+=h*k;}mean[l]=b/a;}
+    const double soft=mean[0],loud=mean[1];
+    const double octave=harmonic(BG_RECORDER,23500,2);
+    printf("Trumpet mean harmonic soft %.1f loud %.1f; recorder H2/H1 %.3f\n",soft,loud,octave);
+    assert(loud>soft*1.3&&octave>.08);
     /* Violin formants stay put: the harmonic nearest 2.6 kHz changes with pitch. */
     play(BG_VIOLIN,520000,23500,16384,N);const double on=level(2600,N);
     play(BG_VIOLIN,520000,23500,16384,N);const double below=level(1040,N);

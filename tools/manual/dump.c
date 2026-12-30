@@ -32,7 +32,7 @@ int main(int argc,char **argv){
     puts("{\"models\":[");
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         int16_t k4[4]={0,0,0,0};screen(f,m,k4,0,12000);
-        printf("%s{\"name\":\"%s\",\"hz\":%.1f,\"string\":\"%s\",\"body\":\"%s\",\"sources\":[",m?",":"",bg_wind_info(m)->name,bg_wind_info(m)->pitch_millihz/1000.,bg_wind_material(m,0),bg_wind_material(m,1));
+        printf("%s{\"name\":\"%s\",\"synced\":%d,\"hz\":%.1f,\"string\":\"%s\",\"body\":\"%s\",\"sources\":[",m?",":"",bg_wind_info(m)->name,bg_wind_synced(m),bg_wind_info(m)->pitch_millihz/1000.,bg_wind_material(m,0),bg_wind_material(m,1));
         for(unsigned i=0;i<2u;++i){const source *s=&sources[m][i];printf("%s[\"%s\",%u,%u]",i?",":"",bg_wind_source_name(m,i),s->a,s->b);}
         printf("],\"bonds\":[");
         for(unsigned i=0;i<BG_KNOTS;++i)printf("%s%u",i?",":"",bonds[m][i].pair);

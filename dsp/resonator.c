@@ -48,7 +48,7 @@ static int32_t follow(bg_resonator *r,int64_t drive){
     int32_t v=(int32_t)y;
     if(__builtin_expect(v!=y,0))v=y<0?-INT32_C(2147483647):INT32_C(2147483647);
     r->y2=r->y1;r->y1=v;
-    return (v+(1<<(FRAC-1)))>>FRAC;
+    return (v>>FRAC)+((v>>(FRAC-1))&1); /* to the nearest, also at the very end of the range */
 }
 int32_t bg_resonator_band_tick(bg_resonator *r,int32_t x){
     const int64_t d=(int64_t)r->b*((x-r->x2)*(1<<FRAC)); /* |x| stays below 2^16 */

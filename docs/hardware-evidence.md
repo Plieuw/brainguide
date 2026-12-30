@@ -170,7 +170,7 @@ blocked.
   the same commands. Not yet tried on the user's module.
 - SINE-0.1 deliberately keeps the 64 MHz tone-test sequence.
 
-## GUIDE-0.8-96K (development branch)
+## GUIDE-0.9-96K (development branch)
 
 - The models now run at the audio rate itself: 64 frames per block, no 2x
   interpolation. The block budget is unchanged at 266,722 cycles.
