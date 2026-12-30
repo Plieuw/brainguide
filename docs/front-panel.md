@@ -341,9 +341,10 @@ converters fail, NO KNOBS shows and everything stays at noon.
 ### What it remembers
 
 The model and the four space values come back after the power was off. They are
-stored once they have been the same for five seconds, and only if they changed. Hold
-one button at power on to start at the first model instead. NO SAVE on the display
-means that the memory is in use by something else or does not take the data.
+stored once they have been the same for a second and a half, and only if they changed;
+SAVED shows the first time after power on. Hold one button at power on to start at the
+first model instead. NO SAVE means that they are not kept: 1, the memory does not answer;
+2, somebody else uses that part of it; 3, it does not take the data, tried five times.
 
 They live in the module's settings memory, which also holds its calibration.
 BrainGuide writes to the last 256 bytes only (0x7F00), only if these are blank or
@@ -368,9 +369,9 @@ the latest. The same holds for the space when MODEL is pressed again.
 
 Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
 Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
-Beetle go straight across, head first, slowly: half a minute or so to come round. Louder playing hurries them. Every ten
+Beetle go straight across, slowly, head first except Beetle: half a minute or so to come round. Louder playing hurries them. Every ten
 seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
-Lamprey, Tortoise and Beetle lie flat and are seen from above, so they only turn in the
+Lamprey and Tortoise lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
 when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and a loud note scares them apart. What has roots, or is part of somebody, stays.
 
@@ -385,7 +386,7 @@ Everything has depth and moves in it the way its kind does (`stance()` and `deep
 it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
 mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
-rock with every step, an arm of the amoeba lifts, the heart wrings itself out,
+rock with every step, Beetle walks backwards on six stepping legs, rolls its ball with the hind ones and never turns round, an arm of the amoeba lifts, the heart wrings itself out,
 Paramecium goes in a corkscrew, and the tadpoles come up for air.
 
 What stays in its place sways, and shows that it is round: the cochlea is a cone of two
@@ -418,7 +419,7 @@ Didinium, who eats them, at Paramecium, a snail at Tadpoles, Tortoise and Toadst
 of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a worm at
 Roots, the stirrup bone at Cochlea, mites at Feather and Mycelium, a caterpillar at Moth, a
 chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, a grasshopper at
-Dandelion, a bee at Sunflower, a dung beetle with its ball at Beetle and a ladybird at
+Dandelion, a bee at Sunflower, a second dung beetle at Beetle and a ladybird at
 Tendril. When the processor is busy the picture gives way first: no greys, no small copy, no
 visitor and fewer frames, long before anything of the sound does. They stay away from the settings pages and never cover a word.
 

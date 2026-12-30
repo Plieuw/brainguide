@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.15-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.16-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -197,7 +197,7 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 static volatile uint32_t busy;
 static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
-#define BUILD "0.15"                     /* also in build.sh and release.json */
+#define BUILD "0.16"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
@@ -229,12 +229,17 @@ static unsigned read_keys(void){
     const uint32_t r=RD(GPIOD+0x10u);
     return ((r&(1u<<10))?0u:1u)|((r&(1u<<9))?0u:2u);
 }
+static void rest(unsigned ms);
 static void panel(void){
     WR(RCC+0xE0,RD(RCC+0xE0)|(1u<<3)|(1u<<4));
     HI(GPIOE,4);LO(GPIOE,6);LO(GPIOE,12);
     pin(GPIOE,4,1);pin(GPIOE,6,1);pin(GPIOE,12,1);
     pin(GPIOD,10,0);pin(GPIOD,9,0);
-    stable_keys=key_candidate=read_keys();key_count=24;chord_latched=stable_keys!=0u; /* held at power on: letting go does nothing */
+    /* The pull-ups need some milliseconds, and until then both read as pressed. That
+     * passed for a button held at power on, which starts at the first model. */
+    unsigned free_=0;
+    for(unsigned i=0;i<60u&&free_<5u;++i){rest(1);free_=read_keys()?0u:free_+1u;}
+    stable_keys=key_candidate=free_<5u?read_keys():0u;key_count=24;chord_latched=stable_keys!=0u; /* held at power on: letting go does nothing */
     indicator(wind.model);
 }
 /* A short press acts when it is let go. Held, MODEL turns the knobs into the
@@ -415,6 +420,7 @@ static int inputs_start(void){
     knobs_first();
     return 1;
 }
+static void settings_start(void){WR(I2C1,0);WR(I2C1+0x10u,0x009034B6u);WR(I2C1,1u);}
 /* The settings memory. Reading sends an address and nothing else. */
 static int settings_read(uint32_t at,uint8_t *to,uint32_t n){
     WR(I2C1+0x1Cu,0x3F38u);
@@ -450,13 +456,20 @@ static int settings_write(uint32_t at,const uint8_t piece[BG_KEEP_PIECE]){
 }
 static bg_keep keep;
 static uint8_t own_calibration[BG_CAL_BYTES];
+static int unreadable;
+static unsigned misses;                    /* writes in a row that did not take */
 static unsigned spares;                    /* pieces of the spare calibration still to be written */
 /* Picks up where it was switched off, unless a button is held at power on. */
 static void remember(int measured,int resume){
     static uint8_t all[BG_KEEP_BYTES];     /* the stack is small here */
     for(unsigned i=0;i<BG_KEEP_BYTES;++i)all[i]=0; /* neither blank nor ours: not to be used */
     bg_keep_open(&keep,all);spares=0;
-    for(unsigned i=0;i<BG_KEEP_BYTES;i+=BG_KEEP_PIECE)if(!settings_read(BG_KEEP_AT+i,all+i,BG_KEEP_PIECE))return;
+    misses=0;unreadable=1;
+    for(unsigned i=0;i<BG_KEEP_BYTES;i+=BG_KEEP_PIECE)for(unsigned n=0;!settings_read(BG_KEEP_AT+i,all+i,BG_KEEP_PIECE);){
+        if(++n==3u)return;
+        settings_start();
+    }
+    unreadable=0;
     bg_keep_open(&keep,all);
     if(measured){
         int same=keep.spare;
@@ -465,22 +478,28 @@ static void remember(int measured,int resume){
     }
     if(keep.known&&resume)bg_controls_resume(&controls,keep.last.model,keep.last.space);
 }
-static void give_up(void){keep.usable=0;bg_ui_notice(&ui,"NO SAVE");}
+static void missed_one(void){              /* again in a while, on a fresh bus; five times is enough */
+    settings_start();
+    if(++misses>=5u){keep.usable=0;bg_ui_notice(&ui,"NO SAVE 3");}
+}
 /* One piece at a time, from the foreground. The spare calibration goes first; the
- * state follows once it has been the same for five seconds. */
+ * state follows once it has been the same for a second and a half. */
 static void keep_up(void){
-    static bg_kept seen;static uint32_t since;
+    static bg_kept seen;static uint32_t since;static unsigned told;
     uint8_t piece[BG_KEEP_PIECE];
     bg_kept now;now.model=controls.anchor;for(unsigned i=0;i<4u;++i)now.space[i]=controls.space[i];
-    if(!bg_keep_same(&now,&seen)||halves<since){seen=now;since=halves;return;}
-    if(!keep.usable||wind_fault||controls.shift||halves-since<7500u)return;
+    if(!bg_keep_same(&now,&seen)||halves<since){if(halves<since)told=0;seen=now;since=halves;return;}
+    if(!keep.usable||wind_fault||controls.shift||halves-since<2250u)return;
     if(spares){
         const unsigned n=BG_KEEP_SPARES-spares;
         bg_keep_spare(piece,own_calibration,n);
-        if(settings_write(BG_KEEP_AT+(BG_KEEP_SPARE+n)*BG_KEEP_PIECE,piece))--spares;else give_up();
+        if(settings_write(BG_KEEP_AT+(BG_KEEP_SPARE+n)*BG_KEEP_PIECE,piece)){--spares;misses=0;}else{since=halves;missed_one();}
     }else if(!keep.known||!bg_keep_same(&now,&keep.last)){
         bg_keep_state(&keep,piece,&now);
-        if(settings_write(BG_KEEP_AT+keep.next*BG_KEEP_PIECE,piece))bg_keep_stored(&keep,&now);else give_up();
+        if(settings_write(BG_KEEP_AT+keep.next*BG_KEEP_PIECE,piece)){
+            bg_keep_stored(&keep,&now);misses=0;
+            if(!told){told=1;bg_ui_notice(&ui,"SAVED");} /* once, so that it is known to work */
+        }else{since=halves;missed_one();}
     }
 }
 static int calibration(void){
@@ -490,7 +509,7 @@ static int calibration(void){
     WR(GPIOB+0x04u,RD(GPIOB+0x04u)|(3u<<6));WR(GPIOB+0x0Cu,RD(GPIOB+0x0Cu)&~(15u<<12));
     WR(GPIOB,(RD(GPIOB)&~(15u<<12))|(10u<<12));
     WR(RCC+0x90u,RD(RCC+0x90u)|(1u<<21));WR(RCC+0x90u,RD(RCC+0x90u)&~(1u<<21));
-    WR(I2C1,0);WR(I2C1+0x10u,0x009034B6u);WR(I2C1,1u);
+    settings_start();
     return settings_read(0x90u,&mark,1u)&&mark==0xBBu&&settings_read(0x40u,raw,BG_CAL_BYTES)&&
         bg_controls_calibrate(&controls,raw);
 }
@@ -774,7 +793,7 @@ void main_loop(int once)
     converters=inputs_start();
     if(!converters)bg_ui_notice(&ui,"NO KNOBS");
     else if(!measured)bg_ui_notice(&ui,"NO CAL");  /* tuning is approximate */
-    else if(!keep.usable)bg_ui_notice(&ui,"NO SAVE"); /* the model will not be remembered */
+    else if(!keep.usable)bg_ui_notice(&ui,unreadable?"NO SAVE 1":"NO SAVE 2"); /* no answer, or somebody else lives there */
 #endif
     audio();
     LO(GPIOE, 11u);

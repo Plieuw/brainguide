@@ -248,7 +248,7 @@ critter-test:
 # Needs python3, node with playwright, and Chromium. Writes docs/manual.pdf.
 manual:
 	mkdir -p build
-	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/critter.c core/sine.c core/allpass.c ui/vector_display.c ui/splash.c ui/guests.c ui/canvas.c dsp/*.c -o build/manual_dump
+	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/critter.c core/sine.c core/allpass.c ui/vector_display.c ui/guests.c ui/canvas.c dsp/*.c -o build/manual_dump
 	./build/manual_dump build/manual.raw > build/manual.json
 	python3 tools/manual/build.py
 	node tools/manual/print.cjs

@@ -172,7 +172,7 @@ static int32_t heading(unsigned model,uint32_t time){
 static const gait gaits[BG_ALL_MODELS]={
     {7,0,-1,0},{12,-1,0,0},{9,0,-1,0},STAYS,{11,1,1,3},STAYS,{14,1,0,0},STAYS,{8,0,1,3},STAYS,
     STAYS,STAYS,STAYS,STAYS,STAYS,STAYS,{17,1,-1,2},{8,-1,1,3},STAYS,STAYS,
-    STAYS,{17,-1,0,1},{6,1,0,3},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{13,1,0,3},STAYS};
+    STAYS,{17,-1,0,1},{6,1,0,3},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{17,-1,0,0},STAYS};
 static uint32_t round_of(const gait *g){return (g->across?ACROSS:DOWN)*STRIDE;}
 /* Clears or fills the inside of an outline, row by row. */
 static void inside(const view *v,const pt *q,int32_t n,unsigned gap){
@@ -763,11 +763,31 @@ static void manta(const view *v){ /* Steel Sheet: a manta ray on the wing */
         bead(v,(pt){c.x+k*180,c.y-110});
     }
 }
-static void beetle(const view *v){ /* Anvil: a beetle in its armour */
-    const int32_t open=(v->hit*3/2+v->e/2)*12+v->m*16+1600+(v->g>0?v->g*14:v->g*6),h=height(v,4,4)*3;const pt c={CX-40,CY};
-    for(int32_t s=-1;s<2;s+=2)for(int32_t i=0;i<3;++i){ /* legs, jointed */
-        const int32_t w=rs(900+v->e*14,(int32_t)v->a*8+i*22000+s*9000),a=s*(9000+i*7000+v->t*10)+w;const pt b={c.x+230-i*190,c.y+s*150};
-        const pt k=limb(v,b,a,240,0,0,0,1,0),e=limb(v,k,a+s*(i==0?-5200:5200),220+v->t/2,0,0,0,1,0);limb(v,e,a+s*(i==0?-1000:9000),80,0,0,0,1,0);line(v,(pt){b.x+24,b.y},(pt){k.x+16,k.y},0);
+static void beetle(const view *still){ /* Anvil: a dung beetle. It walks backwards, front legs on the ground, hind legs on the ball */
+    const int32_t open=(still->hit*3/2+still->e/2)*12+still->m*16+1600+(still->g>0?still->g*14:still->g*6),h=height(still,4,4)*3;
+    /* Nineteen steps to come round; it leans into every one of them. */
+    const int32_t part=(int32_t)(still->u->path/100u*65536u/(ACROSS*STRIDE/100u)),step=part*19,lean=rs(900+still->e*7,step);
+    view me=*still;me.axis=3;me.c=C(lean);me.s=S(lean);const view *v=still;
+    const pt ball={CX-510,CY},c={CX+150+rs(16,step*2),CY+rs(16,step)};const int32_t R=226;
+    /* It rolls as far as it goes: two turns for a round. */
+    const int32_t roll=part*2;
+    round_(v,ball,R,R,24,1,0);
+    for(int32_t i=0;i<9;++i){ /* lumps, evenly over a sphere: a hollow with a lit edge */
+        const int32_t q=(i-4)*R/6,a=i*40503+roll,w=R*C(q*9000/R)/16384,wide=62*C(a)/16384;if(wide<20)continue;
+        const pt g={ball.x-w*S(a)/18000,ball.y+q};
+        for(int32_t k=-2;k<3;++k){const int32_t x=k==-2?wide/2:wide;line(v,(pt){g.x-x,g.y+k*PX},(pt){g.x+x,g.y+k*PX},ERASE);}
+        line(v,(pt){g.x-wide,g.y+2*PX},(pt){g.x+wide,g.y+PX},0);
+    }
+    v=&me;
+    for(int32_t s=-1;s<2;s+=2)for(int32_t i=0;i<3;++i){ /* three down, three up, in turn */
+        const int32_t on=step+(s*(i==1?-1:1)>0?0:TURN/2),go=-rc(70+v->e/3,on),up=lim(-rs(90,on),0,90);
+        const pt b={c.x+230-i*190,c.y+s*150};pt k,e;
+        if(i==2){ /* hand over hand, along the ball */
+            const int32_t a=s*(7600+go*50);k=(pt){c.x-310+go/2,c.y+s*(350+up/2+v->t/2)};e=(pt){ball.x+rc(R+up/3-8,a),ball.y+rs(R+up/3-8,a)};
+        }else if(i){k=(pt){c.x+20+go/2,c.y+s*(350-up/3+v->t/2)};e=(pt){c.x-70+go,c.y+s*(480-up)};}
+        else{k=(pt){c.x+400+go/2,c.y+s*(300-up/3+v->t/2)};e=(pt){c.x+530+go,c.y+s*(440-up)};}
+        line(v,b,k,0);line(v,(pt){b.x+24,b.y},(pt){k.x+16,k.y},0);line(v,k,e,0);
+        line(v,e,(pt){e.x+(i==2?-60:50),e.y+(i==2?-s*20:s*30)},0);
     }
     for(int32_t s=-1;s<2;s+=2)limb(v,(pt){c.x+560,c.y+s*50},s*(5000+v->b*30),330,-s*5000,1200,(int32_t)v->a*5,5,0);
     for(int32_t s=-1;s<2;s+=2){ /* wing cases that open from the shoulder */

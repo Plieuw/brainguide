@@ -37,6 +37,7 @@ static uint32_t *cell(uint32_t a){
 static uint16_t pin_value[3][20];
 static unsigned plugged,ee_bytes,ee_at,converted;
 static int dead_adc,dead_clock;
+static unsigned slow_pins; /* ms before the pull-ups of the buttons have done their work */
 static uint8_t settings[0x8000];
 static uint32_t spent,cost; /* the cycle counter, and what an interrupt takes */
 static unsigned ee_left,ee_writes,ee_dead;
@@ -64,6 +65,7 @@ volatile uint32_t *reg(uint32_t a){
         }
         return &temporary;
     }
+    if(a==GPIOD+0x10u&&slow_pins){temporary=0;return &temporary;}
     if(a==0xE0001004u){spent+=cost;temporary=spent;return &temporary;}
     if(a==I2C1+0x18u){temporary=ee_dead?0u:0x66u;return &temporary;}
     if(a==I2C1+0x24u){temporary=settings[ee_at++&0x7fffu];return &temporary;}
@@ -74,6 +76,7 @@ void sim_set(uint32_t a,uint32_t v){
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
            a==0x5802480cu||a==0xE000E010u||a==0xE000E014u||a==0xE000E018u||a==0xE000E438u||a==0xE000ED20u||a==0xE000E104u||a==0x58000404u||a==0xE000EDFCu||a==0xE0001FB0u||a==0xE0001000u||a==0xE0001004u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
     if(a==0x58024818u)v|=1u<<13;
+    if(a==0x58004800u&&slow_pins)--slow_pins;
     if(adc_of(a)>=0&&(a&0xffu)==0x08u)v&=~((1u<<31)|4u);
     if(a==I2C1+0x04u&&(v&(1u<<13))){
         if(!(v&(1u<<10))){ee_bytes=0;ee_left=(v>>16)&255u;assert(ee_left==2u||ee_left==34u);}
@@ -292,13 +295,17 @@ int main(void){
         memset(settings+0x7f00,0xff,256);settings[0x90]=0xBB;for(unsigned i=0;i<20;++i)pin_value[0][i]=i==5u?60000:32768;
         memcpy(before,settings,256);
         POWER(both);assert(bg_wind_selected()==0&&bg_target_calibrated());ee_writes=0;
-        WAIT(6000);assert(!ee_writes);                          /* not at once */
-        WAIT(4000);assert(ee_writes==5);                        /* the spare calibration, then the state */
+        WAIT(1200);assert(!ee_writes);                          /* not at once */
+        WAIT(2400);assert(ee_writes==5);                        /* the spare calibration, then the state */
         WAIT(20000);assert(ee_writes==5);                       /* and then nothing */
-        PRESS(1u<<10,60);PRESS(1u<<9,60);PRESS(1u<<9,60);WAIT(3000);const unsigned chosen=bg_wind_selected();assert(chosen==12&&ee_writes==5);
+        PRESS(1u<<10,60);PRESS(1u<<9,60);PRESS(1u<<9,60);WAIT(900);const unsigned chosen=bg_wind_selected();assert(chosen==12&&ee_writes==5);
         *cell(GPIOD+0x10u)=1u<<10;blocks(60);pin_value[2][0]=60000;blocks(80);*cell(GPIOD+0x10u)=both;blocks(110);pin_value[2][0]=32768;
         const int32_t room=bg_target_space(0);WAIT(9000);assert(ee_writes==6);
         POWER(both);assert(bg_wind_selected()==chosen&&bg_target_space(0)==room);WAIT(12000);assert(ee_writes==6);
+        /* The buttons read as pressed until their lines are up: nobody holds them. The
+         * owner lost the model this way up to 0.15. */
+        for(slow_pins=1;slow_pins<=30;){const unsigned ms=slow_pins;POWER(both);assert(!slow_pins&&bg_wind_selected()==chosen);WAIT(4000);assert(ee_writes==6);slow_pins=ms+7;}
+        slow_pins=0;
         POWER(1u<<9);assert(bg_wind_selected()==0);             /* a button held: from the start */
         POWER(both);assert(bg_wind_selected()==chosen);
         assert(!memcmp(before,settings,256));                   /* its own calibration is as it was */
