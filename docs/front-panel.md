@@ -378,6 +378,26 @@ What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
 Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
 holds on to its stem. They bend more the further they are from there.
 
+### How they move
+
+Animals have depth and move in it the way their kind does (`deep()` in
+`ui/vector_display.c`): the moth's wings hinge at its body, the manta's flap in a wave and
+it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
+mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
+length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
+rock with every step, an arm of the amoeba lifts, the heart wrings itself out, and the
+tadpoles come up for air. Louder playing makes it wider and quicker, a stroke startles
+them, and MORPH and FM lean them over. Plants and cells keep to what they did.
+
+### Fifty shades of grey
+
+The display only knows on and off, so grey is printed as in a newspaper: a raster of
+eight by eight dots gives fifty shades. Bodies are lit from the left above as if they
+were round, hollows (the lip of the lamprey, the throat) on the other side, and the
+light goes up with the loudness. The raster travels with the animal, so it does not crawl.
+What is made of threads (roots, fern, feather, mycelium) has no body to shade, and the
+tadpoles stay solid.
+
 ### Who goes along
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,

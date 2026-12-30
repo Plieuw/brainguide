@@ -74,5 +74,16 @@ int main(void){
     }
     assert(travellers==11&&spinners==11);
     for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
+    /* Grey: a big round body has light and dark sides and much in between; louder is lighter. */
+    {
+        unsigned quiet=0,loud=0,shades=0;uint8_t had[65]={0};
+        for(int k=0;k<2;++k){
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0};
+            bg_ui_init(&u);frames(&in,90);*(k?&loud:&quiet)=lit(u.frame);
+            for(unsigned y=1;y<7;++y)for(unsigned x=2;x<14;++x){unsigned n=0;for(unsigned i=0;i<8;++i)for(unsigned b=0;b<8;++b)n+=(u.frame[y*128+x*8+i]>>b)&1u;had[n]=1;}
+        }
+        for(unsigned i=1;i<50;++i)shades+=had[i];
+        printf("Grey: %u different tiles, %u dots quiet, %u loud\n",shades,quiet,loud);assert(shades>15&&loud>quiet+100);
+    }
     printf("Vector display: up to %u lines; at least %u pixels lit, %u moving, %u per knob. Passed.\n",most,least,moved,turned);
 }

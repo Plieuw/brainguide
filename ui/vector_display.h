@@ -20,7 +20,7 @@ typedef struct {
     const int8_t *surface; /* 81 heights of a struck solid, or zero */
     int16_t gill;        /* the organ in the feedback, see bg_wind_gill */
 } bg_ui_input;
-typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears */
+typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,light;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey */
 typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
