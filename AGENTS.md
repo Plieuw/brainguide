@@ -18,6 +18,9 @@ point: the owner wants acoustics "from another world", expression first.
 The owner (Plieuw, maker signature `plieuwski`) writes Dutch, tersely, often from
 a phone. Answer in Dutch and briefly. Code and docs are in English.
 
+Code comments name the instrument a model takes its physics from; names on the
+display are organisms. `docs/front-panel.md` lists both.
+
 ## What the owner decided
 
 - Tune stays tune. FREQ and V/OCT are the only pitch controls. Other knobs may
@@ -28,7 +31,11 @@ a phone. Answer in Dutch and briefly. Code and docs are in English.
 - LEVEL runs from soft to far overblown, strings too. TRIG is force, not a gate.
 - Every knob may shift the whole concept, and all parameters influence each other
   as one organism.
-- The display need not depict the instrument. It should impress and react.
+- The display has its own, biological style, crisp lines, no generic visuals. It
+  need not depict the instrument. Models are named after what it draws.
+- Knobs reach twice as far as they did (`roomy`, `send`). FREQ and reverb excepted.
+- Models that sound alike get another setup: other feedback, or the second phase
+  oscillator (`seconds[]`).
 - Reverb from cross-fed delay lines, small to gigantic, set with MODEL held.
 - Recovery through SynthTribe is acceptable.
 - 96 kHz native, optimised, BLEP where it helps.
@@ -67,7 +74,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
-| `ui/vector_display.c` | Thirty scenes plus the reverb scene |
+| `ui/vector_display.c` | Thirty organisms plus the lungs of the reverb. `hide` clears a body so it covers what is behind |
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |
 | `sim/` | The same engine and display as WebAssembly in one page |
 
@@ -140,16 +147,16 @@ real overflows in the grids.
 
 | What | Result |
 |---|---|
-| Image | 85 KB, 156 KB RAM |
-| Heaviest block with reverb | 235,000 emulated instructions of 266,722 cycles (Gravity Harp, Steel Sheet) |
+| Image | 125 KB, 176 KB RAM |
+| Heaviest block with reverb | 262,000 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
 | Model loudness at noon | means 69 to 73 dB |
-| Loudness when forced | +1 dB halfway, about +2 dB at the end; Anvil +5 dB |
+| Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |
-| Pitch at half knob travel | within 20 cents |
+| Pitch at half knob travel | within 25 cents |
 | Reverb T60 | 0.12 s to 28 s, then self-sustaining |
-| Overlap at noon | nearest pair Crash and Ride, 3.6 |
-| Random settings closest to their own model | 70 percent |
-| Knob ends that move alike | 63 of 720 pairs |
+| Overlap at noon | nearest pair Stentor and Euglena, 6.3 (was 3.8) |
+| Random settings closest to their own model | 66 percent |
+| Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
 Instructions are not cycles. If the load passes 90 percent the reverb switches
 itself off and the display says REVERB OFF. Hold BANK to read the load.
@@ -162,7 +169,9 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
 | Singing bowl, materials | Done |
 | Up to five overlapping string notes | Done |
 | Knobs per model, all inputs, plug detection, calibration | Done, untested on hardware |
-| Vector scene per model | Done; brightness and speed on the real OLED unknown |
+| Biological display, models named after it | Done; brightness and speed on the real OLED unknown |
+| Second phase oscillator, models further apart | Done |
+| Knobs twice as far | Done; notes with a very short ring get up to 17 dB softer |
 | Ten FDTD instruments | Done |
 | Equal loudness, then ceiling, Eurorack level | Done; about 5 V peak is an estimate |
 | Reverb with MODEL held | Done; settings are lost at power-off |
@@ -181,7 +190,8 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
    `installApproved: false`) because the stock program hash is unknown. The test
    kit uses BRAINIAC's web installer with self-chosen files. That route is
    untested with our files.
-4. Crash and Ride are close at noon. Transverse Flute and Breath Prism lose their
+4. The heaviest models leave almost no margin; the reverb may switch itself off.
+   Euglena and Vocal Folds lose their
    identity most easily.
 5. Model choice and reverb settings are not stored.
 6. Nobody has judged the sound by ear on speakers. The simulator is the quickest

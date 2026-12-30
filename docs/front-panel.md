@@ -15,40 +15,46 @@ they ring, as real drums and gongs do; they settle on the asked pitch.
 | LEVEL | Breath, bow force or stroke strength |
 | TRIG | New note; earlier strings keep ringing |
 
-Noon is exactly the plain instrument. Both ends go well past it.
+Noon is exactly the plain instrument. Both ends go far past it: ring time,
+body size and width, playing point, geometry, stiffness and hardness move twice
+as many octaves as before GUIDE-0.7, and every other amount covers twice the
+way, up to its own end. FREQ keeps its range, and so does the reverb.
 
-| Model | HARMONICS | TIMBRE | MORPH | BITE | String or bore | Body |
-| --- | --- | --- | --- | --- | --- | --- |
-| Trumpet | Mute | Lip | Growl | Blare | yellow brass | yellow brass |
-| Trombone | Bell | Lip | Plunger | Rasp | nickel silver | yellow brass |
-| Flugelhorn | Velvet | Air | Bloom | Duet | gold brass | gold brass |
-| Tuba | Bore | Lip | Pedal | Blat | nickel silver | nickel silver |
-| Recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
-| Panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
-| Clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
-| Transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
-| Brass Reed | Throat | Reed | Drone | Snarl | yellow brass | yellow brass |
-| Breath Prism | Vowel | Whisper | Choir | Voice | glass | glass |
-| Guitar | Wire | Pluck | Sustain | Fret | nylon | cedar |
-| Violin | Body | Bow point | Rosin | Grit | steel | spruce |
-| Cello | Body | Ponticello | Swell | Grit | steel | maple |
-| Contrabass | Body | Bow point | Growl | Rattle | gut | spruce |
-| Sitar | Sympathy | Mizrab | Sustain | Jawari | steel | gourd |
-| Mandolin | Courses | Pick | Sustain | Metal | phosphor bronze | maple |
-| Viola | Wood | Bow point | Halo | Husk | gut | cedar |
-| Hollywood Boombass | Mass | Hammer | Decay | Rumble | wound bronze | birch |
-| Singing Bowl | Alloy | Mallet | Ring | Beat | bell bronze | bell bronze |
-| Gravity Harp | Gravity | Pluck | Sustain | Shimmer | piano wire | aluminium |
-| Kick | Depth | Beater | Decay | Punch | felt on skin | poplar |
-| Snare | Drum | Stick | Ring | Wires | coated skin | steel |
-| Tom | Shell | Mallet | Ring | Bend | skin | maple |
-| Tabla | Paste | Finger | Ring | Palm | loaded skin | copper |
-| Crash | Alloy | Stick | Swell | Sizzle | thin bronze | air |
-| Ride | Bell | Stick | Ring | Rivets | thick bronze | air |
-| Tam tam | Bronze | Mallet | Swell | Crawl | hammered bronze | air |
-| Steel Sheet | Flex | Hand | Thunder | Rattle | sheet steel | air |
-| Anvil | Block | Hammer | Ring | Chain | forged iron | oak |
-| Coil | Winding | Pluck | Sway | Slap | spring steel | tin |
+Each model has the name of what the display draws. The second column says which
+instrument its physics comes from.
+
+| Model | Sound of | HARMONICS | TIMBRE | MORPH | BITE | String or bore | Body |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Stentor | trumpet | Mute | Lip | Growl | Blare | yellow brass | yellow brass |
+| Earthworm | trombone | Bell | Lip | Plunger | Rasp | nickel silver | yellow brass |
+| Jellyfish | flugelhorn | Velvet | Air | Bloom | Duet | gold brass | gold brass |
+| Anemone | tuba | Bore | Lip | Pedal | Blat | nickel silver | nickel silver |
+| Diatom | recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
+| Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
+| Stoma | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
+| Euglena | transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
+| Lamprey | lip and reed | Throat | Reed | Drone | Snarl | yellow brass | yellow brass |
+| Vocal Folds | jet and reed | Vowel | Whisper | Choir | Voice | glass | glass |
+| Fern | guitar | Wire | Pluck | Sustain | Fret | nylon | cedar |
+| Neuron | violin | Body | Bow point | Rosin | Grit | steel | spruce |
+| Tree Rings | cello | Body | Ponticello | Swell | Grit | steel | maple |
+| Roots | contrabass | Body | Bow point | Growl | Rattle | gut | spruce |
+| Cochlea | sitar | Sympathy | Mizrab | Sustain | Jawari | steel | gourd |
+| Feather | mandolin | Courses | Pick | Sustain | Metal | phosphor bronze | maple |
+| Moth | viola | Wood | Bow point | Halo | Husk | gut | cedar |
+| Amoeba | hollywood boombass | Mass | Hammer | Decay | Rumble | wound bronze | birch |
+| Mitosis | singing bowl | Alloy | Mallet | Ring | Beat | bell bronze | bell bronze |
+| Mycelium | gravity harp | Gravity | Pluck | Sustain | Shimmer | piano wire | aluminium |
+| Heart | kick | Depth | Beater | Decay | Punch | felt on skin | poplar |
+| Fishbone | snare | Drum | Stick | Ring | Wires | coated skin | steel |
+| Tortoise | tom | Shell | Mallet | Ring | Bend | skin | maple |
+| Iris | tabla | Paste | Finger | Ring | Palm | loaded skin | copper |
+| Dandelion | crash | Alloy | Stick | Swell | Sizzle | thin bronze | air |
+| Toadstool | ride | Bell | Stick | Ring | Rivets | thick bronze | air |
+| Sunflower | tam tam | Bronze | Mallet | Swell | Crawl | hammered bronze | air |
+| Manta | steel sheet | Flex | Hand | Thunder | Rattle | sheet steel | air |
+| Beetle | anvil | Block | Hammer | Ring | Chain | forged iron | oak |
+| Tendril | coil | Winding | Pluck | Sway | Slap | spring steel | tin |
 
 Each knob reaches up to three of sixteen engine targets; see `macros[]` in
 `core/wind.c`. Values are smoothed every 32 samples.
@@ -60,36 +66,36 @@ replaces them. At noon nothing comes in; left and right differ.
 
 | Model | TIMBRE lets in | MORPH lets in |
 | --- | --- | --- |
-| Trumpet | Env | LFO |
-| Trombone | Phase | LFO |
-| Flugelhorn | Drift | Shift |
-| Tuba | Env | Shift |
-| Recorder flute | LFO | Ring mod |
-| Panflute | Noise | Env |
-| Clarinet | LFO | Phase |
-| Transverse flute | Drift | Shift |
-| Brass Reed | Env | Ring mod |
-| Breath Prism | Drift | Shift |
-| Guitar | Dice | Shift |
-| Violin | LFO | Noise |
-| Cello | Drift | Env |
-| Contrabass | Env | Osc |
-| Sitar | Env | Phase |
-| Mandolin | LFO | Ring mod |
-| Viola | Drift | Shift |
-| Hollywood Boombass | Osc | Env |
-| Singing Bowl | Dice | Ring mod |
-| Gravity Harp | LFO | Drift |
-| Kick | Dice | Phase |
-| Snare | Dice | Noise |
-| Tom | Dice | Shift |
-| Tabla | Dice | Env |
-| Crash | Dice | Ring mod |
-| Ride | Dice | Shift |
-| Tam tam | Dice | LFO |
-| Steel Sheet | Drift | Noise |
-| Anvil | Dice | Env |
-| Coil | Dice | LFO |
+| Stentor | Env | LFO |
+| Earthworm | Phase | LFO |
+| Jellyfish | Drift | Shift |
+| Anemone | Env | Shift |
+| Diatom | LFO | Ring mod |
+| Xylem | Noise | Env |
+| Stoma | LFO | Phase |
+| Euglena | Drift | Shift |
+| Lamprey | Env | Ring mod |
+| Vocal Folds | Drift | Shift |
+| Fern | Dice | Shift |
+| Neuron | LFO | Noise |
+| Tree Rings | Drift | Env |
+| Roots | Env | Osc |
+| Cochlea | Env | Phase |
+| Feather | LFO | Ring mod |
+| Moth | Drift | Shift |
+| Amoeba | Osc | Env |
+| Mitosis | Dice | Ring mod |
+| Mycelium | LFO | Drift |
+| Heart | Dice | Phase |
+| Fishbone | Dice | Noise |
+| Tortoise | Dice | Shift |
+| Iris | Dice | Env |
+| Dandelion | Dice | Ring mod |
+| Toadstool | Dice | Shift |
+| Sunflower | Dice | LFO |
+| Manta | Drift | Noise |
+| Beetle | Dice | Env |
+| Tendril | Dice | Ring mod |
 
 Env falls after each note. LFO swings, for some models only after a while. Drift
 wanders slowly. Dice takes a new value at every stroke. These four move the knob
@@ -100,6 +106,15 @@ back into the instrument, and turning them up opens that way further. Left and
 right choose other ratios. Models that sounded alike got different partners.
 The saw and square, and the saw that seeds the bowed strings, are band-limited
 with BLEP (`dsp/blep.h`): about 35 dB less aliasing. `make source-test` checks all sixty.
+
+## A second oscillator that bends the first
+
+Blown and bowed models have a second oscillator that modulates the phase of the
+one behind lip, reed, jet or bow (`seconds[]` in `core/wind.c`). It listens to
+the bore or string, to the feedback points below and in Vocal Folds also to
+itself. Each model has its own ratio, depth and amount of listening. It grows
+with the breath and with the phase distortion, so a soft note stays plain.
+It is there to keep models of the same kind apart.
 
 ## Three feedback points inside
 
@@ -113,36 +128,36 @@ or no note would ever end.
 
 | Model | First | Second | Third |
 | --- | --- | --- | --- |
-| Trumpet | HARM + TIMBRE: body to breath | HARM + MORPH: side to main | TIMBRE + BITE: main to far |
-| Trombone | HARM + BITE: main to breath | TIMBRE + MORPH: body to side | HARM + MORPH: far to main |
-| Flugelhorn | HARM + MORPH: body to main | TIMBRE + BITE: far to breath | HARM + TIMBRE: main to side |
-| Tuba | HARM + BITE: body to breath | TIMBRE + MORPH: main to far | HARM + TIMBRE: side to main |
-| Recorder flute | HARM + TIMBRE: main to breath | MORPH + BITE: body to far | TIMBRE + MORPH: side to main |
-| Panflute | TIMBRE + BITE: body to main | HARM + MORPH: main to breath | HARM + TIMBRE: far to side |
-| Clarinet | HARM + BITE: main to breath | HARM + TIMBRE: far to main | TIMBRE + MORPH: body to side |
-| Transverse flute | HARM + MORPH: body to breath | TIMBRE + BITE: main to side | MORPH + BITE: far to main |
-| Brass Reed | HARM + TIMBRE: main to breath | MORPH + BITE: side to main | HARM + MORPH: body to far |
-| Breath Prism | TIMBRE + MORPH: body to main | HARM + BITE: far to breath | HARM + TIMBRE: main to side |
-| Guitar | HARM + TIMBRE: body to main | TIMBRE + BITE: side to far | HARM + MORPH: main to side |
-| Violin | TIMBRE + BITE: main to bow | HARM + MORPH: body to side | HARM + TIMBRE: far to main |
-| Cello | HARM + MORPH: main to bow | HARM + BITE: side to main | TIMBRE + MORPH: body to far |
-| Contrabass | HARM + BITE: body to bow | HARM + TIMBRE: main to far | MORPH + BITE: side to main |
-| Sitar | HARM + BITE: main to side | TIMBRE + MORPH: body to main | HARM + TIMBRE: far to side |
-| Mandolin | HARM + MORPH: body to main | HARM + TIMBRE: main to far | TIMBRE + BITE: side to main |
-| Viola | HARM + TIMBRE: body to bow | TIMBRE + MORPH: far to main | HARM + BITE: main to side |
-| Hollywood Boombass | MORPH + BITE: body to main | HARM + TIMBRE: side to main | HARM + BITE: main to far |
-| Singing Bowl | HARM + MORPH: body to main | HARM + TIMBRE: main to side | TIMBRE + BITE: far to main |
-| Gravity Harp | HARM + BITE: side to main | HARM + MORPH: body to far | TIMBRE + MORPH: main to side |
-| Kick | HARM + MORPH: body to main | TIMBRE + BITE: side to far | HARM + BITE: main to side |
-| Snare | HARM + BITE: main to side | HARM + TIMBRE: body to far | TIMBRE + MORPH: far to main |
-| Tom | HARM + TIMBRE: side to main | MORPH + BITE: body to side | HARM + MORPH: main to far |
-| Tabla | TIMBRE + BITE: main to far | HARM + MORPH: side to main | HARM + TIMBRE: body to side |
-| Crash | HARM + BITE: body to main | TIMBRE + MORPH: main to side | HARM + TIMBRE: far to main |
-| Ride | HARM + MORPH: main to far | TIMBRE + BITE: body to main | MORPH + BITE: side to far |
-| Tam tam | MORPH + BITE: body to main | HARM + TIMBRE: main to side | HARM + MORPH: far to main |
-| Steel Sheet | TIMBRE + MORPH: side to far | HARM + BITE: body to side | HARM + TIMBRE: main to far |
-| Anvil | HARM + TIMBRE: main to side | HARM + BITE: far to main | TIMBRE + MORPH: body to far |
-| Coil | HARM + MORPH: body to main | TIMBRE + BITE: main to far | HARM + BITE: side to main |
+| Stentor | HARM + TIMBRE: body to breath | HARM + MORPH: side to main | TIMBRE + BITE: main to far |
+| Earthworm | HARM + BITE: main to breath | TIMBRE + MORPH: body to side | HARM + MORPH: far to main |
+| Jellyfish | HARM + MORPH: body to main | TIMBRE + BITE: far to breath | HARM + TIMBRE: main to side |
+| Anemone | HARM + BITE: body to breath | TIMBRE + MORPH: main to far | HARM + TIMBRE: side to main |
+| Diatom | HARM + TIMBRE: main to breath | MORPH + BITE: body to far | TIMBRE + MORPH: side to main |
+| Xylem | TIMBRE + BITE: body to main | HARM + MORPH: main to breath | HARM + TIMBRE: far to side |
+| Stoma | HARM + BITE: main to breath | HARM + TIMBRE: far to main | TIMBRE + MORPH: body to side |
+| Euglena | HARM + MORPH: body to breath | TIMBRE + BITE: main to side | MORPH + BITE: far to main |
+| Lamprey | HARM + TIMBRE: main to breath | MORPH + BITE: side to main | HARM + MORPH: body to far |
+| Vocal Folds | TIMBRE + MORPH: body to main | HARM + BITE: far to breath | HARM + TIMBRE: main to side |
+| Fern | HARM + TIMBRE: body to main | TIMBRE + BITE: side to far | HARM + MORPH: main to side |
+| Neuron | TIMBRE + BITE: main to bow | HARM + MORPH: body to side | HARM + TIMBRE: far to main |
+| Tree Rings | HARM + MORPH: main to bow | HARM + BITE: side to main | TIMBRE + MORPH: body to far |
+| Roots | HARM + BITE: body to bow | HARM + TIMBRE: main to far | MORPH + BITE: side to main |
+| Cochlea | HARM + BITE: main to side | TIMBRE + MORPH: body to main | HARM + TIMBRE: far to side |
+| Feather | HARM + MORPH: body to main | HARM + TIMBRE: main to far | TIMBRE + BITE: side to main |
+| Moth | HARM + TIMBRE: body to bow | TIMBRE + MORPH: far to main | HARM + BITE: main to side |
+| Amoeba | MORPH + BITE: body to main | HARM + TIMBRE: side to main | HARM + BITE: main to far |
+| Mitosis | HARM + MORPH: body to main | HARM + TIMBRE: main to side | TIMBRE + BITE: far to main |
+| Mycelium | HARM + BITE: side to main | HARM + MORPH: body to far | TIMBRE + MORPH: main to side |
+| Heart | HARM + MORPH: body to main | TIMBRE + BITE: side to far | HARM + BITE: main to side |
+| Fishbone | HARM + BITE: main to side | HARM + TIMBRE: body to far | TIMBRE + MORPH: far to main |
+| Tortoise | HARM + TIMBRE: side to main | MORPH + BITE: body to side | HARM + MORPH: main to far |
+| Iris | TIMBRE + BITE: main to far | HARM + MORPH: side to main | HARM + TIMBRE: body to side |
+| Dandelion | HARM + BITE: body to main | TIMBRE + MORPH: main to side | HARM + TIMBRE: far to main |
+| Toadstool | HARM + MORPH: main to far | TIMBRE + BITE: body to main | MORPH + BITE: side to far |
+| Sunflower | MORPH + BITE: body to main | HARM + TIMBRE: main to side | HARM + MORPH: far to main |
+| Manta | TIMBRE + MORPH: side to far | HARM + BITE: body to side | HARM + TIMBRE: main to far |
+| Beetle | HARM + TIMBRE: main to side | HARM + BITE: far to main | TIMBRE + MORPH: body to far |
+| Tendril | HARM + MORPH: body to main | TIMBRE + BITE: main to far | HARM + BITE: side to main |
 
 Main is the string, bore or strike point, side and far two side resonators or
 pickup points, body what leaves the instrument. `make knots-test` measures every
@@ -183,7 +198,7 @@ changes:
 | Winds | two notes fight, then the pipe breaks to a higher partial | the next partial; falls back later than it broke |
 | Bowed | a whistling harmonic | the string skips periods and growls below its note |
 | Plucked | starts sharp and falls into tune | one partial sings on by feedback while the gate is held |
-| Bowl | the mallet stays on the rim | the bowl is rubbed and keeps singing |
+| Mitosis | the mallet stays on the rim | the bowl is rubbed and keeps singing |
 | Solids | the stick rebounds | skins, plates and coil feed back while the gate is held |
 
 `make force-test` measures all of this.
@@ -196,9 +211,9 @@ feedback loop, tuned to the note. What comes out also goes back into the bore,
 string or grid. Four wirings are divided over the models; two use plain delay
 lines instead of all-pass filters. The coefficients can follow the sound itself,
 and every round trip can come back higher or lower. The side resonators of the
-vector waveguide now change length by an octave and a half either way, and their
+vector waveguide now change length by up to three octaves either way, and their
 coupling runs from inverted to several times the original. The amount grows with
-the square of the knob: up to halfway the pitch stays within 20 cents, and beyond
+the square of the knob: up to halfway the pitch stays within 25 cents, and beyond
 that it may go anywhere. Each knob has its own destination: HARMONICS bends the
 partials and the geometry, TIMBRE adds very short loops, MORPH the longest loops
 that climb or sink, FM drives the instrument from inside.
@@ -243,8 +258,14 @@ the published 6.2 V. Not measured on a module.
 
 ## Display
 
-`ui/vector_display.c` draws one moving vector scene per model on the 128 x 64
-display. All four knobs, loudness, attacks and the number of notes shape it. A
+`ui/vector_display.c` draws one living thing per model on the 128 x 64 display,
+like the plates in an old book of natural history: firm outlines, dotted shade,
+and bodies that hide what lies behind them. Stentor is a real single-celled animal shaped like
+a trumpet, the Earthworm reaches and gathers like a slide, the Lamprey is a
+mouth that is all reed. Each moves as it does in nature: cilia beat, sap rises, a
+nerve fires, a cell divides. In the third bank the body is bent by the surface
+of the simulated object itself. The reverb is a pair of lungs whose airways
+branch further with DECAY. All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.
 

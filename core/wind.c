@@ -12,29 +12,31 @@ enum { LIP, REED, JET, LIP_REED, JET_REED, PLUCK, BOW, MALLET };
  * nonlinearity, turbulence, bell radiation, cross-coupling, second length ratio.
  * All gains Q15, ratio Q12. Closed bore uses an inverted half-period return. */
 static const bg_wind_preset presets[BG_MODEL_COUNT] = {
+ /* Each is named after what the display draws; the comments elsewhere name the
+  * instrument its physics comes from. docs/front-panel.md lists both. */
  /* name              mHz  type closed second loss  refl  drive pulse noise rad  couple ratio */
- {"Trumpet",          233082,LIP,  0,0, 4200,27800,11500,25500,346,18500,   0,4096,8,9,32767},
- {"Trombone",         116541,LIP,  0,0, 6800,28600, 8500,20200,382,11000,   0,4096,11,10,32767},
- {"Flugelhorn",        174614,LIP,  0,0,13500,28200,10100,12200,1446, 4500,   0,4096,10,12,32767},
- {"Tuba",               58270,LIP,  0,0,15100,28900, 9600, 8500,597, 3200,   0,4096,12,11,32767},
- {"Recorder flute",   523251,JET,  0,0, 6000,27600,10500,16500,1352, 3000,   0,4096,6,8,24000},
- {"Panflute",         392000,JET,  1,0,12500,28000, 9200, 9200,4836, 1800,   0,4096,9,10,32767},
- {"Clarinet",         220000,REED, 1,0, 3600,28500, 9700,24000,256, 6500,   0,4096,8,9,32767},
- {"Transverse flute", 440000,JET,  0,0, 7600,28300, 8500, 6500,5160, 2100,   0,4096,10,10,32767},
- {"Brass Reed",       164814,LIP_REED,1,1,8500,26900,9800,22000,960,11000,3200,6144,9,10,32767},
- {"Breath Prism",     261626,JET_REED,0,1,5600,26600,9800,16000,2772,8000,4000,3072,11,12,32767},
+ {"Stentor",          233082,LIP,  0,0, 4200,27800,11500,25500,346,18500,   0,4096,8,9,32767},
+ {"Earthworm",        116541,LIP,  0,0, 6800,28600, 8500,20200,382,11000,   0,4096,11,10,32767},
+ {"Jellyfish",         174614,LIP,  0,0,13500,28200,10100,12200,1446, 4500,   0,4096,10,12,32767},
+ {"Anemone",            58270,LIP,  0,0,15100,28900, 9600, 8500,597, 3200,   0,4096,12,11,32767},
+ {"Diatom",           523251,JET,  0,0, 6000,27600,10500,16500,1352, 3000,   0,4096,6,8,24000},
+ {"Xylem",            392000,JET,  1,0,12500,28000, 9200, 9200,4836, 1800,   0,4096,9,10,32767},
+ {"Stoma",            220000,REED, 1,0, 3600,28500, 9700,24000,256, 6500,   0,4096,8,9,32767},
+ {"Euglena",          440000,JET,  0,0, 7600,28300, 8500, 6500,5160, 2100,   0,4096,10,10,32767},
+ {"Lamprey",          164814,LIP_REED,1,1,8500,26900,9800,22000,960,11000,3200,6144,9,10,32767},
+ {"Vocal Folds",      261626,JET_REED,0,1,5600,26600,9800,16000,2772,8000,4000,3072,11,12,32767},
  /* The string family uses a positive travelling-wave return, not pipe closure. */
- {"Guitar",           196000,PLUCK,0,0, 5200,32520,28000,  0,4500, 3200,   0,4096,7,10,32767},
- {"Violin",           440000,BOW,  0,0, 3800,29900, 3850,20500,732,15000,   0,4096,9,10,32767},
- {"Cello",            130813,BOW,  0,0, 9000,30300, 3800,18500,740, 4500,   0,4096,10,12,32767},
- {"Contrabass",        82407,BOW,  0,0,14000,30200, 4100,16000,918, 1800,   0,4096,11,11,32767},
- {"Sitar",            220000,PLUCK,0,1, 3000,32450,27000,  0,2500, 8000, 200,2731,7,10,32767},
- {"Mandolin",         391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4100,7,10,32767},
- {"Viola",            261626,BOW,  0,0, 6900,30100, 3900,19000,910, 7000,   0,4096,10,10,32767},
- {"Hollywood Boombass",55000,PLUCK,0,1,10500,31600,27500,  0,1800, 1200, 600,8192,8,11,32767},
+ {"Fern",             196000,PLUCK,0,0, 5200,32520,28000,  0,4500, 3200,   0,4096,7,10,32767},
+ {"Neuron",           440000,BOW,  0,0, 3800,29900, 3850,20500,732,15000,   0,4096,9,10,32767},
+ {"Tree Rings",       130813,BOW,  0,0, 9000,30300, 3800,18500,740, 4500,   0,4096,10,12,32767},
+ {"Roots",             82407,BOW,  0,0,14000,30200, 4100,16000,918, 1800,   0,4096,11,11,32767},
+ {"Cochlea",          220000,PLUCK,0,1, 3000,32450,27000,  0,2500, 8000, 200,2731,7,10,32767},
+ {"Feather",          391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4100,7,10,32767},
+ {"Moth",             261626,BOW,  0,0, 6900,30100, 3900,19000,910, 7000,   0,4096,10,10,32767},
+ {"Amoeba",55000,PLUCK,0,1,10500,31600,27500,  0,1800, 1200, 600,8192,8,11,32767},
  /* A struck metal bowl: inharmonic, slowly beating modes over its air cavity. */
- {"Singing Bowl",     196000,MALLET,1,0,12000,25000,30000, 0,2600,    0,   0,4096,7,10,32767},
- {"Gravity Harp",     146832,PLUCK,0,1, 4600,32250,28000,  0,3300, 4700, 700,6144,7,11,32767}
+ {"Mitosis",          196000,MALLET,1,0,12000,25000,30000, 0,2600,    0,   0,4096,7,10,32767},
+ {"Mycelium",         146832,PLUCK,0,1, 4600,32250,28000,  0,3300, 4700, 700,6144,7,11,32767}
 };
 /* Pluck point, resonant body response and bridge nonlinearity.
  * Fractions Q15. Two extra single-pole bands shape the instrument radiation. */
@@ -236,6 +238,8 @@ static int32_t exp2_q12(int32_t x){
     return whole>=0?y<<whole:y>>-whole;
 }
 static int32_t amount(const bg_wind *w,unsigned mod,int32_t scale){return mul(w->mod[mod],scale);}
+/* Twice as far, in octaves, for whatever has room for it: see `roomy`. */
+static int32_t far_amount(const bg_wind *w,unsigned mod,int32_t scale){return mul(w->mod[mod],scale)*2;}
 /* Coupling angles from inverted, through none, to eight times the original. */
 static int32_t spread_of(const bg_wind *w){
     const int32_t s=w->mod[SPREAD],g=w->mod[W_GEOM];
@@ -244,8 +248,8 @@ static int32_t spread_of(const bg_wind *w){
 /* Solids only have a name and a pitch here; their physics is in dsp/solid.c. */
 #define SOLID_INFO(n,p) {n,p,PLUCK,0,0,0,0,0,0,0,0,0,4096,7,10,32767}
 static const bg_wind_preset solid_info[BG_SOLID_MODELS]={
-    SOLID_INFO("Kick",52000),SOLID_INFO("Snare",185000),SOLID_INFO("Tom",110000),SOLID_INFO("Tabla",146832),SOLID_INFO("Crash",98000),
-    SOLID_INFO("Ride",103826),SOLID_INFO("Tam tam",62000),SOLID_INFO("Steel Sheet",123000),SOLID_INFO("Anvil",392000),SOLID_INFO("Coil",98000)
+    SOLID_INFO("Heart",52000),SOLID_INFO("Fishbone",185000),SOLID_INFO("Tortoise",110000),SOLID_INFO("Iris",146832),SOLID_INFO("Dandelion",98000),
+    SOLID_INFO("Toadstool",103826),SOLID_INFO("Sunflower",62000),SOLID_INFO("Manta",123000),SOLID_INFO("Beetle",392000),SOLID_INFO("Tendril",98000)
 };
 static int is_solid(const bg_wind *w){return w->model>=BG_MODEL_COUNT;}
 const bg_wind_preset *bg_wind_info(unsigned model) {
@@ -324,7 +328,7 @@ static const uint16_t bowl_ratio[BG_VOICE_MODES]={4096,4114,11305,11341,21299,33
 static const uint16_t bowl_t60[BG_VOICE_MODES]={14000,12500,6500,6000,2300,800};
 static const int16_t bowl_gain[BG_VOICE_MODES]={13000,7500,8000,4500,6000,4500};
 static void bowl_tune(bg_wind *w,uint32_t pitch){
-    const int32_t ring=exp2_q12(amount(w,RING,16384)),stretch=4096+amount(w,ALLOY,2200),split=4096+(w->mod[DETUNE]>0?amount(w,DETUNE,28000):amount(w,DETUNE,4096));
+    const int32_t ring=exp2_q12(far_amount(w,RING,16384)),stretch=4096+amount(w,ALLOY,2200),split=4096+(w->mod[DETUNE]>0?amount(w,DETUNE,28000):amount(w,DETUNE,4096));
     for(unsigned i=0;i<BG_VOICE_MODES;++i){
         /* Smaller, higher bowls ring for less time. */
         uint32_t t=(uint32_t)((uint64_t)bowl_t60[i]*416000u/(pitch+220000u));
@@ -392,7 +396,7 @@ static int16_t loop_loss(unsigned model){
 }
 /* Loop loss per round trip for a ring time, Q15; higher notes ring shorter. */
 static int32_t ring_loss(const bg_wind *w,const material *m,uint32_t pitch){
-    const uint64_t t60=((uint64_t)m->t60_ms*660000u/(pitch+440000u)*(uint32_t)exp2_q12(amount(w,RING,16384)))>>12;
+    const uint64_t t60=((uint64_t)m->t60_ms*660000u/(pitch+440000u)*(uint32_t)exp2_q12(far_amount(w,RING,16384)))>>12;
     return (int32_t)(UINT64_C(226354000000)/((t60?t60:1u)*pitch));
 }
 static int32_t let_in(const bg_wind *w,unsigned i);
@@ -405,7 +409,7 @@ static int32_t let_in(const bg_wind *w,unsigned i);
 typedef struct {uint16_t ratio;int8_t index,onset,bore,self;} second;
 static const second seconds[BG_STRING_MODELS+BG_WIND_MODELS]={
  /* trumpet: an octave that opens with the bore */ {8192,8,0,90,0},
- /* trombone: a rasp that hears its own slide */ {12288,33,0,30,0},
+ /* trombone: a rasp a twelfth up that hears its own slide */ {12288,33,0,30,0},
  /* flugelhorn: almost pure, bent by its own bore */ {4096,10,40,0,0},
  /* tuba: every other swing differs a little, a hint of the pedal note */ {2048,20,20,60,0},
  /* recorder: a thin edge two octaves up */ {16384,13,20,0,0},
@@ -415,12 +419,12 @@ static const second seconds[BG_STRING_MODELS+BG_WIND_MODELS]={
  /* brass reed: a snarl high above the note */ {28672,47,40,30,0},
  /* breath prism: glass, not in tune with the breath */ {17203,18,40,60,25},
  {0,0,0,0,0}, /* plucked or struck */
- /* violin: a twelfth in the rosin */ {8192,32,0,0,0},
+ /* violin: an octave in the rosin */ {8192,32,0,0,0},
  /* cello: a dark octave */ {8192,11,0,0,0},
  /* contrabass: gut that leans on its own swing */ {4096,26,40,30,0},
  {0,0,0,0,0}, /* plucked or struck */
  {0,0,0,0,0}, /* plucked or struck */
- /* viola: a twelfth in the bow */ {8192,36,0,30,0},
+ /* viola: an octave in the bow, stronger, that hears the string */ {8192,36,0,30,0},
  {0,0,0,0,0}, /* plucked or struck */
  {0,0,0,0,0}, /* plucked or struck */
  {0,0,0,0,0} /* plucked or struck */
@@ -546,17 +550,28 @@ static void push(pushes *p,unsigned target,int32_t x){
     const int32_t size=clip(x<0?-x:x,0,32767);
     *to+=size-mul(*to,size);
 }
-static void send(pushes *p,const route *to,unsigned n,int32_t x){
-    for(;n--;++to)if(to->low||to->high)push(p,to->target,x<0?-x*to->low/100:x*to->high/100);
+/* These move in octaves and reach twice as far where they are used. Force takes
+ * half of that, so it does what it did. The others live between
+ * two ends, so there a knob covers twice the way, up to the end itself. */
+static int roomy(const bg_wind *w,unsigned i){
+    return w->model<BG_MODEL_COUNT?i==RING||i==SIZE||i==FOCUS||i==POINT||i==W_GEOM:
+        i==BG_S_STIFF||i==BG_S_RING||i==BG_S_BRIGHT||i==BG_S_HARD||i==BG_S_SHELL;
+}
+static void send(const bg_wind *w,pushes *p,const route *to,unsigned n,int32_t x){
+    for(;n--;++to){
+        int32_t share=x<0?-to->low:to->high;if(!share)continue;
+        if(!roomy(w,to->target))share=clip(share*2,-100,100);
+        push(p,to->target,x*share/100);
+    }
 }
 static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
     static const uint8_t pair[6][2]={{0,1},{0,2},{0,3},{1,2},{1,3},{2,3}};
     pushes p;int32_t x[BG_KNOBS];
-    for(unsigned i=0;i<BG_MODS;++i){p.up[i]=p.down[i]=0;if(w->strain[i])push(&p,i,w->strain[i]);}
+    for(unsigned i=0;i<BG_MODS;++i){p.up[i]=p.down[i]=0;if(w->strain[i])push(&p,i,roomy(w,i)?w->strain[i]/2:w->strain[i]);}
     for(unsigned k=0;k<BG_KNOBS;++k){
         x[k]=bg_wind_knob_value(w,k);if(!x[k])continue;
-        send(&p,macros[w->model][k].to,3u,x[k]);
-        send(&p,worlds[w->model].to[k],3u,mul(x[k],x[k]<0?-x[k]:x[k]));
+        send(w,&p,macros[w->model][k].to,3u,x[k]);
+        send(w,&p,worlds[w->model].to[k],3u,mul(x[k],x[k]<0?-x[k]:x[k]));
     }
     /* A partner opens the network and the way back into the instrument, so what
      * it adds is played again and again. */
@@ -565,7 +580,7 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
     const route (*meet)[2]=meetings[w->model<BG_WIND_MODELS?0:w->model<BG_MODEL_COUNT?1:2];
     for(unsigned i=0;i<6u;++i){
         const int32_t both=mul(x[pair[i][0]],x[pair[i][1]]);
-        if(both>300||both<-300)send(&p,meet[i],2u,both);
+        if(both>300||both<-300)send(w,&p,meet[i],2u,both);
     }
     for(unsigned i=0;i<BG_MODS;++i){
         /* Mostly it stretches and shrinks what the knobs already do, so each keeps
@@ -656,11 +671,12 @@ static void strain(bg_wind *w,int now){
 }
 static void body_tune(bg_wind *w){
     const voice_profile *v=&voices[w->model];
-    const uint32_t size=(uint32_t)exp2_q12(-amount(w,SIZE,9216)),width=(uint32_t)exp2_q12(-amount(w,FOCUS,14336));
+    const uint32_t size=(uint32_t)exp2_q12(-far_amount(w,SIZE,9216)),width=(uint32_t)exp2_q12(-far_amount(w,FOCUS,14336));
     for(unsigned i=0;i<BG_VOICE_BODY;++i)if(v->body[i].hz){
         const uint32_t hz=(uint32_t)clip((int32_t)(((uint64_t)v->body[i].hz*1000u*size)>>12),20000,14000000);
         const uint32_t bw=v->body[i].bandwidth*1000u*materials[made_of[w->model][1]].body/256u;
-        bg_resonator_band(&w->body[i],w->rate,hz,(uint32_t)clip((int32_t)(((((uint64_t)bw*size)>>12)*width)>>12),4000,12000000));
+        const uint64_t wide=((((uint64_t)bw*size)>>12)*width)>>12;
+        bg_resonator_band(&w->body[i],w->rate,hz,wide<4000u?4000u:wide>12000000u?12000000u:(uint32_t)wide);
     }
 }
 /* Nothing of the previous model's force, network or level carries over. */
@@ -830,7 +846,7 @@ static int layout(bg_wind *w){
  * pickup are calculated from the same pitch, never from unrelated glides. */
 /* Bow, pluck or tone-hole point, up to two octaves of travel each way. */
 static int32_t moved(const bg_wind *w,int32_t point){
-    return w->mod[POINT]?clip((point*(exp2_q12(amount(w,POINT,12288))>>2))>>10,500,16384):point;
+    return w->mod[POINT]?clip((point*(exp2_q12(far_amount(w,POINT,12288))>>2))>>10,500,16384):point;
 }
 static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<64000u||w->rate>96000u||pitch<30000u||pitch>4000000u)return 0;
@@ -840,7 +856,7 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
         uint64_t period=round_trip(w->rate,pitch,p->closed,ratio_for(p,v,i));
         if(period>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
         /* The side resonators change size, an octave and a half either way. */
-        if(i>=principals(p)&&w->mod[W_GEOM])period=(period*(uint32_t)exp2_q12(amount(w,W_GEOM,6144)))>>12;
+        if(i>=principals(p)&&w->mod[W_GEOM])period=(period*(uint32_t)exp2_q12(far_amount(w,W_GEOM,6144)))>>12;
         /* Only the second course moves, up to about half a semitone. */
         if(p->secondary&&i==1u)period-=(uint64_t)((int64_t)(period>>12)*amount(w,DETUNE,240));
         if(i<2u)t->stiff[i]=0;
@@ -1133,7 +1149,7 @@ int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames)
  * associated first-order fractional delay. */
 static int32_t open_gain(const bg_wind *w,int32_t gain){
     if(!w->mod[RING])return gain;
-    return clip(32768-(((32768-gain)*exp2_q12(-amount(w,RING,6144)))>>12),18000,32300);
+    return clip(32768-(((32768-gain)*exp2_q12(-far_amount(w,RING,6144)))>>12),18000,32300);
 }
 static void wave_read(bg_wind *w,const bg_wind_preset *p,int32_t loss,int16_t *taps){
     int32_t correction[BG_VECTOR_PORTS];
@@ -1198,7 +1214,7 @@ static const bond bonds[BG_ALL_MODELS][BG_KNOTS]={
  /* viola */ {{HT,OUTER,MOUTH,2,-20,70,70},{TM,FAR,PRIME,8,60,60,60},{HB,PRIME,SIDE,4,-40,-80,90}},
  /* boombass */ {{MB,OUTER,PRIME,15,30,60,100},{HT,SIDE,PRIME,4,-50,-70,80},{HB,PRIME,FAR,10,20,80,90}},
  /* singing bowl */ {{HM,OUTER,PRIME,3,40,80,60},{HT,PRIME,SIDE,7,-30,60,80},{TB,FAR,PRIME,1,60,-70,90}},
- /* gravity harp */ {{HB,SIDE,PRIME,11,-60,70,90},{HM,OUTER,FAR,4,20,-60,80},{TM,PRIME,SIDE,2,40,80,100}},
+ /* gravity harp */ {{HB,OUTER,PRIME,11,-60,70,100},{HM,OUTER,FAR,4,20,-60,80},{TM,PRIME,SIDE,2,40,80,100}},
  /* kick */ {{HM,OUTER,PRIME,6,30,70,90},{TB,SIDE,FAR,2,-40,60,80},{HB,PRIME,SIDE,13,50,-70,100}},
  /* snare */ {{HB,PRIME,SIDE,1,-30,80,90},{HT,OUTER,FAR,4,40,-60,80},{TM,FAR,PRIME,8,20,70,70}},
  /* tom */ {{HT,SIDE,PRIME,3,50,60,80},{MB,OUTER,SIDE,9,-20,70,90},{HM,PRIME,FAR,5,30,-80,70}},

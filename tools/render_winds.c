@@ -14,9 +14,9 @@ int main(int argc,char **argv){
     const int expressive=argc==3&&!strcmp(argv[2],"expressive");
     if(argc==3&&!expressive)return 2;
     const unsigned frames=BG_WIND_RATE*2u;
-    const char *names[]={"trumpet","trombone","flugelhorn","tuba","recorder","panflute","clarinet","transverse-flute","brass-reed","breath-prism","guitar","violin","cello","contrabass","sitar","mandolin","viola","hollywood-boombass","singing-bowl","gravity-harp"};
+    const char *names[]={"stentor","earthworm","jellyfish","anemone","diatom","xylem","stoma","euglena","lamprey","vocal-folds","fern","neuron","tree-rings","roots","cochlea","feather","moth","amoeba","mitosis","mycelium","heart","fishbone","tortoise","iris","dandelion","toadstool","sunflower","manta","beetle","tendril"};
     if(!bg_wind_init(&w,BG_WIND_RATE))return 2;
-    for(unsigned m=0;m<BG_MODEL_COUNT;++m){
+    for(unsigned m=0;m<(expressive?BG_MODEL_COUNT:BG_ALL_MODELS);++m){
         char path[512];
         if(snprintf(path,sizeof path,"%s/%02u-%s.wav",argv[1],m+1,names[m])>=(int)sizeof path)return 2;
         FILE *f=fopen(path,"wb");if(!f)return 2;
@@ -43,5 +43,5 @@ int main(int argc,char **argv){
         }
         int failed=ferror(f);failed|=fclose(f)!=0;if(failed)return 2;
     }
-    puts(expressive?"Rendered twenty expressive waveguide auditions.":"Rendered twenty original waveguide-model test tones.");
+    puts(expressive?"Rendered twenty expressive waveguide auditions.":"Rendered thirty original model test tones.");
 }

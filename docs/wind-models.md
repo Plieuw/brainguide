@@ -1,5 +1,9 @@
 # WIND-0.2: ten original driven wind waveguides
 
+Names below are the instruments the models take their physics from. On the
+module each has the name of what the display draws; [front panel](front-panel.md)
+lists both.
+
 A first testable synthesis architecture, not a fully calibrated acoustic
 instrument. One monophonic model runs at a time; model selection is designed
 for the two panel buttons (left next, right previous) and ten indicators.

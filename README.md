@@ -16,13 +16,13 @@ redistributed. See [installer policy and protocol notes](docs/installer/README.m
 
 ## Bank 1 — wind models (WIND-0.2 retained)
 
-Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. Panel knobs, CV, V/OCT and TRIG are connected on the development branch. See [model design and validation](docs/wind-models.md).
+Stentor (trumpet), Earthworm (trombone), Jellyfish (flugelhorn), Anemone (tuba), Diatom (recorder), Xylem (panflute), Stoma (clarinet), Euglena (transverse flute), Lamprey (lip and reed) and Vocal Folds (jet and reed). The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. Panel knobs, CV, V/OCT and TRIG are connected on the development branch. See [model design and validation](docs/wind-models.md).
 
 ## Bank 2 — string models
 
-Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Singing Bowl and Gravity Harp. Separate plucked, bowed and struck excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
+Fern (guitar), Neuron (violin), Tree Rings (cello), Roots (contrabass), Cochlea (sitar), Feather (mandolin), Moth (viola), Amoeba (boombass), Mitosis (singing bowl) and Mycelium (gravity harp). Separate plucked, bowed and struck excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- About 94 kB in tightly coupled memory and 79 kB in AXI RAM, reverb included; 1024 B double-half DMA buffer.
+- About 97 kB in tightly coupled memory and 79 kB in AXI RAM, reverb included; 1024 B double-half DMA buffer.
 - 96 kHz nominal model DSP (95,982 Hz on the module) without interpolation at the output, all-pass on OUT 2. Slow or dark parts run at half or quarter rate inside.
 - Twenty standalone models with no external resources.
 - `make wind-test string-test voice-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
@@ -35,7 +35,7 @@ Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and at
 
 All wind and string models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
-Three banks of ten: winds, strings and struck solids (FDTD). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
+Three banks of ten: winds, strings and struck solids (FDTD): Heart (kick), Fishbone (snare), Tortoise (tom), Iris (tabla), Dandelion (crash), Toadstool (ride), Sunflower (tam tam), Manta (steel sheet), Beetle (anvil) and Tendril (coil). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
 
 ## Modular vector waveguide integration
 

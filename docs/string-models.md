@@ -1,5 +1,9 @@
 # GUIDE-0.3 — string bank
 
+Names below are the instruments the models take their physics from. On the
+module each has the name of what the display draws; [front panel](front-panel.md)
+lists both.
+
 Ten new original reduced models follow the ten WIND-0.2 models. Shared
 Q15 delay lines (48 kHz then, 96 kHz since GUIDE-0.7); no samples, heap, per-model delay allocation or
 separate stereo oscillators. OUT 1 is the radiated sound; OUT 2 is the same

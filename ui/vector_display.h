@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * One moving vector scene per model on a 128 x 64 monochrome display.
+ * One moving plate per model, drawn as living things under a lens, on a 128 x 64 monochrome display.
  * Portable and integer only. A frame is built as a list of line segments and
  * drawn in small slices, so it fits between audio blocks. */
 #ifndef BG_VECTOR_DISPLAY_H
@@ -7,7 +7,7 @@
 #include <stdint.h>
 #define BG_UI_WIDTH 128
 #define BG_UI_HEIGHT 64
-#define BG_UI_SEGMENTS 256u
+#define BG_UI_SEGMENTS 700u
 #define BG_UI_LABEL_SEGMENTS 160u
 typedef struct {
     int16_t knob[4];     /* HARMONICS, TIMBRE, MORPH, BITE; -32767..32767 */
@@ -19,7 +19,7 @@ typedef struct {
     int16_t effort;      /* below zero barely touched, above it overblown; +-32767 */
     const int8_t *surface; /* 81 heights of a struck solid, or zero */
 } bg_ui_input;
-typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: dotted */
+typedef struct {int16_t x0,y0,x1,y1;uint8_t gap;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears */
 typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */

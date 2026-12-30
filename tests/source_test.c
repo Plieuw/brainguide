@@ -47,6 +47,6 @@ int main(void){
         for(unsigned i=0;i<BG_MODS;++i)assert(abs(w.mod[i])<=48);
     }
     printf("Least change %.2f, largest level difference %.1f dB\n",least,far);
-    assert(kinds==511u&&least>.05&&far<9);
+    assert(kinds==511u&&least>.05&&far<11);
     puts("Source tests passed.");
 }

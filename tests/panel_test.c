@@ -13,6 +13,8 @@ static void setting(bg_panel *p,unsigned knob,int high){
     bg_panel_center(p);
     p->knob[knob]=(int16_t)(high?32767:knob==BG_KNOB_BITE?-32767:0);
 }
+/* Between noon and the end: at the end itself many amounts are used up. */
+static int16_t halfway(unsigned knob){return knob==BG_KNOB_BITE?16384:24576;}
 static void record(unsigned m,const bg_panel *p,int16_t *to){
     assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,p);assert(bg_wind_select(&w,m));
     for(unsigned n=0;n<N;++n){to[n]=bg_wind_tick(&w).out1;assert(abs(to[n])<=16383);}
@@ -77,17 +79,28 @@ int main(void){
         }
     }
     assert(worst<=25);
+    /* The grids stay within their numbers at every pitch, plain and at both ends. */
+    double farthest=0;
+    for(unsigned m=BG_MODEL_COUNT;m<BG_ALL_MODELS;++m)for(int end=-1;end<2;++end)for(unsigned k=0;k<48u;++k){
+        bg_panel_center(&p);if(end)for(unsigned i=0;i<BG_KNOBS;++i)p.knob[i]=(int16_t)(i==BG_KNOB_BITE?end*32767:end>0?32767:0);
+        p.level=end?32767:23500;
+        assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+        assert(bg_wind_note(&w,(uint32_t)(33000*pow(2,k/12.))));
+        for(unsigned n=0;n<4000u;++n)(void)bg_wind_tick(&w);
+        for(unsigned i=0;i<BG_SOLID_NODES;++i){const double u=fabs((double)w.solid.u[i])/2147483648.;if(u>farthest)farthest=u;if(u>.2){printf("%s %.0f Hz end %d: %.2f\n",bg_wind_info(m)->name,33*pow(2,k/12.),end,u);break;}}
+    }
+    printf("Farthest any grid moves: %.2f of its range\n",farthest);assert(farthest<.3);
     /* One whole: every pair of knobs does something neither does alone, and no
      * knob goes dead because the others are already far. */
     double dead=9;int least_pair=99999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         int16_t alone[BG_KNOBS][BG_MODS];
         for(unsigned k=0;k<BG_KNOBS;++k){
-            setting(&p,k,1);assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+            setting(&p,k,1);p.knob[k]=halfway(k);assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
             memcpy(alone[k],w.mod,sizeof w.mod);
         }
         for(unsigned a=0;a<BG_KNOBS;++a)for(unsigned b=a+1;b<BG_KNOBS;++b){
-            setting(&p,a,1);p.knob[b]=32767;assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
+            setting(&p,a,1);p.knob[a]=halfway(a);p.knob[b]=halfway(b);assert(bg_wind_init(&w,BG_WIND_RATE));bg_wind_panel(&w,&p);assert(bg_wind_select(&w,m));
             int most=0;for(unsigned i=0;i<BG_MODS;++i){const int d=abs(w.mod[i]-abs(alone[a][i]>32767-alone[b][i]?32767:alone[a][i]+alone[b][i]));if(d>most)most=d;}
             if(most<least_pair)least_pair=most;
         }

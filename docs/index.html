@@ -22,35 +22,47 @@ section{padding:21px;background:var(--panel);border:1px solid var(--line);border
 <button id="install" disabled>BrainGuide installeren</button>
 <progress id="progress" max="1" value="0" hidden></progress>
 <a id="previewLink" href="firmware/SHA256SUMS">Buildvingerafdrukken bekijken</a>
-<details><summary>Beluister de twintig modellen (DSP-testtonen)</summary>
+<details><summary>Beluister de dertig modellen (DSP-testtonen)</summary>
 <label for="windDemo">Kies een instrument</label>
 <select id="windDemo" style="width:100%;padding:10px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;margin:6px 0 12px">
 <optgroup label="Bank 1 · Blazers">
-<option value="01-trumpet.wav">1 · Trompet</option>
-<option value="02-trombone.wav">2 · Trombone</option>
-<option value="03-flugelhorn.wav">3 · Flugelhorn</option>
-<option value="04-tuba.wav">4 · Tuba</option>
-<option value="05-recorder.wav">5 · Blokfluit</option>
-<option value="06-panflute.wav">6 · Panfluit</option>
-<option value="07-clarinet.wav">7 · Klarinet</option>
-<option value="08-transverse-flute.wav">8 · Dwarsfluit</option>
-<option value="09-brass-reed.wav">9 · Brass Reed</option>
-<option value="10-breath-prism.wav">10 · Breath Prism</option>
+<option value="01-stentor.wav">1 · Stentor (trompet)</option>
+<option value="02-earthworm.wav">2 · Earthworm (trombone)</option>
+<option value="03-jellyfish.wav">3 · Jellyfish (flugelhorn)</option>
+<option value="04-anemone.wav">4 · Anemone (tuba)</option>
+<option value="05-diatom.wav">5 · Diatom (blokfluit)</option>
+<option value="06-xylem.wav">6 · Xylem (panfluit)</option>
+<option value="07-stoma.wav">7 · Stoma (klarinet)</option>
+<option value="08-euglena.wav">8 · Euglena (dwarsfluit)</option>
+<option value="09-lamprey.wav">9 · Lamprey (lip en riet)</option>
+<option value="10-vocal-folds.wav">10 · Vocal Folds (straal en riet)</option>
 </optgroup>
 <optgroup label="Bank 2 · Snaren">
-<option value="11-guitar.wav">11 · Gitaar</option>
-<option value="12-violin.wav">12 · Viool</option>
-<option value="13-cello.wav">13 · Cello</option>
-<option value="14-contrabass.wav">14 · Contrabas</option>
-<option value="15-sitar.wav">15 · Sitar</option>
-<option value="16-mandolin.wav">16 · Mandoline</option>
-<option value="17-viola.wav">17 · Altviool</option>
-<option value="18-hollywood-boombass.wav">18 · Hollywood Boombass</option>
-<option value="19-singing-bowl.wav">19 · Singing Bowl</option>
-<option value="20-gravity-harp.wav">20 · Gravity Harp</option>
+<option value="11-fern.wav">11 · Fern (gitaar)</option>
+<option value="12-neuron.wav">12 · Neuron (viool)</option>
+<option value="13-tree-rings.wav">13 · Tree Rings (cello)</option>
+<option value="14-roots.wav">14 · Roots (contrabas)</option>
+<option value="15-cochlea.wav">15 · Cochlea (sitar)</option>
+<option value="16-feather.wav">16 · Feather (mandoline)</option>
+<option value="17-moth.wav">17 · Moth (altviool)</option>
+<option value="18-amoeba.wav">18 · Amoeba (hollywood boombass)</option>
+<option value="19-mitosis.wav">19 · Mitosis (singing bowl)</option>
+<option value="20-mycelium.wav">20 · Mycelium (gravity harp)</option>
+</optgroup>
+<optgroup label="Bank 3 · Geslagen">
+<option value="21-heart.wav">21 · Heart (kick)</option>
+<option value="22-fishbone.wav">22 · Fishbone (snare)</option>
+<option value="23-tortoise.wav">23 · Tortoise (tom)</option>
+<option value="24-iris.wav">24 · Iris (tabla)</option>
+<option value="25-dandelion.wav">25 · Dandelion (crash)</option>
+<option value="26-toadstool.wav">26 · Toadstool (ride)</option>
+<option value="27-sunflower.wav">27 · Sunflower (tamtam)</option>
+<option value="28-manta.wav">28 · Manta (staalplaat)</option>
+<option value="29-beetle.wav">29 · Beetle (aambeeld)</option>
+<option value="30-tendril.wav">30 · Tendril (veer)</option>
 </optgroup>
 </select>
-<audio id="windAudio" style="width:100%" controls preload="none" src="demos/01-trumpet.wav"></audio>
+<audio id="windAudio" style="width:100%" controls preload="none" src="demos/01-stentor.wav"></audio>
 <p class="quiet">Origineel gerenderd door de nieuwe DSP-kern; geen opname van werkende BRAINS-hardware.</p>
 </details>
 <noscript><p>Voor installatie en bestandscontrole is JavaScript nodig.</p></noscript>

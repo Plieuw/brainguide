@@ -25,16 +25,16 @@ typedef struct {
     shell body[3];
 } solid;
 static const bg_solid_info about[BG_SOLID_MODELS]={
-    {"Kick",           52000,"felt on skin","poplar"},
-    {"Snare",         185000,"coated skin","steel"},
-    {"Tom",           110000,"skin","maple"},
-    {"Tabla",         146832,"loaded skin","copper"},
-    {"Crash",          98000,"thin bronze","air"},
-    {"Ride",          103826,"thick bronze","air"},
-    {"Tam tam",        62000,"hammered bronze","air"},
-    {"Steel Sheet",   123000,"sheet steel","air"},
-    {"Anvil",         392000,"forged iron","oak"},
-    {"Coil",           98000,"spring steel","tin"}
+    {"Heart",          52000,"felt on skin","poplar"},
+    {"Fishbone",      185000,"coated skin","steel"},
+    {"Tortoise",      110000,"skin","maple"},
+    {"Iris",          146832,"loaded skin","copper"},
+    {"Dandelion",      98000,"thin bronze","air"},
+    {"Toadstool",     103826,"thick bronze","air"},
+    {"Sunflower",      62000,"hammered bronze","air"},
+    {"Manta",         123000,"sheet steel","air"},
+    {"Beetle",        392000,"forged iron","oak"},
+    {"Tendril",        98000,"spring steel","tin"}
 };
 static const solid solids[BG_SOLID_MODELS]={
  {SKIN, 18,18, 420,  60,5200,5200, 6, 9000,    0,    0,20000,8000,{{62,40,16000},{190,120,7000},{2600,1800,5000}}},
@@ -110,7 +110,7 @@ uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
     const solid *p=&solids[s->model];
     if(!f)return s->pitch;
     const uint32_t top=p->kind==SKIN?(s->model==3u?225000u:660000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
-        p->rows==7u?127000u:107000u;
+        p->rows==7u?127000u:s->model==4u?99000u:107000u; /* below the note where the grid blows up */
     while(f>top)f/=2u;
     /* Long thin objects this low would swing further than the numbers reach. */
     while(f<(p->kind==BAR?90000u:p->kind==COIL?45000u:24000u))f*=2u;
@@ -128,14 +128,14 @@ uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
         s->stiffness=(int32_t)lim((int32_t)((want<<30)/bar_low[n-6u]),0,Q30/4);
     }else if(p->kind==COIL){
         /* want = a L + b L^2, with b set by the stiffness knob */
-        const int32_t low=lowest(s,p),b=lim((int32_t)(Q30/64*(int64_t)pow2(part(mod,BG_S_STIFF,12288))/4096),0,Q30/9);
+        const int32_t low=lowest(s,p),b=lim((int32_t)(Q30/64*(int64_t)pow2(part(mod,BG_S_STIFF,24576))/4096),0,Q30/9);
         s->bend=(int32_t)lim((int32_t)((want<<30)/low),0,Q30/3)>0?b:0;
         const int64_t rest=want-mq(mq(low,low),b);
         s->stiffness=(int32_t)((rest>0?rest:1)*Q30/low);
         if(s->stiffness>Q30/3)s->stiffness=Q30/3;
     }else s->stiffness=(int32_t)((want<<30)/lowest(s,p));
     /* Losses: a constant one, and a creep that grows with frequency squared. */
-    const int32_t ring=pow2(part(mod,BG_S_RING,12288)),dull=pow2(part(mod,BG_S_BRIGHT,12288));
+    const int32_t ring=pow2(part(mod,BG_S_RING,24576)),dull=pow2(part(mod,BG_S_BRIGHT,24576));
     const int64_t low_ms=((int64_t)p->low_ms*ring)>>12,high_ms=((((int64_t)p->high_ms*dull)>>12)*ring)>>12;
     s->loss=(int32_t)(INT64_C(14834258000000)/((low_ms>20?low_ms:20)*rate));
     const int64_t at=(int64_t)(INT64_C(6746518852)*2000/rate);                   /* w T at 2 kHz, Q30 */
@@ -160,7 +160,7 @@ uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
     return f;
 }
 static void shell_tune(bg_solid *s,const int16_t *mod){
-    const solid *p=&solids[s->model];const int32_t size=pow2(-part(mod,BG_S_SHELL,9000));
+    const solid *p=&solids[s->model];const int32_t size=pow2(-part(mod,BG_S_SHELL,18000));
     for(unsigned i=0;i<3u;++i)if(p->body[i].hz)
         bg_resonator_band(&s->shell[i],s->rate,(uint32_t)lim((int32_t)(((int64_t)p->body[i].hz*1000*size)>>12),25000,12000000),
             (uint32_t)(((int64_t)p->body[i].width*1000*size)>>12));
@@ -184,7 +184,7 @@ static void hit(bg_solid *s,int32_t level,const int16_t *mod){
     const solid *p=&solids[s->model];
     s->level=(int16_t)lim(level,0,32767);
     /* A harder stroke is a shorter one. */
-    const int32_t hard=pow2(-part(mod,BG_S_HARD,12288)-(level-23500)/8);
+    const int32_t hard=pow2(-part(mod,BG_S_HARD,24576)-(level-23500)/8);
     uint32_t us=(uint32_t)(((int64_t)p->contact_us*hard)>>12);
     /* A push longer than half a swing would undo itself. */
     const uint32_t swing_us=420000000u/(s->pitch?s->pitch:1u);

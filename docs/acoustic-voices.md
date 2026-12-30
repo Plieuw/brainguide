@@ -1,5 +1,9 @@
 # Acoustic voices (GUIDE-0.7-96K)
 
+Names below are the instruments the models take their physics from. On the
+module each has the name of what the display draws; [front panel](front-panel.md)
+lists both.
+
 Goal: models that differ clearly yet sound acoustic. At 220 Hz the twenty
 GUIDE-0.5 models were measurably close: Violin and Glass Bow differed by only
 1.3 dB RMS over 16 harmonics, and open flutes had almost no even harmonics.
@@ -40,7 +44,7 @@ the gate closes. Rubbing the rim is not modelled.
 
 Values are hand-voiced starting points, not measurements of real instruments,
 and need listening. The heaviest
-audio block, reverb included, takes about 235,000 emulated instructions against
+audio block, reverb included, takes about 262,000 emulated instructions against
 266,700 cycles, which is close. Real cycles are unmeasured.
 
 Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
