@@ -51,6 +51,38 @@ reset:
     cmp r0, r1
     blo 9b
     dsb
+    /* The same for the fast program memory: on, filled with the code that plays, and
+     * the rest cleared. Eight bytes at a time, as its error correction wants. */
+    ldr r0, =0xe000ef90
+    ldr r1, [r0]
+    orr r1, r1, #1
+    str r1, [r0]
+    dsb
+    isb
+    movs r0, #0
+    movs r2, #0
+    movs r3, #0
+    ldr r1, =__sound_start
+4:  cmp r0, r1
+    bhs 4f
+    strd r2, r3, [r0], #8
+    b 4b
+4:  ldr r1, =__sound_load
+    ldr r4, =__sound_end
+4:  cmp r0, r4
+    bhs 4f
+    ldrd r2, r3, [r1], #8
+    strd r2, r3, [r0], #8
+    b 4b
+4:  movs r2, #0
+    movs r3, #0
+    ldr r1, =0x00010000
+4:  cmp r0, r1
+    bhs 4f
+    strd r2, r3, [r0], #8
+    b 4b
+4:  dsb
+    isb
 #endif
     ldr r0, =__stack_top
     msr msp, r0

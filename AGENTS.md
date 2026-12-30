@@ -209,6 +209,12 @@ real overflows in the grids.
 | Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
+What plays in every block runs from ITCM (`link_wind.ld` lists it by name, `start.S`
+copies it), new in GUIDE-0.16. In emulation (`tools/bench/boot.py`) an audio interrupt misses the
+instruction cache some 400 times right after drawing instead of 5,700 to 13,700 times, with the same
+sound. The load on the module with it has not been read yet. ITCM is full: something new
+in there means something else out.
+
 Instructions are not cycles. If the load stays over 97 percent or a block comes
 late, `lighten` in `main.c` puts one thing aside at a time: most of the picture, old
 notes, the feedback points and the partner, the network, and last of all the reverb (the
