@@ -291,7 +291,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 
 | Input | Behaviour |
 | --- | --- |
-| FREQ | One octave down to one octave up, with a resting place at noon |
+| FREQ | One octave down to one octave up in twelve equal steps of the turn, resting on pure intervals over 0 V: 1, 6/5, 5/4, 4/3, 3/2, 5/3, 2, and the same an octave lower. Between two of them it glides over a narrow strip, 15 percent of the step |
 | V/OCT | One volt an octave; 0 V is C3, or for the struck bank its natural note. A note too low for a model plays an octave higher |
 | TRIG, cable in | Winds and bows sound while it is high, at least 80 ms. Strings and bowl strike |
 | TRIG, no cable | Winds and bows sound continuously. A pitch step of over half a semitone strikes strings and bowl |

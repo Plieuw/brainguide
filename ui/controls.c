@@ -104,11 +104,16 @@ static int32_t natural(const bg_wind *w){
     static const int8_t note[BG_SOLID_MODELS]={-16,6,-3,2,-5,-4,-13,-1,19,-5};
     return w->model<BG_MODEL_COUNT?0:note[w->model-BG_MODEL_COUNT]*SEMI;
 }
+/* FREQ rests on pure intervals over 0 V: root, thirds, fourth, fifth, sixth and
+ * octave, and the same notes an octave lower. Every stop has an equal share of the
+ * turn, some 25 degrees. The pitch only moves in the last 15 percent between two
+ * of them, so in between is possible but has to be meant. */
 static int32_t tune(const bg_controls *c){
-    const int32_t x=centred(c->input[BG_IN_FREQ]),edge=1300;
-    if(mag(x)<edge)return 0;
-    const int32_t v=(int32_t)((int64_t)(mag(x)-edge)*12*SEMI/(65535-edge));
-    return x<0?-v:v;
+    static const int32_t stop[7]={0,12929,15823,20400,28752,36223,12*SEMI}; /* 1 6/5 5/4 4/3 3/2 5/3 2 */
+    const int32_t at=(int32_t)((int64_t)(centred(c->input[BG_IN_FREQ])+65535)*12*4096/131070);
+    const int32_t low=lim(at/4096,0,11),into=lim((at-low*4096-1741)*4096/614,0,4096);
+    const int32_t a=stop[low%6]+(low/6-1)*12*SEMI,b=stop[low%6+1]+(low/6-1)*12*SEMI;
+    return a+(b-a)*into/4096;
 }
 /* Too low for this model: play the nearest octave that fits its string. */
 static uint32_t fit(const bg_wind *w,int32_t semitones){

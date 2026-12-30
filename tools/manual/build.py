@@ -258,15 +258,15 @@ for m, x in enumerate(M):
 
 # small print
 b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to know which hole the cable goes in.</p>
-<table class="plain"><tr><th>V/OCT</th><td>One volt is one octave. FREQ goes one octave up or down.</td></tr>
+<table class="plain"><tr><th>V/OCT</th><td>One volt is one octave. FREQ goes one octave up or down and stops at notes that get along.</td></tr>
 <tr><th>TRIG</th><td>About 5 volts is an ordinary poke. Higher is harder.</td></tr>
 <tr><th>LEVEL</th><td>Nice until about 3.6 volts. After that, see “Too much!”</td></tr>
 <tr><th>HARMONICS in</th><td>Is added to the knob.</td></tr>
-<tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. Stentor, Earthworm, Roots and Moth do something special with it, once you turn that knob up: the note stays where it is, and the colours run up and down.</td></tr>
+<tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. For Stentor, Earthworm, Roots and Moth, turn that knob up: the note stays, and the colours run up and down.</td></tr>
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
-<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>It was thinking too hard and put the lungs down. Pick another creature and they come back.</td></tr><tr><th>NO CAL</th><td>It forgot how the module was tuned and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch it off and on.</td></tr></table>
-<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.11-96K</p>'''
+<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Too much thinking. Pick another creature to get it back.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
+<p class="note"><b>These creatures have only just moved out.</b> Their older cousins live in one real module; this litter has only lived in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.11-96K</p>'''
 out.append(page(b, "", FIRST + 30))
 
 CSS = """

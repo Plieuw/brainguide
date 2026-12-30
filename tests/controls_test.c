@@ -38,6 +38,20 @@ int main(void){
     in[BG_IN_VOCT]=voct(0);in[BG_IN_FREQ]=65535;run(200);near(semis(),12,.02);
     in[BG_IN_FREQ]=0;run(200);near(semis(),-12,.02);
     in[BG_IN_FREQ]=33100;run(300);near(semis(),0,.01); /* noon has a resting place */
+    /* FREQ rests on pure intervals, wide enough to find by hand, and glides between. */
+    static const double pure[13]={1/2.,3/5.,5/8.,2/3.,3/4.,5/6.,1,6/5.,5/4.,4/3.,3/2.,5/3.,2};
+    unsigned resting=0,turns=0;double before=-12;
+    for(int k=0;k<13;++k)for(int off=-2300;off<=2300;off+=2300){
+        const long at=lrint(k*65535/12.)+off;if(at<0||at>65535)continue;
+        in[BG_IN_FREQ]=(uint16_t)at;run(300);near(semis(),12*log2(pure[k]),.01);
+    }
+    in[BG_IN_FREQ]=0;run(300);
+    for(long at=0;at<65536;at+=128){
+        in[BG_IN_FREQ]=(uint16_t)at;run(80);const double now=semis();
+        assert(now>before-.03&&now-before<1.2);++turns;if(fabs(now-before)<.001)++resting;before=now;
+    }
+    printf("FREQ rests over %u of %u places\n",resting,turns);assert(resting>turns*4/5&&resting<turns*9/10);
+    in[BG_IN_FREQ]=(uint16_t)lrint(6.5*65535/12);run(300);near(semis(),1.578,.05); /* halfway to the minor third */
     /* Noise of +-12 counts stays under two cents. */
     double lo=99,hi=-99;for(unsigned i=0;i<400;++i){in[BG_IN_VOCT]=(uint16_t)(voct(7)+rand()%25-12);run(1);if(i>100){lo=fmin(lo,semis());hi=fmax(hi,semis());}}
     assert(hi-lo<.02);
