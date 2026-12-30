@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c core/organism.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c
+WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c
 WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/fixed.h dsp/blep.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -38,6 +38,9 @@ build/knots.o: dsp/knots.c dsp/knots.h dsp/fixed.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/knots.c -o $@
 
+build/critter.o: core/critter.c core/critter.h core/wind.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/critter.c -o $@
 build/organism.o: core/organism.c core/organism.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/organism.c -o $@
@@ -58,7 +61,7 @@ build/resonator.o: dsp/resonator.c dsp/resonator.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/twist.o build/knots.o build/organism.o
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/twist.o build/knots.o build/critter.o build/organism.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -187,11 +190,17 @@ firmware-sine:
 clean:
 	rm -rf build
 
+
+critter-test:
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -I. tests/critter_test.c $(WIND_SRC) core/sine.c core/allpass.c ui/vector_display.c -lm -o build/critter_test
+	./build/critter_test
+
 .PHONY: manual
 # Needs python3, node with playwright, and Chromium. Writes docs/manual.pdf.
 manual:
 	mkdir -p build
-	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/sine.c core/allpass.c ui/vector_display.c dsp/*.c -o build/manual_dump
+	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/critter.c core/sine.c core/allpass.c ui/vector_display.c dsp/*.c -o build/manual_dump
 	./build/manual_dump build/manual.raw > build/manual.json
 	python3 tools/manual/build.py
 	node tools/manual/print.cjs

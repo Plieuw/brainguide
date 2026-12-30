@@ -369,10 +369,10 @@ void bg_solid_tick(bg_solid *s,const int16_t *mod,int32_t out[2]){
             hit(s,level*3/4,mod);
         }
         step(s,mod);
+        s->bright=lim(p->air+part(mod,BG_S_AIR,26000),0,32767);s->shell_room=lim(16384+part(mod,BG_S_ROOM,16384),0,32767);
     }
     const int32_t f=s->phase*4096/s->divider;
     if(++s->phase>=s->divider)s->phase=0;
-    const int32_t air=lim(p->air+part(mod,BG_S_AIR,26000),0,32767),room=lim(16384+part(mod,BG_S_ROOM,16384),0,32767);
     int32_t grit=0;
     if(s->click){
         const int32_t c=lim(p->click+part(mod,BG_S_CLICK,mod[BG_S_CLICK]>0?18000:p->click),0,32767);
@@ -382,18 +382,18 @@ void bg_solid_tick(bg_solid *s,const int16_t *mod,int32_t out[2]){
     if(s->force)grit+=(int32_t)((int64_t)noise(s)*lim(s->force/32,0,32767)/32767);
     grit=grit*181/128; /* the same audible level of noise over twice the band */
     for(unsigned c=0;c<2u;++c){
-        const int32_t x=s->now[c]+(int32_t)((int64_t)(s->next[c]-s->now[c])*f/4096)+grit;
+        const int32_t x=s->now[c]+(((s->next[c]-s->now[c])*f)>>12)+grit;
         /* Radiation favours high frequencies. */
-        const int32_t y=lim(x+(int32_t)((int64_t)(x-s->air[c])*air/4096),-300000,300000);
+        const int32_t y=lim(x+bg_hi((x-s->air[c])*2048,s->bright*512),-300000,300000);
         s->air[c]=x;
-        int32_t sum=(int32_t)((int64_t)y*p->direct/32767);
+        int32_t sum=bg_scale(y,p->direct);
         if(!c){
             const int32_t in=lim(y,-32767,32767);int32_t body=0;
-            for(unsigned i=0;i<3u;++i)if(p->body[i].hz)body+=(int32_t)((int64_t)bg_resonator_band_tick(&s->shell[i],in)*p->body[i].gain/16384);
+            for(unsigned i=0;i<3u;++i)if(p->body[i].hz)body+=bg_scale(bg_resonator_band_tick(&s->shell[i],in),p->body[i].gain)*2;
             s->quiet=0;s->dx[1]=body; /* shared by both outputs */
         }
-        sum+=(int32_t)((int64_t)s->dx[1]*room/16384);
-        sum=(int32_t)lim((int32_t)((int64_t)sum*p->level/4096),-400000,400000);
+        sum+=bg_scale(s->dx[1],s->shell_room)*2;
+        sum=(int32_t)lim(bg_hi(sum*256,p->level*4096),-400000,400000);
         /* Slow drift out. */
         s->dc[c]+=(sum*256-s->dc[c])/1024;
         sum-=s->dc[c]/256;

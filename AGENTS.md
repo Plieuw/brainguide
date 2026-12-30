@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.7-96K`.
+the owner says so. Version string `GUIDE-0.8-96K`.
 
 **Nothing in this repository has ever run on a module.** All claims below come
 from host tests, emulation and reading. Do not write otherwise until the owner
@@ -66,6 +66,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 |---|---|
 | `core/wind.c` | Engine, all model tables, macros, notes, force, control tick |
 | `core/organism.c` | Eight coupled organs behind all parameters |
+| `core/critter.c` | What each creature on the display does, done to its sound: one table, on the clock of the drawings |
 | `dsp/vector_waveguide.c` | Scattering mesh of 3 to 5 delay lines, one shared pool |
 | `dsp/string_tail.c` | Karplus-Strong tails: four old notes ring under the new one |
 | `dsp/resonator.c` | Body formants, bowl modes, feedback partial |
@@ -114,6 +115,10 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 - C99, integers only, no heap, no libc in `core`, `dsp` and `ui`.
 - With every knob at noon and natural force the panel path must equal the plain
   engine bit for bit. `panel-test` checks this.
+- That holds for `bg_panel.alive=0`. The module and the simulator set it to 1:
+  then `bg_critters[]` in `core/critter.c` moves timbre and loudness at the pace
+  of `ui.turn`. Change a drawing's rhythm and you change its row there as well.
+  A movement never touches pitch, stiffness or tension. `critter-test` guards this.
 - New state must be reset in `fresh()`, or it leaks into the next model.
 - The pressure 23500 (`BG_NATURAL`) is natural playing. Loudness is measured there.
 - Keep the block budget: 266,722 cycles.
@@ -131,7 +136,7 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 make firmware-sine     quiet 440 Hz test build
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test controls-test source-test knots-test space-test \
+     panel-test ui-test controls-test source-test knots-test critter-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
@@ -151,7 +156,7 @@ real overflows in the grids.
 | What | Result |
 |---|---|
 | Image | 125 KB, 176 KB RAM |
-| Heaviest block with reverb | 239,000 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
+| Heaviest block with reverb | 236,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |

@@ -1,4 +1,4 @@
-# Acoustic voices (GUIDE-0.7-96K)
+# Acoustic voices (GUIDE-0.8-96K)
 
 Names below are the instruments the models take their physics from. On the
 module each has the name of what the display draws; [front panel](front-panel.md)
@@ -40,11 +40,21 @@ waveguides; a closed waveguide adds a little air cavity. PRESSURE sets the
 strike, tone and pressure the mallet hardness. The bowl keeps ringing after
 the gate closes. Rubbing the rim is not modelled.
 
+## The creature moves the sound
+
+`core/critter.c` gives every model up to three movements, at the rates its
+drawing uses and on the same clock: slow at rest, about four times as fast when
+it plays loud. The jellyfish swells and darkens with its bell, the neuron gets a
+bright spark that runs past, the fern opens after each pluck. A touch counts as
+well: the heart answers with a second, softer beat (sooner when played faster)
+and the beetle runs off after a knock. Movements change timbre and loudness,
+not pitch. They are worked out about 1500 times a second, not per sample.
+
 ## Limits
 
 Values are hand-voiced starting points, not measurements of real instruments,
 and need listening. The heaviest
-audio block, reverb included, takes about 239,000 emulated instructions against
+audio block, reverb included, takes about 237,000 emulated instructions against
 266,700 cycles, which is close. Real cycles are unmeasured.
 
 Overblowing is not modelled. Materials, stiffness, overlap and knobs are in

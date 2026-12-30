@@ -6,6 +6,7 @@
 #include "../dsp/vector_waveguide.h"
 #include "../dsp/resonator.h"
 #include "../dsp/string_tail.h"
+#include "critter.h"
 #include "../dsp/solid.h"
 #include "../dsp/space.h"
 #include "../dsp/warp.h"
@@ -65,9 +66,13 @@ typedef struct {
     /* Breath, bow force or stroke. 0 to BG_NATURAL is normal playing, from there
      * to 32767 is more than the instrument can take. */
     int16_t level;
+    uint8_t alive;                      /* the creature moves, see critter.h; 0 is the bare instrument */
 } bg_panel;
 #define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
 #define BG_NATURAL 23500
+/* What moves inside a blown or strung instrument; the struck ones have BG_S_... */
+enum { BG_P_PD, BG_P_COLOR, BG_P_NOISE, BG_P_COMB, BG_P_POINT, BG_P_RING, BG_P_STIFF, BG_P_SIZE, BG_P_FOCUS, BG_P_SPREAD, BG_P_BUZZ,
+       BG_P_ATTACK, BG_P_SPLIT /* two courses apart */, BG_P_ALLOY, BG_P_FLUTTER, BG_P_CHIFF };
 typedef struct {
     bg_vector_mesh mesh;
     bg_allpass spatial;
@@ -98,6 +103,7 @@ typedef struct {
     int16_t mod[BG_MODS];
     int32_t envelope;
     uint32_t flutter_phase,hum_phase;
+    bg_critter critter;int32_t sway;  /* what the creature does, and what that does to the gain, Q12 */
     bg_organism life;         /* ties all parameters and the sound together */
     int32_t sum_level,sum_edge,last_out;
     uint32_t todo;            /* parameters that moved, still to be applied */

@@ -65,6 +65,14 @@ SOLID = [(("keeps a straight face", "stands its ground"), ("droops after every w
 BOWL = {13: (("huddles together", ""), ("stretches in all directions", ""))}
 
 # what it sounds a bit like, and what it is like
+# What core/critter.c makes each of them do, for the ear.
+LISTEN = [
+    "the lashes beating, and a shy little shrink when you touch it", "a squeeze that travels from nose to tail", "every pulse of the bell", "arms swaying, after a moment of hiding",
+    "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "the pore opening and closing", "the tiny whip in front", "teeth turning, right after the bite", "vowels wandering about, and a tremble",
+    "the frond uncurling after every pluck", "a spark racing down the tail", "another ring being added", "it reaching down and bumping into things", "a note walking in at the bright end and out at the dark one",
+    "a rustle, then a flutter", "wings", "it changing its mind about its shape", "one becoming two becoming one", "little messages in the threads",
+    "lub, and then dub. Play faster and its heart races", "ribs rattling one after the other", "a shell in no hurry at all", "the pupil popping open", "seeds leaving in gusts", "spores drifting down",
+    "petals opening after the knock", "the slow beat of its wings", "six small feet running off", "it winding itself up"]
 ABOUT = [
     ("a trumpet", "Lives in ponds and thinks it is a brass band. Wiggles its eyelashes when you blow."),
     ("a trombone", "Late for everything. Stretches, thinks about it, then the rest of it arrives."),
@@ -233,7 +241,7 @@ for m, x in enumerate(M):
     cls = BANKS[m // 10][2]
     name = [k["name"] for k in x["knobs"]]
     b = f'<header><div><h2 id="m{m}">{x["name"]}</h2><p>sounds a bit like {ABOUT[m][0]}</p></div><span class="bank">{BANKS[m // 10][0]}, door {m % 10 + 1}</span></header>'
-    b += f'<div class="hero">{screen(m * 9, x["name"])}<p>{ABOUT[m][1]}</p></div>'
+    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p></div></div>'
     for k in range(4):
         l, rr = words(m, k, 0), words(m, k, 1)
         b += f'<div class="knob">{screen(m * 9 + 1 + 2 * k, "")}<p>{"<br>".join(f"<span>{w}</span>" for w in l)}</p><div class="mid">{dial(0, both=True, size=36)}<b>{name[k]}</b><span>{PANEL[k]}</span></div><p class="r">{"<br>".join(f"<span>{w}</span>" for w in rr)}</p>{screen(m * 9 + 2 + 2 * k, "")}</div>'
@@ -254,7 +262,7 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
 <h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>It was thinking too hard and had to put the lungs down.</td></tr><tr><th>NO CAL</th><td>It forgot how the module was tuned and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr></table>
-<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.7-96K</p>'''
+<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.8-96K</p>'''
 out.append(page(b, "", FIRST + 30))
 
 CSS = """
@@ -277,7 +285,7 @@ table.plain{border-collapse:collapse;width:100%;margin:2mm 0 3mm}.plain th{text-
 .wake{margin:4mm 0}.wake>div{display:grid;grid-template-columns:72mm 1fr;gap:5mm;align-items:center;margin-bottom:3mm}.wake p{margin:0}.wake b{display:block;font-size:15pt;line-height:1.2}.wake p b+*{display:block}.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:4mm 0 5mm}figcaption b{display:block}.two{grid-template-columns:1fr 1fr;gap:6mm 8mm;margin:6mm 6mm}
 .friends{display:block;width:21mm;margin:0 auto}.bigfriends{text-align:center;margin:3mm 0 5mm}.bigfriends .friends{width:52mm}.bigfriends b{display:none}li{margin-bottom:1.4mm}ol{margin-bottom:4mm;padding-left:6mm}
 .model{padding-top:10mm}.model header{display:flex;align-items:flex-end;margin-bottom:4mm}.model h2{margin:0;font-size:32pt;line-height:1;color:var(--ink)}.model header p{margin:1mm 0 0;font-style:italic;font-size:12.5pt;line-height:1.2}.bank{margin-left:auto;font-size:9.5pt;padding-bottom:.4mm;flex:none}
-.hero{display:grid;grid-template-columns:84mm 1fr;gap:4.5mm;align-items:center;margin-bottom:4.5mm}.hero p{margin:0;font-size:11.4pt;line-height:1.36}
+.hero{display:grid;grid-template-columns:84mm 1fr;gap:4.5mm;align-items:center;margin-bottom:4.5mm}.hero p{margin:0;font-size:11.4pt;line-height:1.36}.hero .listen{margin-top:2.2mm;font-size:10pt}
 .knob{display:grid;grid-template-columns:29mm 1fr 20mm 1fr 29mm;gap:1.6mm;align-items:center;margin-bottom:3.6mm}.knob p{margin:0;font-size:9.6pt;line-height:1.2}.knob p span{display:block}.knob p br{display:none}.knob p span+br+span{margin-top:1.4mm}.knob .r{text-align:right}
 .mid{text-align:center;color:var(--ink);line-height:1.1}.mid b,.mid span{display:block}.mid b{font-size:10pt}.mid span{font:600 5.6pt/1.5 Inter,sans-serif;color:#444}.mid .dial{display:block;margin:0 auto .3mm}
 .strip{display:grid;grid-template-columns:1fr 60mm;gap:5mm;border-top:.4mm dotted #111;padding-top:2.6mm}.strip h4{margin:0 0 1.4mm;font-size:11.5pt;color:var(--ink);line-height:1}.pet{display:flex;gap:2.4mm;margin-bottom:1.6mm}.pet .wave{width:10mm;height:5mm;flex:none;color:var(--ink);margin-top:.6mm}.pet p{margin:0;font-size:8.9pt;line-height:1.24}

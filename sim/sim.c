@@ -22,7 +22,7 @@ unsigned OUT(pitch)(unsigned m);unsigned OUT(notes)(void);
 static void rooms(void){bg_space_set(&space,room[0],room[2],room[1],room[3]);}
 void reverb(unsigned k,int v){if(k<4u){room[k]=v;rooms();}}
 void shift(int on){shifted=on;}
-void start(void){bg_wind_init(&w,96000);bg_space_init(&space);w.space=&space;rooms();bg_panel_center(&p);bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_ALL_MODELS;++m)bg_ui_init(&tile[m]);}
+void start(void){bg_wind_init(&w,96000);bg_space_init(&space);w.space=&space;rooms();bg_panel_center(&p);p.alive=1;bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_ALL_MODELS;++m)bg_ui_init(&tile[m]);}
 int choose(unsigned m){return bg_wind_select(&w,m);}
 void knob(unsigned k,int v){if(k<BG_KNOBS){p.knob[k]=(int16_t)v;bg_wind_panel(&w,&p);}}
 void amount(unsigned k,int v){if(k)p.morph_amount=(int16_t)v;else p.timbre_amount=(int16_t)v;bg_wind_panel(&w,&p);}

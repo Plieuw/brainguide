@@ -62,6 +62,7 @@ static int32_t mix(int32_t a,int32_t b,int32_t t) {return a+mul(b-a,t);}
 /* Everything a knob can reach, as signed amounts around the plain instrument. */
 enum { PD, COLOR, NOISE, COMB, POINT, RING, STIFF, SIZE, FOCUS, SPREAD, BUZZ, ATTACK, DETUNE, ALLOY, FLUTTER, CHIFF,
        W_FEED, W_BEND, W_SPAN, W_FOLD, W_SHIFT, W_BACK, W_GEOM };
+typedef char one_list[(int)CHIFF==(int)BG_P_CHIFF&&(int)DETUNE==(int)BG_P_SPLIT&&(int)SIZE==(int)BG_P_SIZE?1:-1]; /* as in wind.h */
 typedef struct {uint8_t target;int8_t low,high;} route;    /* percent at each end */
 typedef struct {const char *name;route to[3];} macro;
 /* For winds ALLOY is a hummed second voice and BUZZ a rattling bell. */
@@ -231,7 +232,7 @@ const char *bg_wind_knob_name(unsigned model,unsigned knob){
 }
 void bg_panel_center(bg_panel *p){
     for(unsigned i=0;i<BG_KNOBS;++i){p->knob[i]=i==BG_KNOB_BITE?0:16384;p->cv[i]=0;}
-    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;
+    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->alive=0;
 }
 /* 2^x for |x| < 8, both Q12; within 0.3%. */
 static int32_t exp2_q12(int32_t x){
@@ -499,7 +500,7 @@ static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its nois
 static int32_t let_in(const bg_wind *w,unsigned i){return sources[w->model][i].kind<PARTNER?w->source[i].value:0;}
 /* A note or stroke begins. */
 static void sources_begin(bg_wind *w){
-    w->envelope=32767*256;w->stamina=32767;
+    w->envelope=32767*256;w->stamina=32767;bg_critter_touch(&w->critter,w->model,w->pressure);
     for(unsigned i=0;i<2u;++i){
         const source *s=&sources[w->model][i];
         if(s->kind==ENV)w->source[i].from=32767*256,w->source[i].value=32767;
@@ -590,12 +591,25 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
         const int32_t told=bg_organism_tells(&w->life,i),x=clip(p.up[i],0,32767)-clip(p.down[i],0,32767);
         goal[i]=told?clip(x+mul(x,told)*2+told/5,-32767,32767):x;
     }
+    if(w->panel.alive)for(unsigned i=0;i<BG_MOVES;++i){
+        const bg_move *m=&bg_critters[w->model].move[i];if(m->kind==BG_STILL||m->target==BG_LOUD)continue;
+        goal[m->target]=clip(goal[m->target]+bg_critter_moves(&w->critter,w->model,i),-32767,32767);
+    }
 }
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned k){
     return k<BG_KNOBS?clip(bg_wind_knob_value(w,k)+(bg_organism_organ(&w->life,k)+bg_organism_organ(&w->life,k+4u))/3,-32767,32767):0;
 }
 /* One heartbeat: knobs, force, sound and all parameters go in; what comes out
  * reaches every parameter with the next macro_goals. */
+/* Its loudness, and the beats it adds by itself. */
+static void strike_again(bg_wind *w,int32_t force);
+static void creature(bg_wind *w,int32_t loud){
+    const int32_t again=bg_critter_step(&w->critter,w->model,loud);
+    if(again)strike_again(w,again);
+    int32_t sway=4096;
+    for(unsigned i=0;i<BG_MOVES;++i)if(bg_critters[w->model].move[i].target==BG_LOUD)sway+=bg_critter_moves(&w->critter,w->model,i)/8;
+    w->sway=sway;
+}
 static void live(bg_wind *w){
     int32_t sense[BG_ORGANS],awake=w->effort>0?w->effort/2:0;
     for(unsigned k=0;k<BG_KNOBS;++k){
@@ -607,6 +621,7 @@ static void live(bg_wind *w){
     if(let){const unsigned organ=with==&sources[w->model][0]?BG_O_TOUCH:BG_O_TIME;const int32_t far=mul(let,let);sense[organ]=clip(sense[organ]+let,-32767,32767);awake+=(far-mul(awake,far))/2;}
     const int32_t loud=clip(w->sum_level/8,0,32767),edge=clip((int32_t)((int64_t)w->sum_edge*32767/(w->sum_level*2+400)),0,32767);
     w->sum_level=w->sum_edge=0;
+    if(w->panel.alive)creature(w,loud);
     sense[BG_O_BREATH]=clip(w->effort+w->envelope/256/2,-32767,32767);
     sense[BG_O_LOUD]=loud*2-32767;sense[BG_O_BRIGHT]=edge*2-32767;
     sense[BG_O_SPACE]=clip(w->warp.size*2,0,32767)-12000;
@@ -645,6 +660,7 @@ static void strain(bg_wind *w,int now){
     }
     const int32_t trim=e>0?arc(e,strain_level[w->model][0]*128,strain_level[w->model][1]*128)/128:0;
     w->gain_goal=trim?(int32_t)(((int64_t)w->gain_note*exp2_q12(trim*85))>>12):w->gain_note;
+    if(w->sway!=4096)w->gain_goal=(int32_t)(((int64_t)w->gain_goal*w->sway)>>12);
     if(w->model>=BG_MODEL_COUNT)return;
     const uint16_t *b=beyond[w->model];
     if(w->model<BG_WIND_MODELS){
@@ -683,7 +699,7 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static void fresh(bg_wind *w){
-    sources_clear(w);
+    sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
     w->split=w->split_goal=w->hit=w->effort=0;w->partial=w->partial_goal=w->step_up=w->cycle=0;
     w->howl_step=0;w->howl_level=0;bg_resonator_clear(&w->howl);bg_warp_clear(&w->warp);
     w->gain_note=w->gain_goal=0;bg_organism_grow(&w->life,w->model);w->sum_level=w->sum_edge=w->last_out=0;w->todo=0;w->beat=0;
@@ -1078,7 +1094,7 @@ static void snap(bg_wind *w){
     w->color_q8=tone(w)*256;
 }
 int bg_wind_note(bg_wind *w,uint32_t pitch){
-    if(is_solid(w)){if(w->panel_on)snap(w);if(!solid_pitch(w,pitch))return 0;w->pluck_pending=1;return 1;}
+    if(is_solid(w)){if(w->panel_on){snap(w);w->panel_count=63;} /* the next block tunes */if(!solid_pitch(w,pitch))return 0;w->pluck_pending=1;return 1;}
     if(!bg_wind_fits(w,pitch))return 0;
     if(presets[w->model].exciter==MALLET){
         w->bank=(uint8_t)((w->bank+1u)%BG_STRING_NOTES); /* oldest bowl */
@@ -1149,6 +1165,12 @@ int bg_wind_feedback(bg_wind *w,uint16_t master,uint16_t spread,uint16_t frames)
 static int32_t open_gain(const bg_wind *w,int32_t gain){
     if(!w->mod[RING])return gain;
     return clip(32768-(((32768-gain)*exp2_q12(-far_amount(w,RING,6144)))>>12),18000,32300);
+}
+/* bg_allpass_tick in 32 bits, its two states at Q14: the second output. */
+static int16_t aside(bg_allpass *ap,int32_t in){
+    const int32_t x=in*16384,y=bg_hi_add(ap->x1_q16,(x-ap->y1_q16)*2,ap->coefficient_q30*2);
+    ap->x1_q16=x;ap->y1_q16=y;
+    return (int16_t)bg_sat((y+8192)>>14);
 }
 /* Every other sample: what the knobs, the gate and the envelope make of the loop. */
 static void wave_set(bg_wind *w,const bg_wind_preset *p,int32_t loss){
@@ -1347,7 +1369,7 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t hp=clip(raw-w->dc_x+mul(w->dc_y,32686),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;
     int16_t dry=(int16_t)(mul(hp,p->trim)/2);
-    return (bg_frame){dry,bg_allpass_tick(&w->spatial,dry)};
+    return (bg_frame){dry,aside(&w->spatial,dry)};
 }
 
 /* Original reduced traveling-string models. A pluck is a finite triangular
@@ -1444,14 +1466,15 @@ static void slow_sources(bg_wind *w){
         y[0]=y[1];y[1]=y[2];y[2]=y[3];y[3]=sum[c];
     }
 }
+static void strike_again(bg_wind *w,int32_t force){if(is_solid(w))bg_solid_strike(&w->solid,force,w->mod);}
 /* The value at this full-rate sample: a stored one, or a cubic between two. */
 static int32_t between(const bg_wind *w,unsigned c){
     const int32_t *y=w->late[c];
-    return w->odd?(9*(y[1]+y[2])-y[0]-y[3])/16:y[2];
+    return w->odd?(9*(y[1]+y[2])-y[0]-y[3])>>4:y[2];
 }
 static int32_t buzzing_bridge(bg_wind *w,int32_t x,int32_t amount,int32_t rattle){ /* x at half scale */
     /* Unilateral soft contact: jawari-like asymmetry, not a sampled buzz. */
-    const int32_t contact=x>0?x-2*mul(mul(x,x),21000):x;
+    const int32_t contact=x>0?x-2*part(part(x,x),21000):x;
     int32_t y=mix(x,contact,amount);
     /* The knob adds a string that slaps the bridge once per swing, at any level. */
     if(rattle>0)y=clip(y+2*mul(((x>0?x/4+hiss(w,x):3*x/2)-y)/2,rattle),-32767,32767);
@@ -1557,7 +1580,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     const int32_t hp=clip(raw-w->dc_x+mul(w->dc_y,32734),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;
     const int16_t dry=(int16_t)(mul(hp,p->trim)/2);
-    return (bg_frame){dry,bg_allpass_tick(&w->spatial,dry)};
+    return (bg_frame){dry,aside(&w->spatial,dry)};
 }
 /* The plucked pairs are the heaviest models: they get a copy of their own,
  * without the questions that never change. */
@@ -1622,7 +1645,7 @@ bg_frame bg_wind_tick(bg_wind *w){
     w->odd^=1u;
     model_tick(w,wide);
     if(w->odd)w->gain+=(w->gain_goal-w->gain)/64+(w->gain_goal>w->gain)-(w->gain_goal<w->gain);
-    if(is_solid(w))for(unsigned c=0;c<2u;++c){const int64_t x=((int64_t)wide[c]*w->gain)>>12;wide[c]=(int32_t)(x>4000000?4000000:x<-4000000?-4000000:x);}
+    if(is_solid(w))for(unsigned c=0;c<2u;++c){wide[c]=clip(bg_hi(wide[c]*128,w->gain*8192),-4000000,4000000);}
     else{const int32_t g=w->gain*32;wide[0]=bg_hi(wide[0]*32768,g);wide[1]=bg_hi(wide[1]*32768,g);} /* 16 bits in */
     if(is_solid(w)&&w->knots.running&&w->odd){
         const bg_solid *s=&w->solid;

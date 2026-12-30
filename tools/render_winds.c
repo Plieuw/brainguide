@@ -22,6 +22,7 @@ int main(int argc,char **argv){
         FILE *f=fopen(path,"wb");if(!f)return 2;
         fwrite("RIFF",1,4,f);u32(f,36+frames*4);fwrite("WAVEfmt ",1,8,f);u32(f,16);u16(f,1);u16(f,2);
         u32(f,BG_WIND_RATE);u32(f,BG_WIND_RATE*4u);u16(f,4);u16(f,16);fwrite("data",1,4,f);u32(f,frames*4);
+        bg_panel p;bg_panel_center(&p);p.alive=1;bg_wind_panel(&w,&p); /* as in the module: the creature moves */
         bg_wind_select(&w,m);
         const uint32_t pitch=bg_wind_info(m)->pitch_millihz;
         const int plucked=m==BG_GUITAR||m==BG_SITAR||m==BG_MANDOLIN||m==BG_HOLLYWOOD_BOOMBASS||m==BG_GRAVITY_HARP||m==BG_SINGING_BOWL;

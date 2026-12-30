@@ -203,7 +203,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
 
     int32_t set[4];for(unsigned i=0;i<4u;++i)set[i]=own(c,i);
     if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
-    bg_panel p;bg_panel_center(&p);
+    bg_panel p;bg_panel_center(&p);p.alive=1;
     p.knob[BG_KNOB_HARMONICS]=(int16_t)(set[0]>>9);
     p.knob[BG_KNOB_TIMBRE]=(int16_t)(set[1]>>9);
     p.knob[BG_KNOB_MORPH]=(int16_t)(set[2]>>9);

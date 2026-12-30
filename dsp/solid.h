@@ -22,6 +22,7 @@ typedef struct {
     int32_t load,brake,tension,force,dc[2],dx[2],click,air[2];
     int32_t wire[BG_SOLID_WIRES],wire_v[BG_SOLID_WIRES];
     int32_t now[2],next[2];
+    int32_t bright,shell_room;                 /* radiation and body, from the knobs at every grid step */
     bg_resonator shell[3];
     uint32_t rate,pitch,rng,roll;
     uint16_t strike_left,strike_total,strike_at,pick[3];
