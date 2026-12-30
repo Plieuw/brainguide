@@ -49,6 +49,8 @@ display are organisms. `docs/front-panel.md` lists both.
   models that overlap get a ring modulator, pitch shifter or other partner. It must
   go through the network and the feedback.
 - More feedback points with all-passes per model, driven by pairs of knobs.
+- Rebuild `docs/manual.pdf` only when the owner asks for it. This goes before any
+  other line here about rebuilding it.
 - The manual is whimsical and in English, not technical; every line stays true to
   the tables. Rebuild it after changing names, macros or scenes.
 - When it crashes the display shows an error code to photograph.
