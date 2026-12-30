@@ -743,6 +743,49 @@ static void creature(bg_wind *w,int32_t loud){
     for(unsigned i=0;i<BG_MOVES;++i)if(bg_critters[w->model].move[i].target==BG_LOUD)sway+=bg_critter_moves(&w->critter,w->model,i)/8;
     w->sway=sway;
 }
+/* A sympathetic modulator in the live voice, ahead of the feedback network.
+ * Ratio Q12, maximum modulation Q15. Each row picks an existing slow source
+ * and a response to the measured motion of the object. */
+enum { IMPACT, RISE, EDGE, DARK };
+typedef struct { uint16_t ratio,depth; uint8_t source,response; } link_profile;
+static const link_profile links[BG_ALL_MODELS]={
+    [BG_RECORDER]          ={ 6144,14000,0,IMPACT},
+    [BG_BRASS_REED]        ={ 2048,16000,0,DARK},
+    [BG_BREATH_PRISM]      ={ 5100,18000,0,RISE},
+    [BG_GUITAR]            ={ 1371,26300,0,DARK},
+    [BG_VIOLIN]            ={14746,14000,0,EDGE},
+    [BG_CELLO]             ={ 3072,17000,1,RISE},
+    [BG_SITAR]             ={27182,26400,0,EDGE},
+    [BG_MANDOLIN]          ={14665,24000,0,IMPACT},
+    [BG_VIOLA]             ={ 6811,14000,0,RISE},
+    [BG_SINGING_BOWL]      ={ 9728,16000,0,DARK},
+    [BG_KICK]              ={ 2457,19000,0,IMPACT},
+    [BG_HOLLYWOOD_BOOMBASS]={  775,14800,1,DARK},
+    [BG_TOM]               ={ 11018,25200,0,RISE},
+    [BG_TABLA]             ={13824,16000,1,IMPACT}
+};
+static void link_step(bg_wind *w,int32_t loud,int32_t edge){
+    const link_profile *p=&links[w->model];
+    if(!p->depth)return;
+    const int32_t motion=w->source[p->source].value;
+    const int32_t brightness=lim(edge*5,0,32767);
+    const int32_t shape=p->response==IMPACT?w->contact:
+        p->response==RISE?w->residue-w->contact:
+        p->response==EDGE?brightness:32767-brightness;
+    const int32_t strength=lim(14500+shape/3+loud/5+motion/5,0,32767);
+    const uint64_t step=((uint64_t)w->step*p->ratio)>>12;
+    /* Fade the modulator between Fs/8 and 3 Fs/16. Hold the last
+     * valid increment during a high-note fade instead of folding it. */
+    int32_t goal=0;
+    if(w->thrift<=1u && step<UINT32_C(0x30000000)){
+        w->link_step=(uint32_t)step;
+        goal=mul(p->depth,strength);
+        if(step>UINT32_C(0x20000000))
+            goal=mul(goal,(int32_t)((UINT32_C(0x30000000)-step)>>13));
+    }
+    const int32_t d=goal-w->link_depth;
+    w->link_depth+=d/8+(d>0)-(d<0);
+}
 static void live(bg_wind *w){
     int32_t sense[BG_ORGANS],awake=w->effort>0?w->effort/2:0;
     for(unsigned k=0;k<BG_KNOBS;++k){
@@ -754,7 +797,8 @@ static void live(bg_wind *w){
     if(let){const unsigned organ=with==&sources[w->model][0]?BG_O_TOUCH:BG_O_TIME;const int32_t far=mul(let,let);sense[organ]=lim(sense[organ]+let,-32767,32767);awake+=(far-mul(awake,far))/2;}
     const int32_t loud=lim(w->sum_level/8,0,32767),edge=lim((int32_t)((int64_t)w->sum_edge*32767/(w->sum_level*2+400)),0,32767);
     w->sum_level=w->sum_edge=0;
-    if(w->panel.alive)creature(w,loud);
+    if(w->panel.alive){creature(w,loud);link_step(w,loud,edge);}
+    else w->link_depth=0;
     sense[BG_O_BREATH]=lim(w->effort+w->envelope/256/2,-32767,32767);
     sense[BG_O_LOUD]=loud*2-32767;sense[BG_O_BRIGHT]=edge*2-32767;
     sense[BG_O_SPACE]=lim(w->warp.size*2,0,32767)-12000;
@@ -832,6 +876,7 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static void fresh(bg_wind *w){
+    w->link_phase=w->link_step=0;w->link_depth=0;
     w->contact=w->residue=0;
     w->hum_phase=0;for(unsigned i=0;i<8u;++i)w->correction[i]=0;
     sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
@@ -1894,6 +1939,11 @@ bg_frame bg_wind_tick(bg_wind *w){
     }
     if(in_front(w->model)){if(w->own.fold.running&&!own_string(w->model))bg_fold_tick(&w->own.fold,w->step,wide);}
     else if(crosses[w->model].ratio)bg_cross_tick(&w->own.cross,w->step,crosses[w->model].ratio,w->cross_depth,wide);
+    if(w->link_depth){
+        w->link_phase+=w->link_step;
+        const int32_t side=bg_scale(w->link_depth,bg_sine_q15(w->link_phase));
+        for(unsigned c=0;c<2;++c)wide[c]+=bg_scale(wide[c],side);
+    }
     bg_twist_tick(&w->twist,wide);
     bg_warp_tick(&w->warp,wide,!is_solid(w)&&(w->model<BG_WIND_MODELS||presets[w->model].exciter==BOW)?w->breath_q8/600:0);
     if(w->panel_on&&w->odd){ /* the model hears itself */

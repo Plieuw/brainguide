@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Which models and knobs sound alike. Usage: see run.sh
-import numpy as np,sys
+import numpy as np,sys,os
 N="Stentor Worm Jelly Anemone Diatom Xylem Paramecium Tadpoles Lamprey Folds Fern Neuron TreeRings Roots Cochlea Feather Moth Amoeba Mitosis Mycelium Heart Fishbone Tortoise Flytrap Dandelion Toadstool Sunflower Manta Beetle Tendril".split()
 F=[]
-for fn,f0 in((sys.argv[1]+'a',146.8),(sys.argv[1]+'b',293.7)):
+pitches=[round(int(f)/1000,1) for f in os.getenv("BG_PITCHES","146832 293665").split()]
+for suffix,f0 in zip("ab",pitches):
+    fn=sys.argv[1]+suffix
     d=np.fromfile(fn,'<i2').reshape(30,41,52800).astype(float)
     c=62.5*2**(np.arange(24)/3)
     def bands(y):
@@ -27,7 +29,7 @@ noon=D[::41,::41]+99*np.eye(30)
 own=0;conf=np.zeros((30,30),int)
 C=D+999*np.eye(1230);j=C.argmin(1)
 for i in range(1230):conf[lab[i],lab[j[i]]]+=1
-print("noon: min %.1f"%noon.min(),"| settings whose nearest neighbour is their own model: %d%%"%(100*np.trace(conf)/1230))
+print("noon: min %.1f"%noon.min(),"| settings whose nearest neighbour is their own model: %d/1230 (%.1f%%)"%(np.trace(conf),100*np.trace(conf)/1230))
 for a in range(30):
     o=[(conf[a,b],N[b]) for b in range(30) if b!=a and conf[a,b]];o.sort(reverse=True)
     q=np.argsort(np.where(np.arange(30)==a,99,M[a]))[:2]
