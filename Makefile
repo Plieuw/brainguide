@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test wind-target-test firmware firmware-sine sine-page clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -75,6 +75,10 @@ firmware:
 
 firmware-sine:
 	sh target/brains/build.sh sine
+
+# One HTML file that installs the test tone from Chrome or Edge.
+sine-page: firmware-sine
+	python3 tools/build_sine_page.py
 
 clean:
 	rm -rf build

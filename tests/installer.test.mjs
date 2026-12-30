@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ready,validPair,matches} from '../docs/installer/checks.mjs';
-import {writePair} from '../docs/installer/transport.mjs';
+import {identify,writeIdentified,writePair} from '../docs/installer/transport.mjs';
+import {decode,looksLikeProgram} from '../docs/installer/record.mjs';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
@@ -63,4 +64,23 @@ test('mocked loader acknowledges both fixed ranges and start; no other writes',a
   assert.equal(addresses.at(-1),0x24000000+262208-32);
   assert.equal(addresses.length,1+262208/32);
   assert.equal(command,'start');
+});
+test('the test tone page: a connection alone erases nothing, and errors say whether it did',async()=>{
+  const sent=[];let n=0;
+  const replies=[Uint8Array.of(0x79,0x0e,...new TextEncoder().encode('BE_P0E6H_BOOT8'),0x79),Uint8Array.of(0x79),Uint8Array.of(0x79,1,4,0x21,0x79),
+    Uint8Array.of(0x79),Uint8Array.of(0x79),new Uint8Array(0)];
+  const link={write:async b=>{sent.push([...b]);},read:async()=>replies[n++]};
+  await identify(link);
+  assert.deepEqual(sent,[[0xaa,0x55],[0x7f],[0x02,0xfd]]);
+  await assert.rejects(writeIdentified(link,new Uint8Array(32),new Uint8Array(262208),()=>{},async()=>{}),e=>e.erased===true);
+  await assert.rejects(writeIdentified({write:async()=>{},read:async()=>Uint8Array.of(0x1f)},new Uint8Array(32),new Uint8Array(262208)),e=>e.erased===false&&/1f/.test(e.message));
+});
+test('a program record is told from other files of the same length',()=>{
+  // Header and vectors, encoded with tools/brains_codec.py.
+  const record=new Uint8Array(262208);record.set(Buffer.from('712ad057360b883d6551cd0e1017cad6aade9a9f41b2f2ad','hex'));
+  assert.equal(looksLikeProgram(record),true);
+  assert.deepEqual([...decode(record,24)],[...Buffer.from('0020010034120000acefacef000000000000072495020024','hex')]);
+  record[8]^=1;assert.equal(looksLikeProgram(record),false);
+  assert.equal(looksLikeProgram(new Uint8Array(262208)),false);
+  assert.equal(looksLikeProgram(new Uint8Array(5)),false);
 });
