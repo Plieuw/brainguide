@@ -4,6 +4,7 @@
 #include "core/wind.c" /* for the static tables */
 #include "ui/vector_display.h"
 #include "ui/splash.h"
+#include "ui/guests.h"
 #include <stdio.h>
 static bg_ui ui;static bg_wind wind;
 static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space,unsigned energy){
@@ -16,7 +17,6 @@ static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space
         bg_solid_shape(&wind.solid,surface);in.surface=surface;
     }
     bg_ui_init(&ui);for(unsigned i=0;i<70u;++i){ui.path=ui.spin=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
-    if(!space&&!knob[0]&&!knob[1]&&!knob[2]&&!knob[3])bg_guests_draw(ui.frame,m,45000u); /* with company, as on the module */
     fwrite(ui.frame,1,1024,f);
 }
 /* 0 asleep, 1 awake, 2 just hit far too hard. */
@@ -33,7 +33,13 @@ static void mood(FILE *f,unsigned m,int how){
 static void walk(FILE *f,unsigned m,unsigned pixels,unsigned spin,int gill){
     bg_ui_input in={{0},{0},7000,(uint8_t)m,2,0,{0},0,0,0,(int16_t)gill};bg_ui_init(&ui);
     for(unsigned i=0;i<62u;++i){ui.path=pixels*24000u;ui.spin=spin;bg_ui_begin(&ui,&in,i?33u:1u);while(bg_ui_raster(&ui,64)){}}
-    bg_guests_draw(ui.frame,m,15000u+pixels*70u);
+    fwrite(ui.frame,1,1024,f);
+}
+/* Somebody comes to have a look, so many ms after coming in. */
+static void visit(FILE *f,unsigned m,unsigned when){
+    bg_ui_input in={{0},{0},5000,(uint8_t)m,2,0,{0},0,0,0,0};bg_ui_init(&ui);
+    for(unsigned i=0;i<62u;++i){ui.path=ui.spin=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
+    bg_guests_draw(ui.frame,m,40000u+when);
     fwrite(ui.frame,1,1024,f);
 }
 int main(int argc,char **argv){
@@ -43,7 +49,7 @@ int main(int argc,char **argv){
         int16_t k4[4]={0,0,0,0};screen(f,m,k4,0,12000);
         printf("%s{\"name\":\"%s\",\"synced\":%d,\"hz\":%.1f,\"string\":\"%s\",\"body\":\"%s\",\"sources\":[",m?",":"",bg_wind_info(m)->name,bg_wind_synced(m),bg_wind_info(m)->pitch_millihz/1000.,bg_wind_material(m,0),bg_wind_material(m,1));
         for(unsigned i=0;i<2u;++i){const source *s=&sources[m][i];printf("%s[\"%s\",%u,%u]",i?",":"",bg_wind_source_name(m,i),s->a,s->b);}
-        printf("],\"gill\":%u,\"bonds\":[",gills[m].kind);
+        printf("],\"gill\":%u,\"fold\":[%d,%d,%d],\"bonds\":[",gills[m].kind,creases[m].left||creases[m].right?(int)creases[m].knob:-1,creases[m].left,creases[m].right);
         for(unsigned i=0;i<BG_KNOTS;++i)printf("%s%u",i?",":"",bonds[m][i].pair);
         printf("],\"climb\":[%d,%d],\"knobs\":[",worlds[m].to[2][2].target==W_SHIFT?worlds[m].to[2][2].low*tempers[m].drift/100:0,worlds[m].to[2][2].target==W_SHIFT?worlds[m].to[2][2].high*tempers[m].drift/100:0);
         for(unsigned k=0;k<BG_KNOBS;++k){
@@ -66,5 +72,7 @@ int main(int argc,char **argv){
     for(unsigned i=0;i<6u;++i)walk(f,who[i],far[i],turn[i],0);
     static const uint8_t organ[4]={6,23,1,20};
     for(unsigned i=0;i<4u;++i)for(int k=-1;k<2;k+=2)walk(f,organ[i],0,0,k*(i==1u?21000:27000));
+    static const uint8_t host[8]={0,14,23,25,9,1,24,28};static const uint16_t when[8]={7600,6700,6900,7300,7300,6300,3400,9400};
+    for(unsigned i=0;i<8u;++i)visit(f,host[i],when[i]);
     return fclose(f)!=0;
 }
