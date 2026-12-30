@@ -233,13 +233,15 @@ int main(void){
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);
     assert(bg_wind_selected()==BG_WIND_MODELS);
     /* A harmless FIFO flag goes by. A late block costs old notes, a second the
-     * reverb, not the sound; only a long run of them stops it, and then the display says so. */
+     * feedback points, only a third the reverb, and none of them the sound; only a long run of them stops it, and then the display says so. */
     uint32_t before[WORDS];
     block(0x400u|0x40u);
     memcpy(before,bg_dma,sizeof before);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==1&&!(*cell(GPIOE+0x14u)&(1u<<11)));
     assert(!memcmp(before,bg_dma,sizeof before));             /* neither half touched */
-    assert(bg_target_reverb()&&bg_target_lighter()==1);blocks(60);*cell(DMA2)=0xc00u;assert(bg_wind_service()==1);
+    assert(bg_target_reverb()&&bg_target_lighter()==1);
+    blocks(120);*cell(DMA2)=0xc00u;assert(bg_wind_service()==1&&bg_target_reverb()&&bg_target_lighter()==2);
+    blocks(120);*cell(DMA2)=0xc00u;assert(bg_wind_service()==1);
     /* The reverb stays away on this model and is back on the next, or sooner when it is easy. */
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(200);(void)bg_display_service();assert(!bg_target_reverb());
     PRESS(1u<<9,60);(void)bg_display_service();assert(bg_target_reverb());
@@ -247,7 +249,7 @@ int main(void){
     assert(bg_wind_selected()==BG_WIND_MODELS&&bg_target_reverb());
     blocks(200);while(bg_display_service()){}
     unsigned run=1;for(*cell(DMA2)=0xc00u;bg_wind_service()==1;*cell(DMA2)=0xc00u)++run;
-    assert(run>100&&run<170&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
+    assert(run>150&&run<240&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
     pixels=0;assert(bg_display_service()==1&&pixels==1024&&!bg_display_service());
     show("a run of late blocks");assert(says("ERROR 5",0,0,2)&&says("TOO HEAVY",0,2,1)&&says("MODEL 11",0,6,1));
     *cell(DMA2)=0x400u;assert(bg_wind_service()==-1&&!*cell(DMA2));   /* or it would interrupt for ever */
@@ -310,7 +312,7 @@ int main(void){
     {
         for(unsigned hands=0;hands<2u;++hands){
         static uint8_t film[1024];used=0;*cell(GPIOD+0x10u)=hands?0:(1u<<9)|(1u<<10);main_loop(1);
-        cost=2u*255000u;blocks(300);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);unsigned seen=0;
+        cost=2u*262000u;blocks(1000);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);unsigned seen=0;
         for(unsigned i=0;i<60;++i){
             blocks(50);pixels=0;(void)bg_display_service();
             for(uint32_t at=1;at<18000u&&pixels==1024;++at)if(bg_splash_draw(film,at)&&!memcmp(film,screen,1024)){++seen;break;}
@@ -321,10 +323,14 @@ int main(void){
     {
         used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(200);
         assert(bg_target_lighter()==0);
-        cost=2u*255000u;blocks(6);assert(bg_target_lighter()==1);blocks(400);assert(bg_target_lighter()==2);
-        cost=2u*200000u;blocks(2000);assert(bg_target_lighter()==2);blocks(4000);for(unsigned i=0;i<4;++i)(void)bg_display_service();
-        blocks(8000);assert(bg_target_lighter()==0);
-        cost=2u*255000u;blocks(3000);assert(bg_target_lighter()==4&&!(*cell(GPIOE+0x14u)&(1u<<11))); /* and it still plays */
+        cost=2u*255000u;blocks(3000);assert(bg_target_lighter()==0&&bg_target_reverb()); /* 96 per cent is busy, but in time */
+        cost=2u*262000u;blocks(8);cost=2u*200000u;blocks(600);assert(bg_target_lighter()==0); /* a short peak costs nothing */
+        cost=2u*262000u;blocks(20);assert(bg_target_lighter()==1);blocks(400);assert(bg_target_lighter()==2&&bg_target_reverb());
+        blocks(400);assert(bg_target_lighter()==3&&!bg_target_reverb());                       /* the reverb goes late */
+        cost=2u*240000u;blocks(2000);assert(bg_target_lighter()==3);blocks(2500);for(unsigned i=0;i<4;++i)(void)bg_display_service();
+        assert(bg_target_lighter()==2&&bg_target_reverb());                                   /* and is the first to return, in a heavy model too */
+        blocks(20000);assert(bg_target_lighter()==0);
+        cost=2u*262000u;blocks(3000);assert(bg_target_lighter()==4&&!(*cell(GPIOE+0x14u)&(1u<<11))); /* and it still plays */
         unsigned n=0;while(n<200){*cell(DMA2)=0xc00u;++n;if(bg_wind_service()<0)break;}
         assert(n>40&&n<80);                                 /* nothing left to put aside: now it stops and says so */
         cost=0;*cell(DMA2)=0;puts("Overload: puts things aside one by one, takes them back, stops only at the very end.");

@@ -201,10 +201,12 @@ real overflows in the grids.
 | Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
-Instructions are not cycles. If the load passes 94 percent or a block comes late,
-`lighten` in `main.c` puts one thing aside at a time: old notes, the reverb (the
-display says REVERB OFF), the feedback points and the partner, the network. They
-come back when it has been easy for a while, or with the next model. Hold BANK to read the load.
+Instructions are not cycles. If the load stays over 97 percent or a block comes
+late, `lighten` in `main.c` puts one thing aside at a time: old notes, the feedback
+points and the partner, the reverb (the display says REVERB OFF), the network. They
+come back when it has stayed under 94 for a while, or with the next model. In 0.13 the
+reverb went second, after one peak, and came back only under 78, which a heavy model
+never is: the owner heard it go too soon. Hold BANK to read the load.
 
 ## Status of the requests
 

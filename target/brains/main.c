@@ -622,25 +622,27 @@ static int stop_audio(int code){
     wind_fault=code;return -1;
 }
 /* Too much to do: something goes, one thing at a time, what is missed least first.
- * Old notes, the reverb, the feedback points and the partner, the network. */
+ * Old notes, the feedback points and the partner, the reverb, the network. */
+static uint8_t thrift(void){return (uint8_t)(lighter>2u?lighter-1u:lighter);}
 static void lighten(uint32_t apart){
     if(lighter>=4u||(lighter&&halves-lighter_at<apart))return;
     ++lighter;lighter_at=halves;busy=0;late=0;heavy=0;
-    if(lighter==2u&&!eased){eased=1;wind.space=0;}
-    wind.thrift=(uint8_t)(lighter>2u?lighter-1u:1u);
+    if(lighter==3u&&!eased){eased=1;wind.space=0;}
+    wind.thrift=thrift();
 }
 /* When it has been easy for a while it comes back, last one first. Each time it
- * goes wrong again the wait is twice as long. */
+ * goes wrong again the wait is twice as long. The heavy models take up to 93 of
+ * themselves: a lower limit than that would keep their reverb away for good. */
 static void fuller(void){
-    if(!lighter||halves-lighter_at<patience||busy>BLOCK_CYCLES/100u*78u)return;
-    if(lighter==2u&&eased)rinse=1;
-    --lighter;lighter_at=halves;wind.thrift=(uint8_t)(lighter>2u?lighter-1u:lighter?1u:0u);
-    if(patience<48000u)patience*=2u;
+    if(!lighter||halves-lighter_at<patience||busy>BLOCK_CYCLES/100u*94u)return;
+    if(lighter==3u&&eased)rinse=1;
+    --lighter;lighter_at=halves;wind.thrift=thrift();
+    if(patience<24000u)patience*=2u;
 }
 /* A missed deadline is a click. Only when there is nothing left to put aside and
  * most blocks still come late, for about a tenth of a second, does the sound stop. */
 static int missed(void){
-    lighten(48u);
+    lighten(96u);
     late+=8u;
     return lighter>=4u&&late>=480u?stop_audio(BG_CRASH_HEAVY):1;
 }
@@ -665,7 +667,7 @@ int bg_wind_service(void){
         if(late)--late;
         busy=took>busy?took:busy-(busy>>9);
         /* Too close to the limit: something gives way before the sound breaks. */
-        if(took>BLOCK_CYCLES/100u*94u)heavy=heavy<192u?heavy+64u:192u;else if(heavy)--heavy; /* one peak at a start is no load */
+        if(took>BLOCK_CYCLES/100u*97u)heavy=heavy<192u?heavy+32u:192u;else if(heavy)--heavy; /* one peak at a start is no load */
         if(heavy>=192u)lighten(300u);else fuller();
         return 1;
     }

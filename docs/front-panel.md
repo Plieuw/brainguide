@@ -414,7 +414,7 @@ until the power goes. It is meant to be photographed.
 | 2 STRAY IRQ | An interrupt nobody asked for; X is its exception number |
 | 3 SCREEN STUCK | The foreground did not come round for two seconds |
 | 4 SOUND STUCK | No audio block for a third of a second |
-| 5 TOO HEAVY | Most blocks came late for about a tenth of a second, with old notes, reverb, feedback points and network already put aside |
+| 5 TOO HEAVY | Most blocks came late for about a tenth of a second, with old notes, feedback points, reverb and network already put aside |
 | 6 NO CLOCK | A clock did not start; X counts the waits in `clocks()` |
 | 7 DMA ERROR | The transfer to the converter failed |
 
