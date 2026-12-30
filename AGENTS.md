@@ -2,13 +2,14 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.10-96K`.
+the owner says so. Version string `GUIDE-0.11-96K`.
 
-**SINE-0.1 and this firmware (commit 87a972c) run on the owner's module**, installed
+**SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
 Mycelium, the heaviest model, at about 80 percent load and 90 when pushed hard
 with reverb. Tuning, output level,
-individual knobs and jacks, and notices were not reported on. Everything else
+individual knobs and jacks, and notices were not reported on. The error
+screen of 0.11 has only been seen in emulation. Everything else
 below comes from host tests, emulation and reading: do not write otherwise until
 the owner reports it.
 
@@ -49,6 +50,7 @@ display are organisms. `docs/front-panel.md` lists both.
 - More feedback points with all-passes per model, driven by pairs of knobs.
 - The manual is whimsical and in English, not technical; every line stays true to
   the tables. Rebuild it after changing names, macros or scenes.
+- When it crashes the display shows an error code to photograph.
 - Hardware order: the SINE build first, then this one. Neighbours: start quietly.
 
 ## Signal path
@@ -82,6 +84,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
+| `ui/crash.c` | The error screen, for a photograph. Codes in `docs/front-panel.md` |
 | `ui/vector_display.c` | Thirty organisms plus the lungs of the reverb. `hide` clears a body so it covers what is behind |
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |
 | `sim/` | The same engine and display as WebAssembly in one page |
@@ -171,7 +174,7 @@ real overflows in the grids.
 |---|---|
 | Image | 129 KB, 177 KB RAM |
 | Heaviest block with reverb | 237,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
-| Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switches off above 90 |
+| Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switched off above 90 then, above 96 now |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |
@@ -181,8 +184,8 @@ real overflows in the grids.
 | Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
-Instructions are not cycles. If the load passes 90 percent the reverb switches
-itself off and the display says REVERB OFF. Hold BANK to read the load.
+Instructions are not cycles. If the load passes 96 percent the reverb switches
+itself off and the display says REVERB OFF; the next model gets it back. Hold BANK to read the load.
 
 ## Status of the requests
 
@@ -231,7 +234,9 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
   before `cpsie i`; without that the first one lands in `fault`: silence. SINE
   never enables interrupts, so SINE working says nothing about this.
 - One late block used to mute the module for good. Now the reverb goes first,
-  and only a long run of late blocks stops the sound, with TOO HEAVY on screen.
+  and only a long run of late blocks stops the sound, with ERROR 5 on screen.
+- Stopping the DMA stream raises its flag once more. Not cleared, it interrupts
+  for ever and the display never gets to say why.
 - `bg_hi_add` rounds down. In a grid that only integrates, take losses off with
   `x - bg_hi()`, or a constant push builds up and a plate never falls silent.
 - A loop that sings by itself needs `stamina` on struck models.

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "../core/wind.h"
+#include "../ui/crash.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -22,6 +23,7 @@ static unsigned used;
 static uint8_t shift,screen[1024];
 static unsigned bits,pixels,commands;
 extern int bg_display_service(void);
+extern void bg_monitor(const uint32_t *);
 static uint32_t *cell(uint32_t a){
     for(unsigned i=0;i<used;++i)if(cells[i].a==a)return &cells[i].v;
     assert(used<256);cells[used].a=a;cells[used].v=0;return &cells[used++].v;
@@ -33,10 +35,11 @@ static uint32_t *cell(uint32_t a){
 #define I2C1 0x40005400u
 static uint16_t pin_value[3][20];
 static unsigned plugged,ee_bytes,ee_at,converted;
-static int dead_adc;
+static int dead_adc,dead_clock;
 static uint8_t settings[256];
 extern int32_t bg_target_knob(unsigned);
 extern int bg_target_calibrated(void);
+extern int bg_target_reverb(void);
 extern int32_t bg_target_space(unsigned);
 static int adc_of(uint32_t a){return a>=ADC1&&a<ADC1+0x100u?0:a>=ADC2&&a<ADC2+0x100u?1:a>=ADC3&&a<ADC3+0x100u?2:-1;}
 static const uint32_t adc_base[3]={ADC1,ADC2,ADC3};
@@ -61,7 +64,7 @@ volatile uint32_t *reg(uint32_t a){
 void sim_set(uint32_t a,uint32_t v){
     assert((a>=RCC&&a<RCC+0x100u)||(a>=0x58020000u&&a<0x58021400u)||
            (a>=SPI3&&a<SPI3+0x100u)||(a>=DMA2&&a<DMA2+0x100u)||
-           a==0x5802480cu||a==0xE000E104u||a==0x58000404u||a==0xE000EDFCu||a==0xE0001FB0u||a==0xE0001000u||a==0xE0001004u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
+           a==0x5802480cu||a==0xE000E010u||a==0xE000E014u||a==0xE000E018u||a==0xE000E438u||a==0xE000ED20u||a==0xE000E104u||a==0x58000404u||a==0xE000EDFCu||a==0xE0001FB0u||a==0xE0001000u||a==0xE0001004u||a==0x40022308u||a==0x58026308u||adc_of(a)>=0||(a>=I2C1&&a<I2C1+0x30u)||a==0x58024818u||a==0x40020824u||a==0x58004800u);
     if(a==0x58024818u)v|=1u<<13;
     if(adc_of(a)>=0&&(a&0xffu)==0x08u)v&=~((1u<<31)|4u);
     if(a==I2C1+0x04u&&(v&(1u<<13))){
@@ -89,7 +92,7 @@ void sim_set(uint32_t a,uint32_t v){
     if(a==RCC){
         v&=~((1u<<2)|(1u<<17)|(1u<<25)|(1u<<27)|(1u<<29));
         if(v&1u)v|=1u<<2;
-        if(v&(1u<<16))v|=1u<<17;
+        if((v&(1u<<16))&&!dead_clock)v|=1u<<17;
         for(unsigned p=24;p<=28;p+=2)if(v&(1u<<p))v|=1u<<(p+1);
     }
     if(a==RCC+0x10u)v=(v&~(7u<<3))|((v&7u)<<3);
@@ -109,6 +112,19 @@ static void block(unsigned flag){
     }
 }
 static void blocks(unsigned n){for(unsigned i=0;i<n;++i)block(i&1u?0x800u:0x400u);}
+/* Reads the error screen back by drawing the same words with the same letters. */
+static int says(const char *word,unsigned x,unsigned row,unsigned big){
+    static uint8_t want[1024];static bg_crash none;unsigned n=0;(void)none;
+    extern void bg_crash_text(uint8_t *,unsigned,unsigned,const char *,unsigned);
+    memset(want,0,1024);bg_crash_text(want,x,row,word,big);
+    while(word[n])++n;
+    for(unsigned p=row;p<row+big;++p)for(unsigned i=x;i<x+n*6u*big-big;++i)if(screen[p*128u+i]!=want[p*128u+i])return 0;
+    return 1;
+}
+static void show(const char *why){
+    printf("Error screen, %s:\n",why);
+    if(getenv("SHOW"))for(unsigned y=0;y<64;y+=2){for(unsigned x=0;x<128;++x){const int a=(screen[y/8*128+x]>>(y%8))&1,b=(screen[y/8*128+x]>>(y%8+1))&1;fputs(a?b?"\u2588":"\u2580":b?"\u2584":" ",stdout);}puts("");}
+}
 static void put(unsigned at,float f){memcpy(settings+at,&f,4);}
 int main(void){
     for(unsigned k=0;k<3;++k)for(unsigned i=0;i<20;++i)pin_value[k][i]=32768;
@@ -169,7 +185,7 @@ int main(void){
     static const uint8_t where[4][2]={{2,0},{0,10},{0,16},{0,15}};
     for(unsigned k=0;k<4;++k){
         pin_value[where[k][0]][where[k][1]]=65535;blocks(80);
-        for(unsigned j=0;j<4;++j)assert(j==k?bg_target_knob(j)>32000:bg_target_knob(j)==0);
+        for(unsigned j=0;j<4;++j)assert(j==k?bg_target_knob(j)>(k==3?16000:32000):bg_target_knob(j)==0);
         pin_value[where[k][0]][where[k][1]]=32768;blocks(80);assert(bg_target_knob(k)==0);
     }
     pin_value[0][11]=pin_value[0][17]=pin_value[0][15]=65535;  /* all attenuverters up */
@@ -198,11 +214,17 @@ int main(void){
     memcpy(before,bg_dma,sizeof before);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==1&&!(*cell(GPIOE+0x14u)&(1u<<11)));
     assert(!memcmp(before,bg_dma,sizeof before));             /* neither half touched */
+    /* The reverb stays away on this model and is back on the next. */
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(200);(void)bg_display_service();assert(!bg_target_reverb());
+    PRESS(1u<<9,60);(void)bg_display_service();assert(bg_target_reverb());
+    for(unsigned i=0;i<9;++i)PRESS(1u<<9,60);
+    assert(bg_wind_selected()==BG_WIND_MODELS&&bg_target_reverb());
     blocks(200);while(bg_display_service()){}
     unsigned run=1;for(*cell(DMA2)=0xc00u;bg_wind_service()==1;*cell(DMA2)=0xc00u)++run;
     assert(run>50&&run<70&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
     pixels=0;assert(bg_display_service()==1&&pixels==1024&&!bg_display_service());
-    *cell(DMA2)=0x400u;assert(bg_wind_service()==-1);
+    show("a run of late blocks");assert(says("ERROR 5",0,0,2)&&says("TOO HEAVY",0,2,1)&&says("MODEL 11",0,6,1));
+    *cell(DMA2)=0x400u;assert(bg_wind_service()==-1&&!*cell(DMA2));   /* or it would interrupt for ever */
     puts("Wind target: all 30 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
     /* Broken converters or an empty settings memory: it still plays, at noon. */
     dead_adc=1;settings[0x90]=0xff;*cell(DMA2)=0;used=0;
@@ -212,4 +234,21 @@ int main(void){
     assert(!bg_target_calibrated()&&(*cell(GPIOE+0x14u)&(1u<<11))==0);
     blocks(200);for(unsigned k=0;k<4;++k)assert(bg_target_knob(k)==0);
     puts("Falls back to noon without converters or calibration.");
+    /* The monitor: quiet while all goes on, and it names what stands still. */
+    static const uint32_t stacked[8]={0,0,0,0,0,0x24001235u,0x2400ABCDu,0};
+    for(unsigned i=0;i<300;++i){blocks(4);(void)bg_display_service();bg_monitor(stacked);}
+    assert(!(*cell(GPIOE+0x14u)&(1u<<11)));
+    pixels=0;for(unsigned i=0;i<60&&!pixels;++i){blocks(2);bg_monitor(stacked);}
+    show("the foreground hangs");assert(pixels==1024&&says("ERROR 3",0,0,2)&&says("SCREEN STUCK",0,2,1)&&says("P2400ABCD L24001235",0,3,1));
+    assert(*cell(GPIOE+0x14u)&(1u<<11));
+    used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(2);
+    pixels=0;for(unsigned i=0;i<12&&!pixels;++i){(void)bg_display_service();bg_monitor(stacked);}
+    show("the sound hangs");assert(pixels==1024&&says("ERROR 4",0,0,2));
+    /* Both buttons for ten seconds: the same screen, on purpose. */
+    used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(40);
+    *cell(GPIOD+0x10u)=0;blocks(14000);while(bg_display_service()){}
+    pixels=0;blocks(1200);assert(bg_display_service()==1&&pixels==1024);show("asked for");assert(says("ERROR 0",0,0,2)&&says("TEST",0,2,1));
+    /* A crystal that never starts. */
+    used=0;dead_clock=1;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);pixels=0;main_loop(1);
+    show("no crystal");assert(pixels==1024&&says("ERROR 6",0,0,2)&&(*cell(GPIOE+0x14u)&(1u<<11)));
 }

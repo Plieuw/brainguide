@@ -62,7 +62,10 @@ Each knob reaches up to three of sixteen engine targets; see `macros[]` in
 ## What the attenuverters let in without a cable
 
 Each model has two sources of its own. A cable in the TIMBRE or MORPH input
-replaces them. At noon nothing comes in; left and right differ.
+replaces them. Left and right differ. The three attenuverters snap to nothing over
+a wide middle, 15 percent of the way from noon to either end. From there the
+sources inside reach a quarter of the depth they had up to GUIDE-0.10, a cable half, and the FM knob
+without a cable half. The display shows the turn of the knob itself.
 
 | Model | TIMBRE lets in | MORPH lets in |
 | --- | --- | --- |
@@ -299,11 +302,35 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
 | MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix. Afterwards a knob waits until it is turned back to its old position |
 | BANK held | Shows the processor load |
+| Both held for ten seconds | Tries the error screen: ERROR 0. Only switching off ends it |
 
 Plug detection exists for TRIG, LEVEL, TIMBRE, FM and MORPH. The module's own
 calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
+
+### Error screen
+
+When the program stops, the outputs are muted and the display shows what is known,
+until the power goes. It is meant to be photographed.
+
+| Code | Meaning |
+| --- | --- |
+| 0 TEST | Asked for with both buttons; goes through a real processor fault |
+| 1 CPU FAULT | The processor refused an instruction or an address |
+| 2 STRAY IRQ | An interrupt nobody asked for; X is its exception number |
+| 3 SCREEN STUCK | The foreground did not come round for two seconds |
+| 4 SOUND STUCK | No audio block for a third of a second |
+| 5 TOO HEAVY | Most blocks came late for about a tenth of a second |
+| 6 NO CLOCK | A clock did not start; X counts the waits in `clocks()` |
+| 7 DMA ERROR | The transfer to the converter failed |
+
+P and L are the program counter and link register, S, A and H the fault status,
+fault address and hard fault status of the processor. Then model, load, seconds
+since start, and the seven knobs in hexadecimal: 00 left, 80 noon, FF right, in
+the order HARMONICS, TIMBRE, MORPH, FM, FREQ and the two attenuverters. Look P up
+with `arm-none-eabi-nm -n build/brains/sine0.elf`, built from the published commit
+with GCC 13.2, or the addresses will not match.
 
 ### Oscillator sync
 

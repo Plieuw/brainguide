@@ -265,8 +265,8 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. Stentor, Earthworm, Roots and Moth do something special with it, once you turn that knob up: the note stays where it is, and the colours run up and down.</td></tr>
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
-<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>It was thinking too hard and had to put the lungs down.</td></tr><tr><th>NO CAL</th><td>It forgot how the module was tuned and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr></table>
-<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.10-96K</p>'''
+<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>It was thinking too hard and put the lungs down. Pick another creature and they come back.</td></tr><tr><th>NO CAL</th><td>It forgot how the module was tuned and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch it off and on.</td></tr></table>
+<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.11-96K</p>'''
 out.append(page(b, "", FIRST + 30))
 
 CSS = """

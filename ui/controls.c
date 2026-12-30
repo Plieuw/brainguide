@@ -86,11 +86,16 @@ static int32_t jack(const bg_controls *c,unsigned cal,unsigned in){
 }
 static int16_t wide(int32_t q12v){return (int16_t)lim(q12v*8,-32767,32767);}
 /* Small knobs: nothing around noon, gentle near it. */
-static int16_t attenuverter(int32_t q8,int squared){
-    const int32_t x=centred(q8),edge=3277;
+#define HALF 16384     /* a cable, or the FM knob by itself */
+#define QUARTER 8192   /* what comes from inside */
+/* The three small knobs snap to nothing over a wide middle, some twenty degrees to
+ * either side: a knob that is a little off must not let anything in. top: how much
+ * the end of the turn gives, of 32767. */
+static int16_t attenuverter(int32_t q8,int squared,int32_t top){
+    const int32_t x=centred(q8),edge=9830;
     if(mag(x)<edge)return 0;
     const int32_t v=(int32_t)((int64_t)(mag(x)-edge)*32767/(65535-edge));
-    const int32_t y=squared?(int32_t)((int64_t)v*v/32767):v;
+    const int32_t y=(int32_t)((int64_t)(squared?(int32_t)((int64_t)v*v/32767):v)*top/32767);
     return (int16_t)(x<0?-y:y);
 }
 /* 0 V is C3 for everything that plays notes. A drum or cymbal has its own size:
@@ -208,24 +213,24 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     p.knob[BG_KNOB_TIMBRE]=(int16_t)(set[1]>>9);
     p.knob[BG_KNOB_MORPH]=(int16_t)(set[2]>>9);
     for(unsigned i=0;i<3u;++i)if(mag(p.knob[i]-16384)<330)p.knob[i]=16384; /* noon is noon */
-    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0);
+    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0,HALF);
     const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
     p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);
     p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
     p.cv[BG_KNOB_MORPH]=wide(jack(c,BG_CAL_MORPH,BG_IN_MORPH_CV));
     p.cv[BG_KNOB_BITE]=wide(jack(c,BG_CAL_FM,BG_IN_FM_CV)/38);
     /* A synced model hears the FM jack at one volt an octave, times the FM knob. */
-    if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/32767/12),-20480,20480);
-    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1);
-    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1);
+    if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/HALF/12),-20480,20480);
+    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,jacks&BG_JACK_TIMBRE?HALF:QUARTER);
+    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,jacks&BG_JACK_MORPH?HALF:QUARTER);
     p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
     /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
     const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;
     p.level=force((int32_t)((int64_t)lean*c->touch/4096));
     for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
-    c->dial[BG_KNOB_BITE]=attenuverter(set[3],0);
-    if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=p.timbre_amount;
-    if(!(jacks&BG_JACK_MORPH))c->dial[6]=p.morph_amount;
+    c->dial[BG_KNOB_BITE]=attenuverter(set[3],0,32767);
+    if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,32767); /* the display shows the knob */
+    if(!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,32767);
     c->dial[4]=(int16_t)lim(centred(c->input[BG_IN_FREQ])/2,-32767,32767);
     bg_wind_panel(w,&p);
     bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */

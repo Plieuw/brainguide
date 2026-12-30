@@ -48,9 +48,12 @@ PAGES = {
 <ul>
 <li>Houd BANK een seconde ingedrukt. Welk getal staat er achter CPU bij Stentor, en bij Mycelium (bank 2, nummer 10)?</li>
 <li>Klopt de toonhoogte, en doen alle knoppen wat?</li>
-<li>Verschijnt er een melding? NO CAL: de stemming is bij benadering. NO KNOBS: de knoppen worden niet gelezen. REVERB OFF: het model is te zwaar met galm. TOO HEAVY: het geluid is gestopt; zet het rack uit en aan en onthoud welk model het was.</li>
+<li>Verschijnt er een melding? NO CAL: de stemming is bij benadering. NO KNOBS: de knoppen worden niet gelezen. REVERB OFF: dit model is te zwaar met galm; bij het volgende model komt de galm terug.</li>
 </ul>
-<p class="quiet">Blijft alles donker en stil? Zet het rack een keer uit en aan. Helpt dat niet, zet dan de <a href="{SITE}sine.html">testtoon</a> of het origineel terug.</p>""",
+<h2>Loopt hij vast?</h2>
+<p>Dan stopt het geluid en staat er groot <strong>ERROR</strong> met een cijfer op het scherm. Maak er een scherpe foto van, met alle regels erop, en schrijf op wat je deed. Zet het rack daarna uit en aan. Het scherm blijft staan tot de stroom eraf gaat.</p>
+<p>Wil je het foutscherm eerst een keer zien? Houd BANK en MODEL samen tien seconden ingedrukt. Dan komt ERROR 0, TEST.</p>
+<p class="quiet">Blijft alles donker en stil, ook zonder ERROR? Zet het rack een keer uit en aan. Helpt dat niet, zet dan de <a href="{SITE}sine.html">testtoon</a> of het origineel terug.</p>""",
     },
 }
 

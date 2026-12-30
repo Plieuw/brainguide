@@ -12,7 +12,9 @@ static bg_panel p;
 static bg_space space;static int room[4]={11000,21000,10000,6500},shifted;
 static bg_ui ui,tile[BG_ALL_MODELS];
 static float left[16384],right[16384];
-static int loudest,tuned;
+static int loudest,tuned,turned[3];
+/* As in ui/controls.c without cables: a wide middle is nothing. */
+static int snapped(int v){const int m=v<0?-v:v;if(m<4915)return 0;const int y=(m-4915)*32767/(32767-4915);return v<0?-y:y;}
 void OUT(start)(void);int OUT(choose)(unsigned m);void OUT(knob)(unsigned k,int v);
 void OUT(amount)(unsigned k,int v);void OUT(level)(int v);int OUT(note)(unsigned millihz);
 int OUT(bend)(unsigned millihz);void OUT(gate)(int on);void OUT(dial)(int v);void OUT(reverb)(unsigned k,int v);void OUT(shift)(int on);void OUT(render)(unsigned n);
@@ -24,8 +26,8 @@ void reverb(unsigned k,int v){if(k<4u){room[k]=v;rooms();}}
 void shift(int on){shifted=on;}
 void start(void){bg_wind_init(&w,96000);bg_space_init(&space);w.space=&space;rooms();bg_panel_center(&p);p.alive=1;bg_wind_panel(&w,&p);bg_ui_init(&ui);for(unsigned m=0;m<BG_ALL_MODELS;++m)bg_ui_init(&tile[m]);}
 int choose(unsigned m){return bg_wind_select(&w,m);}
-void knob(unsigned k,int v){if(k<BG_KNOBS){p.knob[k]=(int16_t)v;bg_wind_panel(&w,&p);}}
-void amount(unsigned k,int v){if(k)p.morph_amount=(int16_t)v;else p.timbre_amount=(int16_t)v;bg_wind_panel(&w,&p);}
+void knob(unsigned k,int v){if(k<BG_KNOBS){if(k==BG_KNOB_BITE){turned[2]=snapped(v);v=turned[2]/2;}p.knob[k]=(int16_t)v;bg_wind_panel(&w,&p);}}
+void amount(unsigned k,int v){k=k!=0;v=turned[k]=snapped(v);v=(v<0?-1:1)*(int)((long long)v*v/32767/4);if(k)p.morph_amount=(int16_t)v;else p.timbre_amount=(int16_t)v;bg_wind_panel(&w,&p);}
 void level(int v){p.level=(int16_t)v;bg_wind_panel(&w,&p);}
 int note(unsigned f){return bg_wind_note(&w,f);}
 int bend(unsigned f){return bg_wind_pitch(&w,f);}
@@ -44,9 +46,9 @@ static const uint8_t *draw(bg_ui *u,const bg_ui_input *in,unsigned ms){bg_ui_beg
 const uint8_t *display(unsigned ms){
     bg_ui_input in;for(unsigned k=0;k<BG_KNOBS;++k){
         in.knob[k]=(int16_t)bg_wind_knob_alive(&w,k);
-        const int d=k==BG_KNOB_BITE?p.knob[k]:2*(p.knob[k]-16384);in.dial[k]=(int16_t)(d>32767?32767:d<-32767?-32767:d);
+        const int d=k==BG_KNOB_BITE?turned[2]:2*(p.knob[k]-16384);in.dial[k]=(int16_t)(d>32767?32767:d<-32767?-32767:d);
     }
-    in.dial[4]=(int16_t)tuned;in.dial[5]=p.timbre_amount;in.dial[6]=p.morph_amount;
+    in.dial[4]=(int16_t)tuned;in.dial[5]=(int16_t)turned[0];in.dial[6]=(int16_t)turned[1];
     static int8_t surface[81];in.effort=w.effort;in.surface=0;in.shift=(uint8_t)shifted;for(unsigned k=0;k<4u;++k)in.space[k]=(int16_t)room[k];
     if(w.model>=BG_MODEL_COUNT){bg_solid_shape(&w.solid,surface);in.surface=surface;}
     in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);

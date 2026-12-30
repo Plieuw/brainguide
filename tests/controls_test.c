@@ -49,12 +49,15 @@ int main(void){
     home();run(60);for(unsigned k=0;k<BG_KNOBS;++k)assert(bg_wind_knob_value(&w,k)==0);
     const unsigned knob[3]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH};
     for(unsigned k=0;k<3;++k){home();in[knob[k]]=65535;run(60);assert(bg_wind_knob_value(&w,k)>32000&&c.dial[k]>32000);in[knob[k]]=0;run(60);assert(bg_wind_knob_value(&w,k)<-32000);}
-    home();in[BG_IN_FM_AMOUNT]=65535;run(60);assert(bg_wind_knob_value(&w,BG_KNOB_BITE)>32000);
+    home();in[BG_IN_FM_AMOUNT]=65535;run(60);assert(abs(bg_wind_knob_value(&w,BG_KNOB_BITE)-16384)<200); /* half way at the end of the turn */
     jacks=BG_JACK_FM;run(60);assert(abs(bg_wind_knob_value(&w,BG_KNOB_BITE))<300);
     in[BG_IN_FM_CV]=20000;run(60);assert(bg_wind_knob_value(&w,BG_KNOB_BITE)>15000);
     home();jacks=BG_JACK_TIMBRE;in[BG_IN_TIMBRE_CV]=15000;run(60);assert(abs(bg_wind_knob_value(&w,1))<300);
-    in[BG_IN_TIMBRE_AMOUNT]=65535;run(60);assert(bg_wind_knob_value(&w,1)>20000);
-    in[BG_IN_TIMBRE_AMOUNT]=0;run(60);assert(bg_wind_knob_value(&w,1)<-20000);
+    /* A wide middle is exactly nothing, whatever the cable brings. */
+    for(int off=-4800;off<=4800;off+=1600){in[BG_IN_TIMBRE_AMOUNT]=(uint16_t)(32768+off);run(60);assert(w.panel.timbre_amount==0&&bg_wind_knob_value(&w,1)==0);}
+    in[BG_IN_TIMBRE_AMOUNT]=65535;run(60);printf("full turn %d, macro %d\n",w.panel.timbre_amount,bg_wind_knob_value(&w,1));assert(abs(w.panel.timbre_amount-16384)<100&&bg_wind_knob_value(&w,1)>10000);
+    in[BG_IN_TIMBRE_AMOUNT]=0;run(60);assert(bg_wind_knob_value(&w,1)<-10000);
+    jacks&=~(unsigned)BG_JACK_TIMBRE;in[BG_IN_TIMBRE_AMOUNT]=65535;run(60);assert(abs(w.panel.timbre_amount-8192)<50); /* from inside: a quarter */
     home();in[BG_IN_HARMONICS_CV]=20000;run(60);assert(bg_wind_knob_value(&w,0)>20000);
     /* LEVEL plays a wind like a breath; unplugged it is a steady middle. */
     home();run(200);const double middle=energy;

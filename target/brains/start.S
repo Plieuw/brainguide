@@ -12,7 +12,11 @@
 #endif
 .word reset
 #ifdef BRAIN_WIND
-.rept 71
+.rept 13
+.word fault
+.endr
+.word tick             /* 15: SysTick, looks whether everything still moves */
+.rept 57
 .word fault
 .endr
 .word bg_audio_irq     /* interrupt 57: DMA2 stream 1 */
@@ -133,7 +137,28 @@ reset:
     bl main_loop
 3:  b 3b
 
+#ifdef BRAIN_WIND
+.thumb_func
+.type tick,%function
+tick:                    /* what was interrupted lies on the stack: r0-r3, r12, lr, pc, psr */
+    mov r0, sp
+    b bg_monitor
+
+/* Every fault and every interrupt nobody asked for. The stack may be what broke,
+ * so the report gets one of its own. */
+.thumb_func
+.type fault,%function
+fault:
+    cpsid i
+    mrs r0, msp
+    mrs r1, ipsr
+    ldr r2, =bg_crash_stack+2048
+    mov sp, r2
+    bl bg_fault
+    b .
+#else
 .thumb_func
 .type fault,%function
 fault:
     b fault
+#endif

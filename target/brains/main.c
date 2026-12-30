@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.10-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.11-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -9,6 +9,7 @@
 #include "../../core/wind.h"
 #include "../../ui/vector_display.h"
 #include "../../ui/controls.h"
+#include "../../ui/crash.h"
 #endif
 
 #ifdef HOST
@@ -112,25 +113,31 @@ static int until(uint32_t a, uint32_t mask, uint32_t want)
         if ((RD(a) & mask) == want) return 1;
     return 0;
 }
+#ifdef BRAIN_WIND
+static unsigned clock_step;              /* which wait gave up, for the error screen */
+#define NO_CLOCK(n) (clock_step=(n),0)
+#else
+#define NO_CLOCK(n) 0
+#endif
 static int clocks(void)
 {
     WR(RCC, RD(RCC) | 1u);
-    if (!until(RCC, 1u << 2, 1u << 2)) return 0;
+    if (!until(RCC, 1u << 2, 1u << 2)) return NO_CLOCK(1);
     WR(RCC + 0x10, RD(RCC + 0x10) & ~7u);
-    if (!until(RCC + 0x10, 7u << 3, 0)) return 0;
+    if (!until(RCC + 0x10, 7u << 3, 0)) return NO_CLOCK(2);
     WR(RCC, RD(RCC) & ~(3u << 3));
     WR(RCC + 0x18, 0); WR(RCC + 0x1C, 0); WR(RCC + 0x20, 0);
     WR(RCC, RD(RCC) & ~((1u << 24) | (1u << 26) | (1u << 28)));
-    if (!until(RCC, (1u << 25) | (1u << 27) | (1u << 29), 0)) return 0;
+    if (!until(RCC, (1u << 25) | (1u << 27) | (1u << 29), 0)) return NO_CLOCK(3);
 #ifdef BRAIN_WIND
     /* Voltage scale 1 before 400 MHz, as BRAINIAC's released firmware does.
      * SINE keeps the 64 MHz sequence of the upstream tone test. */
     WR(PWR + 0x0C, RD(PWR + 0x0C) & ~4u);
     WR(PWR + 0x18, RD(PWR + 0x18) | (3u << 14));
-    if (!until(PWR + 0x18, 1u << 13, 1u << 13)) return 0;
+    if (!until(PWR + 0x18, 1u << 13, 1u << 13)) return NO_CLOCK(4);
 #endif
     WR(RCC, RD(RCC) | (1u << 16));
-    if (!until(RCC, 1u << 17, 1u << 17)) return 0;
+    if (!until(RCC, 1u << 17, 1u << 17)) return NO_CLOCK(5);
     WR(RCC + 0x28, (RD(RCC + 0x28) & ~(3u | (0x3Fu << 12))) | 2u | (7u << 12));
     WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~(0xFu << 4)) | (1u << 19));
 #ifdef BRAIN_WIND
@@ -139,18 +146,18 @@ static int clocks(void)
     WR(RCC + 0x2C, (RD(RCC + 0x2C) & ~0xFu) | (1u << 2) | (1u << 16));
     WR(RCC + 0x30, 399u | (1u << 9) | (1u << 16) | (1u << 24));
     WR(RCC, RD(RCC) | (1u << 24));
-    if (!until(RCC, 1u << 25, 1u << 25)) return 0;
+    if (!until(RCC, 1u << 25, 1u << 25)) return NO_CLOCK(6);
 #endif
     WR(RCC + 0x38, 300u | (1u << 9) | (1u << 16) | (1u << 24));
     WR(RCC, RD(RCC) | (1u << 26));
-    if (!until(RCC, 1u << 27, 1u << 27)) return 0;
+    if (!until(RCC, 1u << 27, 1u << 27)) return NO_CLOCK(7);
     WR(RCC + 0x50, (RD(RCC + 0x50) & ~(7u << 12)) | (1u << 12));
 #ifdef BRAIN_WIND
     /* Dividers first (buses 200 MHz, peripherals 100 MHz), then switch. */
     WR(RCC + 0x18, 0x48u); WR(RCC + 0x1C, 0x440u); WR(RCC + 0x20, 0x40u);
     (void)RD(RCC + 0x20);
     WR(RCC + 0x10, (RD(RCC + 0x10) & ~7u) | 3u);
-    if (!until(RCC + 0x10, 7u << 3, 3u << 3)) return 0;
+    if (!until(RCC + 0x10, 7u << 3, 3u << 3)) return NO_CLOCK(8);
 #endif
     return 1;
 }
@@ -184,12 +191,15 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 #endif
 /* Cycles of the last and the busiest recent block, of 266722 available. */
 static volatile uint32_t busy;
-static unsigned eased;
+static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
+#define BUILD "0.11"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
-static volatile int wind_fault;          /* 1: just stopped, 2: and the display says so */
+static volatile int wind_fault;          /* the error code once the sound has stopped */
 static unsigned late;
+static volatile uint32_t turns;          /* of the foreground, for the monitor */
+static volatile unsigned rinse,crash_test;
 static unsigned chord_latched;
 static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
@@ -226,6 +236,7 @@ static void keys(void){
     const unsigned k=read_keys();
     if(held_for<60000u)++held_for;
     if(stable_keys==1u&&!chord_latched&&held_for>750u)show_load=1;
+    if(stable_keys==3u&&k==3u&&held_for>15000u)crash_test=1; /* both for ten seconds: try the error screen */
     if(k!=key_candidate){key_candidate=k;key_count=0;return;}
     if(key_count<24u){++key_count;return;}
     if(k==stable_keys)return;
@@ -288,6 +299,7 @@ static void wind_half(uint32_t *to){
         bg_wind_select(&wind,pending);
         bg_controls_selected(&controls,&wind);
         fade=32767u;  /* the new model starts from silence */
+        if(eased)rinse=1;  /* and may have the reverb back */
         indicator(wind.model);
     }
     for(unsigned n=0;n<HALF_FRAMES;++n){   /* the model runs at the converter's own rate */
@@ -305,7 +317,7 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;late=0;converters=0;jacks=0;jack_turn=0;
+    pending=0;fade=0;wind_fault=0;late=0;turns=0;rinse=0;crash_test=0;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
@@ -317,6 +329,7 @@ unsigned bg_wind_selected(void){return wind.model;}
 #ifdef HOST
 int32_t bg_target_knob(unsigned k){return bg_wind_knob_value(&wind,k);}
 int32_t bg_target_space(unsigned i){return controls.space[i];}
+int bg_target_reverb(void){return wind.space!=0;}
 int bg_target_calibrated(void){return controls.calibrated&&converters;}
 #endif
 /* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
@@ -397,7 +410,7 @@ static int calibration(void){
     return settings_read(0x90u,&mark,1u)&&mark==0xBBu&&settings_read(0x40u,raw,BG_CAL_BYTES)&&
         bg_controls_calibrate(&controls,raw);
 }
-static void oled_start(void){
+static void oled_wake(void){
     static const uint8_t start[]={0xAE,0x00,0x10,0x40,0x81,0x80,0xA1,0xC8,0xA6,0xA8,0x3F,0xD3,0x01,0xD5,
         0x80,0xD9,0xF1,0xDA,0x12,0xDB,0x40,0x20,0x10,0x8D,0x14,0xA4,0xA6,0xAF};
     WR(RCC+0xE0,RD(RCC+0xE0)|(1u<<1)|(1u<<3));(void)RD(RCC+0xE0);
@@ -405,15 +418,81 @@ static void oled_start(void){
     pin(GPIOB,12,1);pin(GPIOB,13,1);pin(GPIOB,14,1);pin(GPIOB,15,1);pin(GPIOD,8,1);
     rest(2);LO(GPIOD,8);rest(10);HI(GPIOD,8);rest(10);
     for(unsigned i=0;i<sizeof start;++i)oled(0,start[i]);
-    bg_ui_init(&ui);
+}
+static void oled_start(void){oled_wake();bg_ui_init(&ui);}
+static void oled_send(void){
+    for(unsigned page=0;page<8u;++page){
+        oled(0,(uint8_t)(0xB0u+page));oled(0,0x10);oled(0,0x02);
+        for(unsigned x=0;x<128u;++x)oled(1,ui.frame[page*128u+x]);
+    }
+}
+/* The error screen, from whatever state the program is in. frame: what the
+ * processor put on the stack, or zero. Stays until the power goes. */
+#ifndef HOST
+uint8_t bg_crash_stack[2048] __attribute__((aligned(8),section(".bss.axi.crash")));
+#endif
+static void crash(unsigned code,const uint32_t *frame,unsigned detail){
+#ifndef HOST
+    __asm__ volatile("cpsid i" ::: "memory");
+#endif
+    WR(0xE000E010u,0);                     /* the monitor has done its work */
+    HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
+    static bg_crash c;                     /* the stack is small here */
+    c.code=(uint8_t)code;c.detail=(uint16_t)detail;c.build=BUILD;
+    c.pc=c.lr=0;if(frame){c.lr=frame[5];c.pc=frame[6];}
+    c.cfsr=RD(0xE000ED28u);c.hfsr=RD(0xE000ED2Cu);
+    c.address=c.cfsr&0x8000u?RD(0xE000ED38u):c.cfsr&0x80u?RD(0xE000ED34u):0u;
+    c.model=(uint8_t)wind.model;c.seconds=halves/1500u;
+    const uint32_t percent=busy/(BLOCK_CYCLES/100u);
+    c.load=(uint8_t)(percent>255u?255u:percent);
+    for(unsigned i=0;i<7u;++i)c.dial[i]=(uint8_t)((controls.dial[i]+32768)>>8);
+    bg_crash_draw(ui.frame,&c);
+    oled_wake();oled_send();
+#ifndef HOST
+    for(;;)WR(0x58004800u,0xAAAAu);        /* or a watchdog would wipe it */
+#endif
+}
+#ifndef HOST
+void bg_fault(uint32_t sp,uint32_t exception);
+__attribute__((used)) void bg_fault(uint32_t sp,uint32_t exception){
+    const int sane=!(sp&3u)&&sp>=0x20000000u&&sp<=0x20020000u-32u;
+    crash(crash_test?BG_CRASH_TEST:exception<=6u?BG_CRASH_CPU:BG_CRASH_IRQ,sane?(const uint32_t *)sp:0,exception);
+}
+#endif
+/* SysTick, 25 times a second and above the audio: is the sound still being made,
+ * and does the foreground still come round? The stacked address says where not. */
+void bg_monitor(const uint32_t *frame);
+#ifndef HOST
+__attribute__((used))
+#endif
+void bg_monitor(const uint32_t *frame){
+    static uint32_t blocks,rounds;
+    static unsigned quiet,frozen;
+    quiet=halves!=blocks||wind_fault?0u:quiet+1u;blocks=halves;
+    frozen=turns!=rounds?0u:frozen+1u;rounds=turns;
+    if(quiet>=8u){quiet=0;crash(BG_CRASH_SOUND,frame,0);}           /* a third of a second */
+    else if(frozen>=50u){frozen=0;crash(BG_CRASH_SCREEN,frame,0);}  /* two seconds */
 }
 /* Foreground only: at most about 30 frames a second. The audio interrupt cuts
  * in at any point, so drawing never costs an audio deadline. */
 int bg_display_service(void){
     static uint32_t before;
     const uint32_t passed=halves-before;
-    const int stopped=wind_fault==1;        /* the audio clock stands still then: draw once more */
-    if(passed<50u&&!stopped)return 0;       /* 2/3 ms each */
+    ++turns;
+    static int told;
+    if(!wind_fault)told=0;
+    else{if(told)return 0;told=1;crash((unsigned)wind_fault,0,0);return 1;}
+    if(crash_test){
+#ifdef HOST
+        crash_test=0;crash(BG_CRASH_TEST,0,0);return 1;
+#else
+        __asm__ volatile("udf #0");         /* a real fault, so that all of the way is tried */
+#endif
+    }
+    if(rinse){                              /* a model later the reverb gets another chance, empty */
+        rinse=0;wind.space=0;bg_space_init(&space);eased=0;wind.space=&space;
+    }
+    if(passed<50u)return 0;                 /* 2/3 ms each */
     before+=passed;
     bg_ui_input in;
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
@@ -423,8 +502,7 @@ int bg_display_service(void){
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
     static char load[]="CPU 00";
-    if(stopped){wind_fault=2;bg_ui_notice(&ui,"TOO HEAVY");}
-    else if(show_load){
+    if(show_load){
         const uint32_t percent=busy/(BLOCK_CYCLES/100u);
         load[4]=(char)('0'+(percent>99u?9u:percent/10u));load[5]=(char)('0'+(percent>99u?9u:percent%10u));
         bg_ui_notice(&ui,load);
@@ -432,33 +510,30 @@ int bg_display_service(void){
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     while(bg_ui_raster(&ui,32u)){}
-    for(unsigned page=0;page<8u;++page){
-        oled(0,(uint8_t)(0xB0u+page));oled(0,0x10);oled(0,0x02);
-        for(unsigned x=0;x<128u;++x)oled(1,ui.frame[page*128u+x]);
-    }
+    oled_send();
     return 1;
 }
-static int stop_audio(void){
+static int stop_audio(int code){
     HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
-    wind_fault=1;return -1;
+    wind_fault=code;return -1;
 }
 /* A missed deadline is a click. The reverb goes first; only when most blocks
  * keep coming late, for about a tenth of a second, does the sound stop. */
 static int missed(void){
     if(!eased){eased=1;wind.space=0;busy=0;}
     late+=8u;
-    return late>=480u?stop_audio():1;
+    return late>=480u?stop_audio(BG_CRASH_HEAVY):1;
 }
 int bg_wind_service(void){
-    if(wind_fault)return -1;
     const uint32_t flags=RD(DMA2)&0xfc0u;
+    if(wind_fault){WR(DMA2+0x08u,flags);return -1;} /* stopping sets a flag too; left alone it would call for ever */
     if(!flags)return 0;
     WR(DMA2+0x08u,flags);
     ++halves;
     WR(0x58004800u,0xAAAAu);
     /* A transfer error stops the stream by itself. The FIFO flag (0x40) may come
      * up in direct mode without anything being wrong, so it is only cleared. */
-    if(flags&0x300u)return stop_audio();
+    if(flags&0x300u)return stop_audio(BG_CRASH_DMA);
     /* Both halves pending: which one plays is unknown, so leave both alone. */
     if((flags&0xc00u)==0xc00u)return missed();
     if(flags&0xc00u){
@@ -469,8 +544,9 @@ int bg_wind_service(void){
         if(RD(DMA2)&0xc00u)return missed();
         if(late)--late;
         busy=took>busy?took:busy-(busy>>9);
-        /* Too close to the limit: the reverb gives way before the sound breaks. */
-        if(busy>BLOCK_CYCLES/100u*90u&&!eased){eased=1;wind.space=0;busy=0;}
+        /* Too close to the limit: the reverb gives way before the sound breaks.
+         * Mycelium was seen at 90 on the module; the rest is for the display. */
+        if(busy>BLOCK_CYCLES/100u*96u&&!eased){eased=1;wind.space=0;busy=0;}
         return 1;
     }
     return 0;
@@ -526,6 +602,9 @@ static void audio(void)
     WR(SPI3 + 0x08, RD(SPI3 + 0x08) & ~(15u << 5));
     WR(SPI3 + 0x0C, RD(SPI3 + 0x0C) | (1u << 31));
 #ifdef BRAIN_WIND
+    WR(0xE000ED20u, RD(0xE000ED20u) & 0x00FFFFFFu);                    /* the monitor first, */
+    WR(0xE000E438u, (RD(0xE000E438u) & ~0xFF00u) | 0x4000u);           /* then the audio */
+    WR(0xE000E014u, 16000000u - 1u); WR(0xE000E018u, 0); WR(0xE000E010u, 7u); /* 40 ms */
     WR(0xE000E104u, 1u << 25);   /* interrupt 57: DMA2 stream 1 */
 #ifndef HOST
     __asm__ volatile("cpsie i" ::: "memory");
@@ -549,6 +628,9 @@ void main_loop(int once)
     HI(GPIOE, 11u);
     pin(GPIOE, 11u, 1u);
     if (!clocks() || !fill()) {
+#ifdef BRAIN_WIND
+        crash(BG_CRASH_CLOCK, 0, clock_step);
+#endif
         idle(once);
         return;
     }
