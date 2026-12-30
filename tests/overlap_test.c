@@ -57,7 +57,8 @@ int main(void){
         assert(step<=usual+usual/2&&least>100&&rest<=24&&bg_wind_notes(&w)==1);
         /* Bowed tails ring longer by design: the crossed string is left open. */
         /* The bowl keeps its modes, but its air cavity and level follow the new note. */
-        assert(change<(bowed(m)?.7:m==BG_SINGING_BOWL?.6:.3));
+        /* Cross modulation has one partner for all notes, tuned to the newest. */
+        assert(change<(bowed(m)?.7:m==BG_SINGING_BOWL?1.:m==BG_MANDOLIN?.6:.3));
     }
     printf("Overlap tests passed; %zu bytes of state.\n",sizeof w);
 }

@@ -75,6 +75,8 @@ LISTEN = [
     "petals opening after the knock", "the slow beat of its wings", "six small feet running off", "it winding itself up"]
 # The four whose FM jack drives a synced oscillator, syncs[] in core/wind.c.
 PLUG = {0: "It screams", 1: "It gargles", 13: "Something talks back", 16: "The wings sing"}
+# One of each pair that looked alike, `cross` and crosses[] in core/wind.c.
+ARGUES = (2, 7, 8, 12, 15, 18, 22)
 ABOUT = [
     ("a trumpet", "Lives in ponds and thinks it is a brass band. Wiggles its eyelashes when you blow."),
     ("a trombone", "Late for everything. Stretches, thinks about it, then the rest of it arrives."),
@@ -243,7 +245,7 @@ for m, x in enumerate(M):
     cls = BANKS[m // 10][2]
     name = [k["name"] for k in x["knobs"]]
     b = f'<header><div><h2 id="m{m}">{x["name"]}</h2><p>sounds a bit like {ABOUT[m][0]}</p></div><span class="bank">{BANKS[m // 10][0]}, door {m % 10 + 1}</span></header>'
-    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if x["synced"] else "") + '</div></div>'
+    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if x["synced"] else "") + ('<p class="listen"><b>Argues with itself</b>, more so with FM to the right.</p>' if m in ARGUES else "") + '</div></div>'
     for k in range(4):
         l, rr = words(m, k, 0), words(m, k, 1)
         b += f'<div class="knob">{screen(m * 9 + 1 + 2 * k, "")}<p>{"<br>".join(f"<span>{w}</span>" for w in l)}</p><div class="mid">{dial(0, both=True, size=36)}<b>{name[k]}</b><span>{PANEL[k]}</span></div><p class="r">{"<br>".join(f"<span>{w}</span>" for w in rr)}</p>{screen(m * 9 + 2 + 2 * k, "")}</div>'
@@ -264,7 +266,7 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
 <h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>It was thinking too hard and had to put the lungs down.</td></tr><tr><th>NO CAL</th><td>It forgot how the module was tuned and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr></table>
-<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.9-96K</p>'''
+<p class="note"><b>These creatures have not been released into the wild yet.</b> They have only lived in a computer, never in a real module. The pictures here are their real screens. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.10-96K</p>'''
 out.append(page(b, "", FIRST + 30))
 
 CSS = """

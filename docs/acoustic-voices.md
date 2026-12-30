@@ -1,4 +1,4 @@
-# Acoustic voices (GUIDE-0.9-96K)
+# Acoustic voices (GUIDE-0.10-96K)
 
 Names below are the instruments the models take their physics from. On the
 module each has the name of what the display draws; [front panel](front-panel.md)

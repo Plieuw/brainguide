@@ -11,6 +11,7 @@
 #include "../dsp/space.h"
 #include "../dsp/warp.h"
 #include "../dsp/twist.h"
+#include "../dsp/cross.h"
 #include "../dsp/knots.h"
 #ifdef __cplusplus
 extern "C" {
@@ -128,13 +129,14 @@ typedef struct {
     struct {int32_t rough,chiff,comb,point,buzz,gain[2],pd,attack,index;} now;
     int32_t sync,sync_goal;   /* how far the FM jack pushes the synced oscillator up, Q20 */
     uint32_t second,bent;     /* the second oscillator, and the phase it bent last time */
-    int32_t second_out;
+    int32_t second_out,first_out;
     int32_t correction[BG_VECTOR_PORTS]; /* of each delay, for the loss filter and a hard pluck */
     uint8_t odd;
     uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;
     /* What holds long lines comes last: everything above is then within reach of
      * one instruction. */
+    bg_cross cross;int32_t cross_depth; /* see crosses[] */
     bg_twist twist;           /* noise, ring, shift or phase partner: see sources[] */
     bg_warp warp;             /* the other world: see dsp/warp.h */
     bg_solid solid;

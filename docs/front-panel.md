@@ -116,6 +116,18 @@ itself. Each model has its own ratio, depth and amount of listening. It grows
 with the breath and with the phase distortion, so a soft note stays plain.
 It is there to keep models of the same kind apart.
 
+### Cross modulation
+
+Of two models that lay close together, one has two sources that bend each other.
+In Jellyfish, Euglena, Lamprey and Tree Rings the second oscillator also listens
+to the first (`cross` in `seconds[]`). It is phase modulation both ways at
+whole ratios to the note, so the note stays put.
+Feather, Mitosis and Tortoise have no oscillator: there the object itself is one
+of the two and a sine the other (`dsp/cross.c`, `crosses[]`). The sine listens to
+the object, and the object is read through a short delay that follows the sine.
+Loud it clangs, dying it turns plain. All ringing notes share that one sine, which
+is tuned to the newest. FM to the right opens the cross modulation further.
+
 ## Three feedback points inside
 
 Between the places below run three more feedback loops, each through two all-pass

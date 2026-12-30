@@ -197,28 +197,28 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
     {  60,  48},
-    { -23,  -9},
-    { -31, -73},
+    { -23,  -8},
+    { -21, -66},
     {   4,  21},
     { -12, -50},
     { -26,  10},
     { -24, -65},
-    {   9, -16},
-    { -34, -95},
+    {  10, -28},
+    { -55,-120},
     {   5,-117},
     {  25,  43},
     {  21,-119},
-    {  39, -11},
-    {  34, -20},
+    {  42,  -2},
+    {  34, -46},
     { -21, -50},
-    {  25,  33},
+    {  22,  29},
     {  30,   6},
     {  -3,  33},
-    {  11,   0},
+    {  11,   3},
     {  21,   7},
     { -35, -75},
     {  -5, -21},
-    { -24, -47},
+    { -27, -49},
     {  25, -94},
     { -20, -66},
     {   5, -26},
@@ -408,29 +408,32 @@ static int32_t let_in(const bg_wind *w,unsigned i);
  * so the instrument modulates its own source. This is what sets apart models
  * with the same kind of exciter. An even ratio keeps the odd partials of a
  * closed pipe. index: 100 percent is half a turn; onset adds to it in the attack
- * (or takes away); bore and self: how much it hears of them. */
-typedef struct {uint16_t ratio;int8_t index,onset,bore,self;} second;
+ * (or takes away); bore and self: how much it hears of them. cross: how much it
+ * hears of the first oscillator, the one it bends (without its sign in a closed
+ * pipe, or even partials would appear). That is cross modulation, for
+ * one of every two models that lie close together. */
+typedef struct {uint16_t ratio;int8_t index,onset,bore,self,cross;} second;
 static const second seconds[BG_STRING_MODELS+BG_WIND_MODELS]={
- /* trumpet: an octave that opens with the bore */ {8192,8,0,90,0},
- /* trombone: a rasp a twelfth up that hears its own slide */ {12288,33,0,30,0},
- /* flugelhorn: almost pure, bent by its own bore */ {4096,10,40,0,0},
- /* tuba: every other swing differs a little, a hint of the pedal note */ {2048,20,20,60,0},
- /* recorder: a thin edge two octaves up */ {16384,13,20,0,0},
- /* panflute: only where the pipe answers, and with the knobs */ {8192,2,0,90,0},
- /* clarinet: high odd partials */ {16384,32,0,0,0},
- /* flute: a twelfth that slowly turns against the note */ {12298,42,0,90,0},
- /* brass reed: a snarl high above the note */ {28672,47,40,30,0},
- /* breath prism: glass, not in tune with the breath */ {17203,18,40,60,25},
- {0,0,0,0,0}, /* plucked or struck */
- /* violin: an octave in the rosin */ {8192,32,0,0,0},
- /* cello: a dark octave */ {8192,11,0,0,0},
- /* contrabass: gut that leans on its own swing */ {4096,26,40,30,0},
- {0,0,0,0,0}, /* plucked or struck */
- {0,0,0,0,0}, /* plucked or struck */
- /* viola: an octave in the bow, stronger, that hears the string */ {8192,36,0,30,0},
- {0,0,0,0,0}, /* plucked or struck */
- {0,0,0,0,0}, /* plucked or struck */
- {0,0,0,0,0} /* plucked or struck */
+ /* trumpet: an octave that opens with the bore */ {8192,8,0,90,0,0},
+ /* trombone: a rasp a twelfth up that hears its own slide */ {12288,33,0,30,0,0},
+ /* flugelhorn: a small bell two octaves up, each rings in the other, against Tuba */ {16384,45,40,0,0,50},
+ /* tuba: every other swing differs a little, a hint of the pedal note */ {2048,20,20,60,0,0},
+ /* recorder: a thin edge two octaves up */ {16384,13,20,0,0,0},
+ /* panflute: only where the pipe answers, and with the knobs */ {8192,2,0,90,0,0},
+ /* clarinet: high odd partials */ {16384,32,0,0,0,0},
+ /* flute: it and a whip two octaves up lash each other, against Trumpet */ {16384,50,0,90,0,110},
+ /* brass reed: a snarl high above the note that is snarled at in return, against Trumpet */ {28672,47,40,30,0,100},
+ /* breath prism: glass, not in tune with the breath */ {17203,18,40,60,25,0},
+ {0,0,0,0,0,0}, /* plucked or struck */
+ /* violin: an octave in the rosin */ {8192,32,0,0,0,0},
+ /* cello: a dark octave that is bowed by what it bows, against Violin and Contrabass */ {8192,34,0,0,0,50},
+ /* contrabass: gut that leans on its own swing */ {4096,26,40,30,0,0},
+ {0,0,0,0,0,0}, /* plucked or struck */
+ {0,0,0,0,0,0}, /* plucked or struck */
+ /* viola: an octave in the bow, stronger, that hears the string */ {8192,36,0,30,0,0},
+ {0,0,0,0,0,0}, /* plucked or struck */
+ {0,0,0,0,0,0}, /* plucked or struck */
+ {0,0,0,0,0,0} /* plucked or struck */
 };
 /* Models that lie close to another one have a hard-synced oscillator where the
  * others bend a phase. It runs faster than the note and starts again with every
@@ -512,6 +515,20 @@ const char *bg_wind_source_name(unsigned model,unsigned which){
     static const char *const names[]={"Env","LFO","Drift","Dice","Noise","Ring mod","Shift","Phase","Osc"};
     return model<BG_ALL_MODELS&&which<2u?names[sources[model][which].kind]:0;
 }
+/* Cross modulation (dsp/cross.h) for what is plucked or struck and lies close to
+ * another model. ratio to the note, Q12; depth while FM is at noon. */
+typedef struct {uint16_t ratio,depth;} crossed;
+static const crossed crosses[BG_ALL_MODELS]={
+ {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
+ {0,0},{0,0},{0,0},{0,0},{0,0},
+ /* mandolin: a cracked bell in the box, against Guitar, Sitar and Singing bowl */ {9211,14000},
+ {0,0},{0,0},
+ /* singing bowl: two bells in one, against Mandolin */ {5793,10000},
+ {0,0},
+ {0,0},{0,0},
+ /* tom: a dent in the shell, against Kick and Guitar */ {9211,10000},
+ {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0}
+};
 static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its noise */
     w->dice=w->dice*1664525u+1013904223u;return (int32_t)w->dice>>16;
 }
@@ -530,6 +547,7 @@ static void sources_begin(bg_wind *w){
 static void sources_clear(bg_wind *w){
     bg_knots_clear(&w->knots);w->stamina=0;for(unsigned i=0;i<5u;++i)w->bus[i]=w->bus_was[i]=0;
     for(unsigned i=0;i<3u;++i)w->solid.poke[i]=0;
+    bg_cross_clear(&w->cross);w->cross_depth=crosses[w->model].depth;
     w->envelope=0;w->dice=UINT32_C(0x51ed270b)^(w->model*UINT32_C(0x9e3779b9));bg_twist_clear(&w->twist);
     for(unsigned i=0;i<2u;++i)w->source[i].value=w->source[i].from=w->source[i].age=0,w->source[i].phase=0;
     for(unsigned i=0;i<2u;++i){w->source[i].to=clip(roll(w),-32767,32767);if(sources[w->model][i].kind==DRIFT)w->source[i].from=clip(roll(w),-32767,32767);}
@@ -808,7 +826,7 @@ static int32_t voice_onset(bg_wind *w,const voice_profile *v){
 static uint32_t bent_phase(bg_wind *w,int32_t heard,int32_t onset,int32_t breath){
     const second *p=&seconds[w->model];
     w->second+=(uint32_t)(((uint64_t)w->step*p->ratio)>>12);
-    const int32_t listen=(heard*p->bore+w->second_out*p->self)/100+w->bus[4]; /* MOUTH */
+    const int32_t listen=(heard*p->bore+w->second_out*p->self+(presets[w->model].closed&&w->first_out<0?-w->first_out:w->first_out)*p->cross)/100+w->bus[4]; /* MOUTH */
     w->second_out=bg_sine_q15(w->second+((uint32_t)listen<<16));
     const int32_t index=mul(clip(w->now.index+onset*p->onset/100,0,32767),clip(breath*11/8,0,32767));
     return w->phase+((uint32_t)mul(w->second_out,index)<<16);
@@ -968,27 +986,27 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
 static const int8_t loudness[BG_ALL_MODELS][7]={
     {  50,  20,  -4, -22, -30,   3,   0},
     {  73,  42,  11, -18, -24, -21,  -2},
-    { 120,  83,  58,  33,  16,  24,  23},
+    {  67,  42,  34,  35,  34,  48,  51},
     { 120,  59,   8,  -9,   6,  26,  41},
     { 120,  81,  59,  49,  34,  25,  20},
     { 120,  84,  61,  52,  40,  18, -11},
     { 113,  76,  51,  30,  14,  18,   3},
-    {  90,  74,  63,  42,  38,  39,  44},
-    {  41,  14,  27,  11, -15, -41,  45},
+    { 105,  78,  50,  48,  47,  43,  53},
+    {  57,  38,  38,  40,  -4, -34,  51},
     { 120, 120, 102,  59,   3,  13,  63},
     { 120, 120, 103, 113, 120, 120, 120},
     { 120, 120, 120,  97,  53,  55,   4},
-    { 120, 103,  64,   8,  -2,  12,   6},
+    { 120, 116,  86,  25,  -6,  15,   8},
     { 116,  78,  66,  38,  34,  44,  65},
     { 120,  99,  79, 103,  73,  94, 120},
-    {  93,  93,  83,  79,  70,  66, 120},
+    {  90,  90,  83,  79,  68,  65, 120},
     { 120, 120, 110,  58,  45,  12,  43},
     { 114, 114, 107, 119, 120, 120, 120},
-    { 103,  82,  74,  83, 103, 116, 105},
+    { 105,  82,  74,  82, 103, 117, 106},
     { 120, 120, 102, 107, 117, 120, 120},
     { 108,  85, 112, 107, 120, 120, 120},
     { 100,  82,  96, 109, 120, 120, 120},
-    {  53,  71,  79, 120, 120, 120, 120},
+    {  58,  71,  79, 120, 120, 120, 120},
     {  53,  58,  82,  82,  82,  82,  82},
     {  63,  40,  40,  40,  40,  40,  40},
     { 103,  84,  84,  84,  84,  84,  84},
@@ -1082,7 +1100,7 @@ static int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames);
 int bg_wind_select(bg_wind *w,unsigned m){
     if(m>=BG_ALL_MODELS||w->rate<64000u||w->rate>96000u)return 0;
     if(m>=BG_MODEL_COUNT){
-        w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=0;w->sync=w->sync_goal=1<<20;
+        w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;
         fresh(w);arrive(w);
         for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)w->tail[n].courses=w->tail[n].used=w->tail[n].ready=0;
         bg_allpass_clear(&w->spatial);
@@ -1090,7 +1108,7 @@ int bg_wind_select(bg_wind *w,unsigned m){
         (void)solid_pitch(w,bg_wind_info(m)->pitch_millihz);w->gain=w->gain_goal;
         return 1;
     }
-    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=0;w->sync=w->sync_goal=1<<20;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
+    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
     w->body_low=0;w->body_mid=0;w->bridge_previous=0;for(unsigned c=0;c<2;++c){w->pluck_total[c]=0;w->pluck_remaining[c]=0;w->pluck_position[c]=0;}w->pluck_level=0;w->string_gate=0;w->pluck_pending=1;
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
     bg_allpass_clear(&w->spatial);
@@ -1373,6 +1391,7 @@ static bg_frame pipe_tick(bg_wind *w){
     const int32_t depth=mul(w->now.pd,breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     const uint32_t phase=bent_phase(w,a,onset,breath);
     int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
+    w->first_out=s;
     if(w->split|w->split_goal){
         if(!w->odd){
         }else if(w->partial!=w->partial_goal){          /* cross over at the bottom: an audible crack */
@@ -1456,6 +1475,7 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
     /* The edge needs the speed of the bent phase; backwards has its edge too. */
     int32_t seed=bg_wind_synced(w->model)?mix(sync_ramp(w,phase-w->phase,sync_ratio(w,mul(w->now.index+onset/4,breath))),bg_sine_q15(w->phase+(UINT32_C(1)<<31)),syncs[w->model].note*327):
         (int32_t)(phase>>16)-32768-(went<UINT32_C(0x40000000)&&went>65536u?bg_blep(phase,went):0);
+    w->first_out=seed;
     if(w->split|w->split_goal){
         if(w->odd)w->split+=(int16_t)((w->split_goal-w->split)/256+(w->split_goal>w->split)-(w->split_goal<w->split));
         const uint32_t whistle=w->phase*w->partial;
@@ -1660,6 +1680,10 @@ static void panel_tick(bg_wind *w){
         w->mod[i]=(int16_t)(w->mod[i]+(d/slow?d/slow:d));w->todo|=UINT32_C(1)<<i;
     }
     bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,w->mod+W_FEED);
+    if(crosses[w->model].ratio){ /* FM opens it to the right and closes it to the left */
+        const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
+        w->cross_depth=x>0?rest+mul(x,32767-rest):rest+mul(x,rest);
+    }
     const source *with;const int32_t let=partner(w,&with);
     if(with)bg_twist_set(&w->twist,with->kind-PARTNER,let<0?-let:let,(let<0?with->b:with->a)|(with->kind==OSC_SRC&&let<0?BG_T_SQUARE:0u),w->step);
     /* The expensive consequences take turns, so no block has to pay for all. */
@@ -1702,6 +1726,7 @@ bg_frame bg_wind_tick(bg_wind *w){
         bonds_tick(w,s->v[s->pick[0]]/64,s->v[s->pick[1]]/64,s->v[s->pick[2]]/64,wide[0]);
         for(unsigned i=0;i<3u;++i)w->solid.poke[i]=w->bus[i];
     }
+    if(crosses[w->model].ratio)bg_cross_tick(&w->cross,w->step,crosses[w->model].ratio,w->cross_depth,wide);
     bg_twist_tick(&w->twist,wide);
     bg_warp_tick(&w->warp,wide,!is_solid(w)&&(w->model<BG_WIND_MODELS||presets[w->model].exciter==BOW)?w->breath_q8/600:0);
     if(w->panel_on&&w->odd){ /* the model hears itself */

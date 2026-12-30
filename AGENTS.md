@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.9-96K`.
+the owner says so. Version string `GUIDE-0.10-96K`.
 
 **Nothing in this repository has ever run on a module.** All claims below come
 from host tests, emulation and reading. Do not write otherwise until the owner
@@ -74,6 +74,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 | `dsp/warp.c` | All-pass and delay network, four wirings |
 | `dsp/twist.c` | Partners tuned to the note |
 | `dsp/knots.c` | Three all-pass feedback points that turn each other |
+| `dsp/cross.c` | Cross modulation between a struck object and a sine |
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
@@ -118,6 +119,10 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 - `syncs[]` in `core/wind.c` lists the models with a hard-synced source instead
   of phase distortion. For those the FM jack is `bg_panel.sync`, in octaves, and
   not BITE. Sync never changes the pitch; `sync-test` guards this.
+- Cross modulation: `cross` in `seconds[]` for blown and bowed models, `crosses[]`
+  with `dsp/cross.c` for plucked and struck ones. It is there to keep pairs
+  apart; check with `tools/bench/run.sh overlap`, also the "own" column, because
+  a model can move away at noon and still lose itself when knobs turn.
 - That holds for `bg_panel.alive=0`. The module and the simulator set it to 1:
   then `bg_critters[]` in `core/critter.c` moves timbre and loudness at the pace
   of `ui.turn`. Change a drawing's rhythm and you change its row there as well.
@@ -139,7 +144,7 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 make firmware-sine     quiet 440 Hz test build
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test controls-test source-test knots-test critter-test sync-test space-test \
+     panel-test ui-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
@@ -158,15 +163,15 @@ real overflows in the grids.
 
 | What | Result |
 |---|---|
-| Image | 128 KB, 173 KB RAM |
-| Heaviest block with reverb | 236,600 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
+| Image | 129 KB, 177 KB RAM |
+| Heaviest block with reverb | 237,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |
 | Pitch at half knob travel | within 25 cents |
 | Reverb T60 | 0.12 s to 28 s, then self-sustaining |
-| Overlap at noon | nearest pair Jellyfish and Anemone, 6.9 (was 3.8) |
-| Random settings closest to their own model | 69 percent |
+| Overlap at noon | nearest pair Stentor and Euglena, 7.3 (was 3.8) |
+| Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
 Instructions are not cycles. If the load passes 90 percent the reverb switches
