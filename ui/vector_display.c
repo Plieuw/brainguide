@@ -24,7 +24,7 @@ static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
 }
 /* The whole picture bends with the force of playing: small and still when barely
  * touched, thrown about by a travelling wave when it is too much. */
-static pt pulled(const bg_ui *u,pt p){
+static pt bent(const bg_ui *u,pt p){
     const int32_t e=u->effort;
     if(e<0){p.x=CX+(p.x-CX)*(32768+e/3)/32768;p.y=CY+(p.y-CY)*(32768+e/3)/32768;}
     else if(e){
@@ -34,8 +34,19 @@ static pt pulled(const bg_ui *u,pt p){
     }
     return p;
 }
+/* What has roots stands still where it is fixed, and gives way more the further from
+ * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
+#define FLOOR (59*PX)
+static unsigned fixed(unsigned model){
+    return model==3u||model==5u||model==10u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+}
+static pt pulled(const bg_ui *u,pt p){
+    const unsigned at=u->shift?0u:fixed(u->model);const pt q=bent(u,p);
+    if(!at)return q;
+    const int32_t far=lim(at==1u?FLOOR-p.y:at==2u?p.y-160:p.x-340,0,600);
+    return (pt){p.x+(q.x-p.x)*far/600*far/600,p.y+(q.y-p.y)*far/600*far/600};
+}
 static void line(const view *v,pt p,pt q,unsigned gap){add(v->u,BG_UI_SEGMENTS,pulled(v->u,p),pulled(v->u,q),gap);}
-static pt polar(int32_t r,int32_t a){return (pt){CX+rc(r,a),CY+rs(r,a)};}
 /* ----------------------------------------------------------- drawing --- */
 /* The plates of one naturalist: every model is a living thing under a lens.
  * Firm outlines, stippled shade, and bodies that hide what lies behind them. */
@@ -106,6 +117,19 @@ static pt limb(const view *v,pt p,int32_t a,int32_t len,int32_t bend,int32_t wav
     return p;
 }
 /* ------------------------------------------------------- what breathes --- */
+/* The floor they stand on: its far edge, then pebbles that grow as they come near.
+ * It never moves. Tufts of grass on land, none under water. */
+static void ground(const view *v,int32_t seed,int tufts){
+    for(int32_t i=0;i<16;++i)line(v,(pt){i*137,FLOOR-70+rs(14,seed+i*9000)},(pt){i*137+137,FLOOR-70+rs(14,seed+i*9000+9000)},i&1?1:0);
+    for(int32_t i=0;i<16;++i){
+        const int32_t k=(i*7+seed)%16,y=FLOOR-46+i*7,x=k*131+30+(seed+i*37)%60,w=8+i*2;
+        if(i%3)grain(v,(pt){x,y});else line(v,(pt){x-w,y},(pt){x+w,y},0);
+    }
+    if(tufts)for(int32_t i=0;i<7;++i){
+        const int32_t x=60+i*300+(seed+i*113)%120,y=FLOOR-66;
+        for(int32_t k=-1;k<2;++k)line(v,(pt){x,y},(pt){x+k*34,y-50-(k?0:26)},0);
+    }
+}
 static void stentor(const view *v){ /* Trumpet: the trumpet animalcule */
     enum{K=14};pt side[2][K],all[2*K];const int32_t bell=230+v->h*13/10+v->e*2,lean=rs(90+v->m/2,(int32_t)v->a*2);
     for(int32_t i=0;i<K;++i){
@@ -153,15 +177,19 @@ static void medusa(const view *v){ /* Flugelhorn: a jellyfish */
     for(int32_t k=-1;k<2;k+=2)round_(v,(pt){c.x+k*w/4,c.y-tall/3},46+v->t/6,34,10,0,0);
 }
 static void anemone(const view *v){ /* Tuba: an anemone on its rock */
-    const int32_t w=230+v->h,top=600-v->e-v->m/2;
+    const int32_t w=230+v->h,top=580-v->e-v->m/2;
+    ground(v,5,0);
     for(int32_t i=0;i<17;++i){
         const int32_t k=i-8,a=49152+k*(1500+v->t*6)+rs(1500,(int32_t)v->a*3+i*4000);
         const pt r={CX+k*w/9,top+(k*k)/2},q=limb(v,r,a,330+(i%3)*50+v->m+v->hit,k*(500+v->b*8),2600+v->e*20,(int32_t)v->a*4+i*3500,6,i&1?1:0);
         if(!(i&1))bead(v,q);
     }
-    pt p[14];for(int32_t i=0;i<7;++i){const int32_t s=w+rs(26,i*9000+(int32_t)v->a*4)+i*i*3;p[i]=(pt){CX-s,top+i*70};p[13-i]=(pt){CX+s,top+i*70};}
+    pt p[14];for(int32_t i=0;i<7;++i){ /* it breathes at the top; the foot holds on */
+        const int32_t s=((w+rs(26-i*4,i*9000+(int32_t)v->a*4))*(36-i*i)+330*i*i)/36,y=top+(FLOOR-top)*i/6;p[i]=(pt){CX-s,y};p[13-i]=(pt){CX+s,y};
+    }
     body(v,p,14,0);round_(v,(pt){CX,top},w,40,18,1,0);round_(v,(pt){CX,top},60+v->e/2+v->hit/2,14,10,0,0);
     for(int32_t k=1;k<8;++k){pt q[7];for(int32_t i=0;i<7;++i)q[i]=mid(p[i],p[13-i],k*100/8);q[0].y+=36;curve(v,q,7,0,k&1?2:1);}
+    for(int32_t i=0;i<9;++i){const int32_t x=CX-352+i*88;line(v,(pt){x,FLOOR+(i&1?12:22)},(pt){x+(i<8?88:0),FLOOR+(i&1?22:12)},0);} /* the edge of the foot */
 }
 static void diatom(const view *v){ /* Recorder: a diatom with its slit */
     const int32_t len=860,w=210+v->h*3/4+v->e/2,tilt=rs(900+v->m*20,(int32_t)v->a);pt p[36];
@@ -183,7 +211,7 @@ static void diatom(const view *v){ /* Recorder: a diatom with its slit */
 }
 static void xylem(const view *v){ /* Panflute: sap rising through a stem */
     for(int32_t i=0;i<9;++i){
-        const int32_t w=84+((i*37)%5)*7+v->h/5,x=CX+(i-4)*206+rs(16,(int32_t)v->a*2+i*8000),top=120+i*44-v->m*(i-4)/3;
+        const int32_t w=84+((i*37)%5)*7+v->h/5,x=CX+(i-4)*206,top=120+i*44-v->m*(i-4)/3;
         line(v,(pt){x-w,1030},(pt){x-w,top},0);line(v,(pt){x+w,1030},(pt){x+w,top},0);
         round_(v,(pt){x,top},w,26+v->t/9,14,1,0);
         const int32_t kind=i%3,step=kind?74:120+v->b/3; /* rings, a spiral, pits */
@@ -258,9 +286,10 @@ static void glottis(const view *v){ /* Breath Prism: vocal folds that sing */
 }
 /* ---------------------------------------------------------- what is strung --- */
 static void fern(const view *v){ /* Guitar: a frond that uncurls */
-    pt p={860,1020};int32_t a=49152-1500;const int32_t curl=2300+v->e*4+v->hit*8-v->m*9;
+    ground(v,11,1);
+    pt p={860,FLOOR+20};int32_t a=49152-1500;const int32_t curl=2300+v->e*4+v->hit*8-v->m*9;
     for(int32_t i=0;i<36;++i){
-        const int32_t young=i>13?i-13:0,step=(young?58-young*2:54);a+=rs(110,(int32_t)v->a*3)+(young?curl+young*60:170);
+        const int32_t young=i>13?i-13:0,step=(young?58-young*2:54);a+=rs(i*7,(int32_t)v->a*3)+(young?curl+young*60:170);
         const pt q={p.x+rc(step*(110+v->h/4)/100,a),p.y+rs(step,a)};line(v,p,q,0);
         const int32_t len=(young?210-young*14:130+i*8)*(100+v->t/3)/100;
         if(i>2&&len>30)for(int32_t s=young>5?1:-1;s>-2&&s<2;s+=young>5?-9:2){ /* leaflets on both sides, only outside the curl */
@@ -455,32 +484,52 @@ static void eye(const view *v){ /* Tabla: an eye, heavy pupil */
     for(int32_t i=1;i<12;++i)line(v,lid[i],(pt){lid[i].x+(i-6)*18,lid[i].y-70-v->b/3-v->hit/3},0);
 }
 static void dandelion(const view *v){ /* Crash: a seed head that lets go */
-    const pt c={CX,CY+30};limb(v,(pt){c.x,c.y+40},16384,560,-1500+v->h*20,400,(int32_t)v->a*2,5,0);
+    const int32_t sway=rs(34+v->e/3,(int32_t)v->a*2);const pt c={CX+sway,CY-100};
+    ground(v,3,1);
+    for(int32_t k=-1;k<2;k+=2){ /* the stem bends, its foot stays */
+        pt q[6];for(int32_t i=0;i<6;++i)q[i]=(pt){CX+sway*(5-i)*(5-i)/25+rs(30+v->h/4,i*6553)+k*(14+i*2),c.y+40+(FLOOR+10-c.y-40)*i/5};
+        curve(v,q,6,0,0);
+    }
     for(int32_t i=0;i<46;++i){
         const int32_t a=i*TURN/46,far=(i*11)%17,h=rim(v,a,380);
         int32_t go=(v->e/2+v->hit*2)*(far>5?far:3)/9+(v->m+100)*(far>14)*2;go=lim(go,0,700);
-        const int32_t r=60,L=250+far*8+v->h/2+h;
+        const int32_t r=60,L=190+far*7+v->h/2+h;
         const pt p={c.x+rc(r+go,a)+go/3,c.y+rs(r+go,a)-go/5},q={c.x+rc(L+go,a)+go/3,c.y+rs(L+go,a)-go/5};
         line(v,p,q,far&1?1:0);
-        for(int32_t k=-1;k<2;++k)line(v,q,(pt){q.x+rc(74+v->b/4,a+k*(5600+v->t*24)),q.y+rs(74+v->b/4,a+k*(5600+v->t*24))},k?0:1);
+        for(int32_t k=-1;k<2;++k)line(v,q,(pt){q.x+rc(62+v->b/4,a+k*(5600+v->t*24)),q.y+rs(62+v->b/4,a+k*(5600+v->t*24))},k?0:1);
     }
-    round_(v,c,58,50,12,1,0);for(int32_t i=0;i<5;++i)grain(v,polar(26,i*13107));
+    round_(v,c,58,50,12,1,0);for(int32_t i=0;i<5;++i)grain(v,(pt){c.x+rc(26,i*13107),c.y+rs(26,i*13107)});
 }
-static void toadstool(const view *v){ /* Ride: a cap with gills, and its spores */
-    const pt c={CX,430-v->m/3};const int32_t w=640+v->h*3/2,sway=rs(40+v->e/2,(int32_t)v->a*3);pt cap[24];
-    line(v,(pt){c.x-80,c.y+90},(pt){c.x-110-v->t/4,1030},0);line(v,(pt){c.x+80,c.y+90},(pt){c.x+110+v->t/4,1030},0);
-    for(int32_t i=0;i<4;++i)line(v,(pt){c.x-50+i*34,c.y+200},(pt){c.x-66+i*44,1000},i&1?1:2);
-    pt rg[10];for(int32_t i=0;i<10;++i)rg[i]=oval((pt){c.x,c.y+260},120+v->t/4,34,i*TURN/10);body(v,rg,10,0);
-    for(int32_t i=0;i<12;++i){const int32_t x=-w+i*w*2/11,h=height(v,i*8/11,4)*i*(11-i)/30;cap[i]=(pt){c.x+x+sway,c.y-rs(330+v->b/2,i*32768/11)-h*2+sway*x/w/2};cap[23-i]=(pt){c.x+x+sway,c.y+rs(110,i*32768/11)+h+sway*x/w/2};}
-    body(v,cap,24,0);
-    for(int32_t i=1;i<22;++i){const int32_t x=-w+i*w*2/22;const pt top={c.x+x+sway,c.y+20+height(v,i*8/22,3)+sway*x/w/2},b={c.x+x*96/100+sway,c.y+rs(104,i*32768/22)+sway*x/w/2};line(v,top,b,i&1?1:0);}
-    curve(v,(pt[]){{c.x-w+sway,c.y-sway/2},{c.x-w/2+sway,c.y+30},{c.x+sway,c.y+36},{c.x+w/2+sway,c.y+30},{c.x+w+sway,c.y+sway/2}},5,0,0);
-    for(int32_t i=0;i<6;++i)round_(v,(pt){c.x-w*6/10+i*w/4+sway,c.y-120-((i*53)%4)*40},40+(i%3)*12+v->t/8,24+(i%2)*10,9,0,0);
-    for(int32_t i=0;i<8+(v->b+100)/8+v->e/6;++i){const int32_t z=(int32_t)((v->a*3u+(uint32_t)i*10007u)&65535u);grain(v,(pt){c.x-w+(i*331)%(2*w)+rs(60,z+i*5000),c.y+150+z*460/65536});}
+/* One liberty cap: a pointed bell with a nipple on a thin, wandering stem. */
+static void bell(const view *v,int32_t foot,int32_t top,int32_t size,int32_t seed,int first){
+    static const int16_t out[8]={14,32,36,118,182,214,224,196},down[8]={0,18,70,112,196,304,420,462};
+    const int32_t tall=(size*(100+v->b/5))/100,wide=(size*(100+v->h*2/5))/100,sway=rs(36+v->e/2,(int32_t)v->a*3+seed*9000)*size/100;
+    const int32_t x=foot+sway+rs(60,seed*17000),rim=top+462*tall/100;pt p[16],l[7],r[7];
+    for(int32_t i=0;i<7;++i){ /* the stem, still at its foot */
+        const int32_t k=(6-i)*(6-i),q=foot+(x-foot)*k/36+rs((38+v->t/5)*size/100,i*10922+seed*20000),y=rim-60*tall/100+(FLOOR+4-rim+60*tall/100)*i/6,s=(first?17:12)+i;
+        l[i]=(pt){q-s,y};r[i]=(pt){q+s,y};
+    }
+    pt leg[14];for(int32_t i=0;i<7;++i){leg[i]=l[i];leg[13-i]=r[i];}
+    body(v,leg,14,0);
+    for(int32_t i=0;i<8;++i){ /* the cap leans with it, and its skin gives with the sound */
+        const int32_t give=i>2?height(v,i,4)*size/260:0,lean=(462-down[i])*sway/900,y=top+down[i]*tall/100;
+        p[i]=(pt){x+lean-out[i]*wide/100-give,y};p[15-i]=(pt){x+lean+out[i]*wide/100+give,y};
+    }
+    body(v,p,16,0);
+    line(v,p[6],(pt){x,rim-14},1);line(v,(pt){x,rim-14},p[9],1); /* the damp edge */
+    const int32_t n=first?9:5;
+    for(int32_t k=1;k<n;++k)line(v,mid(p[7],p[8],k*100/n),mid(mid(p[4],p[11],k*100/n),mid(p[7],p[8],k*100/n),40-v->t/4),k&1?1:2); /* gills shine through */
+    line(v,mid(p[3],p[12],72),mid(p[5],p[10],80),0); /* and it glistens */
+}
+static void toadstool(const view *v){ /* Ride: liberty caps in the grass, and their spores */
+    const int32_t top=100-v->m*2/3;
+    ground(v,7,1);
+    bell(v,CX-330,430-v->m/2,50,1,0);bell(v,CX+350,300-v->m/3,62,2,0);bell(v,CX-10,top,86,0,1);
+    for(int32_t i=0;i<8+(v->b+100)/8+v->e/6;++i){const int32_t z=(int32_t)((v->a*3u+(uint32_t)i*10007u)&65535u);grain(v,(pt){CX-560+(i*331)%1120+rs(60,z+i*5000),top+440+z*(FLOOR-top-520)/65536});}
 }
 static void sunflower(const view *v){ /* Tam tam: seeds in their spirals */
     const int32_t turn=24971+v->t*2;
-    for(int32_t i=0;i<13;++i){const int32_t a=i*TURN/13+(int32_t)v->a/4,l=(170+v->m/2+v->e);const pt b={CX+rc(610,a-1700),CY+rs(410,a-1700)},e={CX+rc(610,a+1700),CY+rs(410,a+1700)},t={CX+rc(610+l*3/2,a+v->b*12),CY+rs(410+l,a+v->b*12)};line(v,b,t,0);line(v,t,e,0);line(v,mid(b,e,50),mid(mid(b,e,50),t,70),1);}
+    for(int32_t i=0;i<13;++i){const int32_t a=i*TURN/13+rs(900,(int32_t)v->a*2),l=(170+v->m/2+v->e);const pt b={CX+rc(610,a-1700),CY+rs(410,a-1700)},e={CX+rc(610,a+1700),CY+rs(410,a+1700)},t={CX+rc(610+l*3/2,a+v->b*12),CY+rs(410+l,a+v->b*12)};line(v,b,t,0);line(v,t,e,0);line(v,mid(b,e,50),mid(mid(b,e,50),t,70),1);}
     for(int32_t i=2;i<150;++i){
         int32_t root=8;while(root*root<i*256)root+=4;
         const int32_t a=i*turn+(int32_t)v->a/4,h=rim(v,a,root*2),r=root*(195+v->h/3)/100*(100+h/3)/100;
@@ -523,8 +572,8 @@ static void beetle(const view *v){ /* Anvil: a beetle in its armour */
 static void tendril(const view *v){ /* Coil: a climbing tendril */
     pt l={0,0},l2={0,0};const int32_t turns=8+v->h/18;
     for(int32_t i=0;i<=170;++i){
-        const int32_t k=i*80/170,h=v->u->surface[k],a=i*turns*TURN/170,x=330+i*8+h*(3+v->b/50),r=(190+v->m/2+h/2)*(i<20?i:20)/20*(i>150?170-i:20)/20;
-        const pt p={x+rc(r/2,a),CY+rs(r,a)+rs(70+v->e/2,k*900+(int32_t)v->a*2)},q={p.x+22,p.y+26};
+        const int32_t k=i*80/170,h=v->u->surface[k],a=i*turns*TURN/170,grown=i<20?i:20,x=318+i*8+h*(3+v->b/50)*grown/20,r=(190+v->m/2+h/2)*(i<20?i:20)/20*(i>150?170-i:20)/20;
+        const pt p={x+rc(r/2,a),CY+rs(r,a)+rs(70+v->e/2,k*900+(int32_t)v->a*2)*grown/20},q={p.x+22,p.y+26};
         if(i){line(v,l,p,0);if(C(a)>-3000)line(v,l2,q,S(a)>0?0:1);}
         l=p;l2=q;
     }

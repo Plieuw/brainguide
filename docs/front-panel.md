@@ -343,6 +343,10 @@ Beetle go straight across, head first. Louder playing hurries them. Every ten
 seconds or so the flat ones turn right round on their axis. They start in the middle
 when chosen. Euglena always swam. What has roots, or is part of somebody, stays.
 
+What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
+Fern, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
+holds on to its stem. They bend more the further they are from there.
+
 ### Opening film
 
 At power on the display plays a film of 18 seconds: gnats gather into a brain that goes for a run, ants

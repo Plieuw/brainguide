@@ -42,6 +42,22 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
+    /* What is rooted keeps its foot still, however LEVEL is moved. */
+    {
+        static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,58,48,3},{10,48,58,12,3},{13,0,9,128,1},{24,59,59,10,2},{25,59,58,9,3},{29,14,26,6,16}};
+        for(unsigned r=0;r<sizeof foot/sizeof foot[0];++r){
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0};
+            bg_ui_init(&u);frames(&in,70);memcpy(keep[0],u.frame,1024);unsigned on=0,off=0;
+            for(unsigned i=0;i<400;++i){
+                in.energy=(uint16_t)(i%40<20?16000:0);in.effort=(int16_t)((int)(i*5000%65534)-32767);frames(&in,1);
+                for(unsigned y=foot[r].y;y<foot[r].y+(unsigned)foot[r].h;++y)for(unsigned x=foot[r].x;x<foot[r].x+(unsigned)foot[r].w;++x){
+                    const unsigned n=y/8*128+x,b=y%8;on+=(keep[0][n]>>b)&1u;off+=((keep[0][n]^u.frame[n])>>b)&1u;
+                }
+            }
+            printf("%s: foot %u pixels, %u changed in 400 frames\n",bg_wind_info(foot[r].model)->name,on/400u,off);
+            assert(on>400u*2u&&off*20u<on);
+        }
+    }
     /* Whoever can move goes round and is never quite gone; the rest stays put. */
     unsigned travellers=0,spinners=0;roam=1;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
