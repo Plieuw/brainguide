@@ -14,6 +14,7 @@ if OUT.exists():
     shutil.rmtree(OUT)
 OUT.mkdir(parents=True)
 shutil.copy2(WEB / "index.html", OUT / "index.html")
+shutil.copy2(WEB / "manual.pdf", OUT / "manual.pdf")
 shutil.copytree(WEB / "installer", OUT / "installer")
 (OUT / "firmware").mkdir()
 manifest = json.loads((WEB / "installer" / "release.json").read_text())

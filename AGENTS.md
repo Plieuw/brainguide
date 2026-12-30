@@ -43,6 +43,8 @@ display are organisms. `docs/front-panel.md` lists both.
   models that overlap get a ring modulator, pitch shifter or other partner. It must
   go through the network and the feedback.
 - More feedback points with all-passes per model, driven by pairs of knobs.
+- The manual is whimsical and in English, not technical; every line stays true to
+  the tables. Rebuild it after changing names, macros or scenes.
 - Hardware order: the SINE build first, then this one. Neighbours: start quietly.
 
 ## Signal path
@@ -133,6 +135,7 @@ make core test target-test wind-test string-test voice-test overlap-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
+make manual            docs/manual.pdf, from the tables and screens in the code
 sh tools/bench/run.sh overlap
 sh tools/bench/run.sh load
 ```

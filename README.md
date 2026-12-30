@@ -14,6 +14,8 @@ locked until the stock 1.0.3 recovery pair and board compatibility are verified.
 Official recovery is linked to SynthTribe; original files are never uploaded or
 redistributed. See [installer policy and protocol notes](docs/installer/README.md).
 
+The [field guide](docs/manual.pdf) introduces all thirty models and their knobs in pictures.
+
 ## Bank 1 — wind models (WIND-0.2 retained)
 
 Stentor (trumpet), Earthworm (trombone), Jellyfish (flugelhorn), Anemone (tuba), Diatom (recorder), Xylem (panflute), Stoma (clarinet), Euglena (transverse flute), Lamprey (lip and reed) and Vocal Folds (jet and reed). The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. Panel knobs, CV, V/OCT and TRIG are connected on the development branch. See [model design and validation](docs/wind-models.md).
