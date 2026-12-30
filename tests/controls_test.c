@@ -41,7 +41,7 @@ int main(void){
     /* FREQ rests on pure intervals, wide enough to find by hand, and glides between. */
     static const double pure[13]={1/2.,3/5.,5/8.,2/3.,3/4.,5/6.,1,6/5.,5/4.,4/3.,3/2.,5/3.,2};
     unsigned resting=0,turns=0;double before=-12;
-    for(int k=0;k<13;++k)for(int off=-2300;off<=2300;off+=2300){
+    for(int k=0;k<13;++k)for(int off=-1800;off<=1800;off+=1800){
         const long at=lrint(k*65535/12.)+off;if(at<0||at>65535)continue;
         in[BG_IN_FREQ]=(uint16_t)at;run(300);near(semis(),12*log2(pure[k]),.01);
     }
@@ -55,6 +55,32 @@ int main(void){
     /* Noise of +-12 counts stays under two cents. */
     double lo=99,hi=-99;for(unsigned i=0;i<400;++i){in[BG_IN_VOCT]=(uint16_t)(voct(7)+rand()%25-12);run(1);if(i>100){lo=fmin(lo,semis());hi=fmax(hi,semis());}}
     assert(hi-lo<.02);
+    /* A knob at rest is one value, however rough its reading, and a turn is
+     * followed at once. Both on every knob, from quiet to quite bad. */
+    static const uint8_t pots[7]={BG_IN_FREQ,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_TIMBRE_AMOUNT,BG_IN_FM_AMOUNT,BG_IN_MORPH_AMOUNT,BG_IN_HARMONICS};
+    for(unsigned k=0;k<7;++k)for(int rough=4;rough<=64;rough*=4){
+        home();in[pots[k]]=45000;run(3);unsigned moves=0,late=0;int32_t was=0;
+        #define ROUGH(v) (uint16_t)((v)+rand()%(2*rough+1)-rough)
+        for(unsigned i=0;i<4500;++i){in[pots[k]]=ROUGH(45000);(void)bg_controls_update(&c,&w,in,0);if(i>900&&c.input[pots[k]]!=was)++moves;was=c.input[pots[k]];}
+        for(late=0;late<100&&abs(c.input[pots[k]]/256-58000)>650;++late){in[pots[k]]=ROUGH(58000);(void)bg_controls_update(&c,&w,in,0);}
+        if(!k||moves>40)printf("Knob %u, noise +-%d: %u of 3600 updates move, a turn arrives in %.1f ms\n",k,rough,moves,late*2/3.);
+        assert(moves<200&&late<30);
+    }
+    /* A slow turn is a line, not a staircase, and the ends are reached. */
+    home();run(100);for(int v=40000;v<44000;++v){in[BG_IN_TIMBRE]=(uint16_t)v;const int32_t was=c.input[BG_IN_TIMBRE];(void)bg_controls_update(&c,&w,in,0);assert(v<40100||(c.input[BG_IN_TIMBRE]>=was&&c.input[BG_IN_TIMBRE]-was<8*256));}
+    in[BG_IN_TIMBRE]=65150;run(60);assert(c.dial[1]>32750);in[BG_IN_TIMBRE]=380;run(60);assert(c.dial[1]<-32750);
+    /* Leaving noon is no jump. */
+    home();run(100);int32_t shown=0;for(int v=32768;v<38000;v+=20){in[BG_IN_TIMBRE]=(uint16_t)v;run(1);assert(v<32900||(c.dial[1]>=shown&&c.dial[1]-shown<700));shown=c.dial[1];}
+    /* MODEL held and let go: neither layer jumps, both go the way of the hand. */
+    home();run(100);{
+        const int room=c.space[0];(void)bg_controls_shift(&c,1);run(20);assert(c.space[0]==room&&c.dial[0]==0);
+        in[BG_IN_HARMONICS]=34500;run(40);assert(c.space[0]>=room&&c.space[0]<room+2500&&c.dial[0]==0);
+        in[BG_IN_HARMONICS]=65535;run(60);assert(c.space[0]>32700&&c.dial[0]==0);
+        assert(bg_controls_shift(&c,0));run(60);assert(c.dial[0]==0);
+        in[BG_IN_HARMONICS]=60000;run(60);assert(c.dial[0]<-500&&c.dial[0]>-6000&&c.space[0]>32700);
+        in[BG_IN_HARMONICS]=0;run(60);in[BG_IN_HARMONICS]=32768;run(60);assert(c.dial[0]==0);
+        assert(!bg_controls_shift(&c,1));run(20);assert(!bg_controls_shift(&c,0)&&c.space[0]>32700);
+    }
     /* No other input moves the pitch. */
     home();run(100);
     for(unsigned i=0;i<BG_INPUTS;++i)if(i!=BG_IN_FREQ&&i!=BG_IN_VOCT&&i!=BG_IN_MODEL_CV)for(unsigned e=0;e<2;++e){

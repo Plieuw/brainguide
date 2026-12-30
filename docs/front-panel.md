@@ -300,7 +300,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
 | MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger |
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
-| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix. Afterwards a knob waits until it is turned back to its old position |
+| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix. Afterwards the knobs take over again without a jump, see below |
 | BANK held | Shows the processor load |
 | Both held for ten seconds | Tries the error screen: ERROR 0. Only switching off ends it |
 
@@ -308,6 +308,20 @@ Plug detection exists for TRIG, LEVEL, TIMBRE, FM and MORPH. The module's own
 calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
+
+### How the knobs are read
+
+The converters measure one of six knobs, and HARMONICS, between the audio blocks: 64
+readings each, averaged by the converter itself, so nothing waits for them. A knob
+at rest gives one steady value. The value only moves when the reading leaves a band
+around it, and that band is learned for each knob from its own noise. A real turn
+arrives within about ten milliseconds. The last 0.8 percent at both ends counts as
+the end, and noon of the large knobs is three percent wide and left without a jump.
+
+After MODEL was held for the space, a knob stands elsewhere than its own value. It
+takes over without a jump: the value moves the same way as the hand, by the same
+share of what is left on that side, until the two meet, at the end of the turn at
+the latest. The same holds for the space when MODEL is pressed again.
 
 ### Creatures that move
 

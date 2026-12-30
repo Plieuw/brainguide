@@ -38,6 +38,8 @@ display are organisms. `docs/front-panel.md` lists both.
   as one organism.
 - The display has its own, biological style, crisp lines, no generic visuals. It
   need not depict the instrument. Models are named after what it draws.
+- Knobs are read ahead between blocks and held still by a learned band (`turn` in
+  `ui/controls.c`); new knob code takes `input`, never the raw reading.
 - FREQ rests on pure intervals (`tune` in `ui/controls.c`); V/OCT is never quantized.
 - Knobs reach twice as far as they did (`roomy`, `send`). FREQ and reverb excepted.
 - Models that sound alike get another setup: other feedback, or the second phase

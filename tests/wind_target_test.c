@@ -51,6 +51,9 @@ volatile uint32_t *reg(uint32_t a){
         const unsigned ch=(*cell(adc_base[k]+0x30u)>>6)&31u;
         assert((*cell(adc_base[k]+0x1Cu)>>ch)&1u);     /* only preselected pins */
         assert(*cell(adc_base[k]+0x08u)&1u);++converted;
+        /* As many readings summed as are divided away again. */
+        const uint32_t deep=*cell(adc_base[k]+0x10u),shift=(deep>>5)&15u;
+        assert(!(deep&~0x03ff01e1u)&&((deep>>16)+1u)==1u<<shift&&(deep&1u)==(shift!=0u));
         temporary=pin_value[k][ch];
         if(k==2&&ch==1u){
             const uint32_t o=*cell(GPIOD+0x14u);assert(!(o&8u)&&(o&7u)>=3u);
@@ -177,14 +180,14 @@ int main(void){
     }
     PRESS(1u<<10,60);                                         /* to the strings */
     /* MODEL held: the knobs move the space and nothing else, and the press does
-     * not change the model. Afterwards the knob has to be fetched back. */
+     * not change the model. Afterwards the knob takes over without a jump. */
     *cell(GPIOD+0x10u)=1u<<10;blocks(60);
     pin_value[2][0]=62000;blocks(80);
     assert(bg_target_space(0)>30000&&bg_target_knob(0)==0);
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);
     assert(bg_wind_selected()==BG_WIND_MODELS&&bg_target_knob(0)==0);
-    pin_value[2][0]=50000;blocks(80);assert(bg_target_knob(0)==0);
-    pin_value[2][0]=32768;blocks(80);pin_value[2][0]=50000;blocks(80);assert(bg_target_knob(0)>15000&&bg_target_space(0)>30000);
+    pin_value[2][0]=58000;blocks(80);assert(bg_target_knob(0)<-500&&bg_target_knob(0)>-4000);
+    pin_value[2][0]=0;blocks(80);assert(bg_target_knob(0)<-32000);pin_value[2][0]=50000;blocks(80);assert(bg_target_knob(0)>15000&&bg_target_space(0)>30000);
     pin_value[2][0]=32768;blocks(80);
     /* BANK held long shows the load and leaves the bank alone. */
     PRESS(1u<<10,900);assert(bg_wind_selected()==BG_WIND_MODELS);

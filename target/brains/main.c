@@ -268,10 +268,14 @@ static void keys(void){
 static uint16_t reading[BG_INPUTS];
 static unsigned jacks,jack_turn;
 static const uint8_t slow_channel[13]={14,10,16,11,15,17,4,3,8,7,9,5,18}; /* BG_IN_FREQ .. BG_IN_MODEL_CV */
-static uint16_t convert(uint32_t adc,unsigned channel){
+/* Sets a converter to work on a channel, summing 2^deep readings into one. */
+static void launch(uint32_t adc,unsigned channel,unsigned deep){
+    WR(adc+0x10u,deep?((1u<<deep)-1u)<<16|deep<<5|1u:0u);
     WR(adc+0x30u,channel<<6);WR(adc+0x08u,RD(adc+0x08u)|4u);
-    for(unsigned n=0;n<4000u&&!(RD(adc)&4u);++n){}
-    return (uint16_t)RD(adc+0x40u);
+}
+/* What it found; what was there stays if it never answers. */
+static void collect(uint32_t adc,uint16_t *to){
+    for(unsigned n=0;n<4000u;++n)if(RD(adc)&4u){*to=(uint16_t)RD(adc+0x40u);return;}
 }
 static void jack_select(unsigned k){       /* selector inputs 3 to 7 */
     HI(GPIOD,3);
@@ -279,14 +283,31 @@ static void jack_select(unsigned k){       /* selector inputs 3 to 7 */
     LO(GPIOD,3);
 }
 static void jack_read(void){
-    if(convert(ADC3,1)>0xE000u)jacks|=1u<<jack_turn;else jacks&=~(1u<<jack_turn);
+    static uint16_t found;
+    collect(ADC3,&found);
+    if(found>0xE000u)jacks|=1u<<jack_turn;else jacks&=~(1u<<jack_turn);
     jack_turn=(jack_turn+1u)%5u;jack_select(jack_turn);
 }
-static void read_inputs(void){             /* fifteen conversions, about 20 us */
-    for(unsigned i=0;i<13u;++i)reading[i]=convert(ADC1,slow_channel[i]);
-    reading[BG_IN_VOCT]=convert(ADC2,19);
-    reading[BG_IN_HARMONICS]=convert(ADC3,0);
+/* The knobs are read between the blocks, while nobody waits: one of six and
+ * HARMONICS are left at work here, 64 readings each in some 80 us, and picked up
+ * by the next block. The voltages are read at the block itself, the three
+ * converters side by side. */
+#define DEEP 6u
+static unsigned knob_turn;
+static void knobs_ahead(void){launch(ADC1,slow_channel[knob_turn],DEEP);launch(ADC3,0,DEEP);}
+static void knobs_first(void){
+    for(knob_turn=0;knob_turn<6u;++knob_turn){launch(ADC1,slow_channel[knob_turn],DEEP);collect(ADC1,&reading[knob_turn]);}
+    knob_turn=0;launch(ADC3,0,DEEP);collect(ADC3,&reading[BG_IN_HARMONICS]);
+    knobs_ahead();
+}
+static void read_inputs(void){             /* about 12 us */
+    collect(ADC1,&reading[knob_turn]);collect(ADC3,&reading[BG_IN_HARMONICS]);
+    knob_turn=(knob_turn+1u)%6u;
+    launch(ADC2,19,2);launch(ADC3,1,0);
+    for(unsigned i=6;i<13u;++i){launch(ADC1,slow_channel[i],0);collect(ADC1,&reading[i]);}
+    collect(ADC2,&reading[BG_IN_VOCT]);
     jack_read();                           /* one jack per block, settled since the last */
+    knobs_ahead();
 }
 static int16_t scale(int32_t v){
     int32_t x=v*LEVEL/16383;
@@ -381,7 +402,8 @@ static int inputs_start(void){
     for(unsigned i=0;i<13u;++i)channels|=1u<<slow_channel[i];
     if(!converter_on(ADC1,channels)||!converter_on(ADC2,1u<<19)||!converter_on(ADC3,3u))return 0;
     jack_select(0);
-    for(unsigned i=0;i<5u;++i){rest(1);jack_read();}
+    for(unsigned i=0;i<5u;++i){rest(1);launch(ADC3,1,0);jack_read();}
+    knobs_first();
     return 1;
 }
 /* The module's own calibration. Only an address goes out before each read;

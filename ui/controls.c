@@ -12,32 +12,41 @@ void bg_controls_init(bg_controls *c){
     uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
     for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
     c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
+    for(unsigned i=0;i<4u;++i)c->value[1][i]=c->space[i]*512;
 }
 /* The knobs of the space layer, in the order size, tone, decay, mix. */
 static const uint8_t layer[4]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT};
+#define FULL (65535*256)
 int bg_controls_shift(bg_controls *c,int held){
-    if(held&&!c->shift){
-        c->shift=1;c->touched=0;
-        for(unsigned i=0;i<4u;++i){
-            c->pressed[i]=c->input[layer[i]];
-            if(!((c->waiting>>i)&1u))c->frozen[i]=c->input[layer[i]];
-        }
-    }else if(!held&&c->shift){c->shift=0;return c->touched!=0;}
-    return 0;
+    if(!held==!c->shift)return 0;
+    const int used=c->touched!=0;
+    c->shift=held!=0;c->touched=0;
+    for(unsigned i=0;i<4u;++i){
+        c->was[i]=c->pressed[i]=c->input[layer[i]];
+        c->waiting|=(uint8_t)(1u<<(i+4u*c->shift));
+    }
+    return !held&&used;
 }
-/* The value a knob should give its own function right now. */
+/* The value a knob should give its own function right now. A knob that stands
+ * elsewhere than the value of its layer never makes it jump and is never dead: the
+ * value goes the same way, by the same share of what is left on that side, until
+ * the two meet. They always do, at the end of the turn at the latest. */
 static int32_t own(bg_controls *c,unsigned i){
-    const int32_t now=c->input[layer[i]];
-    if(c->shift){
-        if(!((c->touched>>i)&1u)&&mag(now-c->pressed[i])>900*256)c->touched|=(uint8_t)(1u<<i);
-        if((c->touched>>i)&1u){c->space[i]=(int16_t)lim(now>>9,0,32767);c->waiting|=(uint8_t)(1u<<i);}
-        return c->frozen[i];
+    const int32_t now=c->input[layer[i]],was=c->was[i],d=now-was;
+    const unsigned bit=1u<<(i+4u*c->shift);int32_t *const v=&c->value[c->shift][i];
+    if(c->shift&&!((c->touched>>i)&1u)){
+        if(mag(now-c->pressed[i])<500*256)return c->value[0][i];
+        c->touched|=(uint8_t)(1u<<i);
     }
-    if((c->waiting>>i)&1u){
-        if(mag(now-c->frozen[i])>700*256)return c->frozen[i];
-        c->waiting&=(uint8_t)~(1u<<i);
+    if(c->waiting&bit){
+        if(d>0&&was<FULL)*v+=(int32_t)((int64_t)(FULL-*v)*d/(FULL-was));
+        else if(d<0&&was>0)*v+=(int32_t)((int64_t)*v*d/was);
+        if(mag(now-*v)<300*256)c->waiting&=(uint8_t)~bit;
     }
-    return now;
+    if(!(c->waiting&bit))*v=now;
+    c->was[i]=now;
+    if(c->shift)c->space[i]=(int16_t)lim(*v>>9,0,32767);
+    return c->value[0][i];
 }
 /* IEEE single to Q12 without floating point. Out of range gives INT32_MAX. */
 static int32_t q12(const uint8_t *p){
@@ -122,15 +131,39 @@ static uint32_t fit(const bg_wind *w,int32_t semitones){
     for(unsigned i=0;i<4u&&!bg_wind_fits(w,f);++i)f*=2u;
     return f;
 }
+/* One new reading of a knob. A knob at rest gives one value, not a cloud of them:
+ * the value stays put while the reading moves inside a band around it, and follows
+ * at once when it is pushed out. The band is as wide as this knob needs; it is
+ * learned from how much three readings in a row are off a straight line, so that
+ * turning does not count as noise. */
+static void turn(bg_controls *c,unsigned k,int32_t x){
+    const int32_t bend=mag(x-2*c->pot[k].one+c->pot[k].two),most=4*c->pot[k].rough+64*256,d=x-c->pot[k].fast;
+    c->pot[k].two=c->pot[k].one;c->pot[k].one=x;
+    if(mag(d)<300*256)c->pot[k].rough+=((bend>most?most:bend)-c->pot[k].rough)/32;
+    c->pot[k].fast=mag(d)>300*256?x:c->pot[k].fast+d/2;
+    const int32_t band=lim(c->pot[k].rough*3/2,6*256,200*256),off=c->pot[k].fast-c->pot[k].rest;
+    if(off>band)c->pot[k].rest+=off-band;else if(off<-band)c->pot[k].rest+=off+band;
+    /* The last bit of the turn counts as the end: not every knob gets there.
+     * FREQ has its own wide ends, see tune(). */
+    c->pot[k].goal=!k?c->pot[k].rest:lim((int32_t)((int64_t)(c->pot[k].rest-500*256)*65535/64535),0,FULL);
+}
 static void smooth(bg_controls *c,const uint16_t *in){
-    for(unsigned i=0;i<BG_INPUTS;++i){
+    static const uint8_t knob[BG_POTS]={BG_IN_FREQ,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_TIMBRE_AMOUNT,BG_IN_FM_AMOUNT,BG_IN_MORPH_AMOUNT,BG_IN_HARMONICS};
+    if(!c->started)for(unsigned k=0;k<BG_POTS;++k){
+        const int32_t x=(int32_t)in[knob[k]]*256;
+        c->pot[k].one=c->pot[k].two=c->pot[k].fast=c->pot[k].rest=x;c->pot[k].rough=16*256;
+        turn(c,k,x);c->input[knob[k]]=c->pot[k].goal;
+    }
+    /* A knob a time; the converter has a new reading of each about as often. */
+    c->pot_turn=(uint8_t)((c->pot_turn+1u)%BG_POTS);
+    turn(c,c->pot_turn,(int32_t)in[knob[c->pot_turn]]*256);
+    for(unsigned k=0;k<BG_POTS;++k)c->input[knob[k]]+=(c->pot[k].goal-c->input[knob[k]])/4;
+    for(unsigned i=BG_IN_FM_CV;i<=BG_IN_VOCT;++i){
         const int32_t x=(int32_t)in[i]*256,d=x-c->input[i];
         if(!c->started||i==BG_IN_TRIG)c->input[i]=x;
         /* Pitch: a step is taken at once, noise is averaged away. */
         else if(i==BG_IN_VOCT)c->input[i]+=mag(d)>200*256?d:d/16;
-        else if(i==BG_IN_FREQ)c->input[i]+=mag(d)>130*256?d/4:d/32;
-        else if(i>=BG_IN_FM_CV&&i<=BG_IN_MODEL_CV)c->input[i]+=d/2;
-        else c->input[i]+=d/4;
+        else c->input[i]+=d/2;
     }
 }
 static void models(bg_controls *c,unsigned trig,int rising){
@@ -214,10 +247,10 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     int32_t set[4];for(unsigned i=0;i<4u;++i)set[i]=own(c,i);
     if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
     bg_panel p;bg_panel_center(&p);p.alive=1;
-    p.knob[BG_KNOB_HARMONICS]=(int16_t)(set[0]>>9);
-    p.knob[BG_KNOB_TIMBRE]=(int16_t)(set[1]>>9);
-    p.knob[BG_KNOB_MORPH]=(int16_t)(set[2]>>9);
-    for(unsigned i=0;i<3u;++i)if(mag(p.knob[i]-16384)<330)p.knob[i]=16384; /* noon is noon */
+    for(unsigned i=0;i<3u;++i){ /* noon is noon, three percent to either side, and leaving it is no jump */
+        const int32_t x=centred(set[i]),edge=1966,y=mag(x)<edge?0:(int32_t)((int64_t)(mag(x)-edge)*16384/(65535-edge));
+        p.knob[i]=(int16_t)lim(16384+(x<0?-y:y),0,32767);
+    }
     p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0,HALF);
     const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
     p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);

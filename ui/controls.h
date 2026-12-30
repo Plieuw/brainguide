@@ -13,6 +13,7 @@ enum { BG_JACK_TRIG=1, BG_JACK_LEVEL=2, BG_JACK_TIMBRE=4, BG_JACK_FM=8, BG_JACK_
 /* Order of the module's own calibration record. */
 enum { BG_CAL_MODEL, BG_CAL_VOCT, BG_CAL_FM, BG_CAL_HARMONICS, BG_CAL_TIMBRE, BG_CAL_MORPH, BG_CAL_TRIG, BG_CAL_LEVEL, BG_CALS };
 #define BG_CAL_BYTES 80u
+#define BG_POTS 7u /* the first six inputs and HARMONICS */
 typedef struct {
     int32_t offset[BG_CALS],slope[BG_CALS];  /* Q12; semitones for V/OCT and FM */
     int32_t input[BG_INPUTS];                /* smoothed, Q8 */
@@ -25,9 +26,12 @@ typedef struct {
      * peak: of the current stroke; last: previous reading; since: updates ago. */
     int32_t touch,peak,last;
     uint8_t since,late;
-    /* While MODEL is held the knobs set the space; afterwards each knob waits
-     * until it is turned back to where its own setting was left. */
-    int32_t frozen[4],pressed[4];
+    /* What a knob is read through, see turn() in controls.c. All Q8. */
+    struct {int32_t one,two,rough,fast,rest,goal;} pot[BG_POTS];
+    uint8_t pot_turn;
+    /* While MODEL is held four knobs set the space. Both layers keep their values;
+     * a knob that comes back to a layer moves the value it finds there. */
+    int32_t value[2][4],was[4],pressed[4];
     int16_t space[4];                        /* size, tone, decay, mix */
     uint8_t shift,waiting,touched;
 } bg_controls;
