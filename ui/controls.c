@@ -98,8 +98,17 @@ static int32_t jack(const bg_controls *c,unsigned cal,unsigned in){
 }
 static int16_t wide(int32_t q12v){return (int16_t)lim(q12v*8,-32767,32767);}
 /* Small knobs: nothing around noon, gentle near it. */
-#define HALF 16384     /* a cable, or the FM knob by itself */
-#define QUARTER 8192   /* what comes from inside */
+#define ALL 32767      /* a cable, or the FM knob by itself: all there is */
+/* What comes from inside, TIMBRE and MORPH, in eighths at the end of the turn. The
+ * owner wants reach; less than all is for those that turn to noise or fall silent
+ * before that (tools/bench/noise.c). */
+static int32_t inside(unsigned model,unsigned i){
+    static const uint8_t end[BG_ALL_MODELS][2]={
+        {8,8},{8,8},{8,8},{8,8},{8,8},{4,8},{8,8},{8,8},{8,8},{8,8},
+        {8,8},{4,4},{8,8},{8,8},{8,8},{8,8},{8,8},{4,3},{8,8},{8,8},
+        {8,4},{4,4},{8,8},{8,3},{8,8},{8,8},{8,8},{8,3},{4,3},{8,8}};
+    return model<BG_ALL_MODELS?end[model][i]*ALL/8:0;
+}
 /* The three small knobs snap to nothing over a wide middle, some twenty degrees to
  * either side: a knob that is a little off must not let anything in. top: how much
  * the end of the turn gives, of 32767. */
@@ -254,16 +263,16 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
         const int32_t x=centred(set[i]),edge=1966,y=mag(x)<edge?0:(int32_t)((int64_t)(mag(x)-edge)*16384/(65535-edge));
         p.knob[i]=(int16_t)lim(16384+(x<0?-y:y),0,32767);
     }
-    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0,HALF);
+    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0,ALL);
     const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
     p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);
     p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
     p.cv[BG_KNOB_MORPH]=wide(jack(c,BG_CAL_MORPH,BG_IN_MORPH_CV));
     p.cv[BG_KNOB_BITE]=wide(jack(c,BG_CAL_FM,BG_IN_FM_CV)/38);
     /* A synced model hears the FM jack at one volt an octave, times the FM knob. */
-    if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/HALF/12),-20480,20480);
-    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,jacks&BG_JACK_TIMBRE?HALF:QUARTER);
-    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,jacks&BG_JACK_MORPH?HALF:QUARTER);
+    if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/ALL/12),-20480,20480);
+    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,jacks&BG_JACK_TIMBRE?ALL:inside(w->model,0));
+    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,jacks&BG_JACK_MORPH?ALL:inside(w->model,1));
     p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
     /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
     const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;

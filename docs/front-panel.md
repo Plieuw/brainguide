@@ -64,8 +64,10 @@ Each knob reaches up to three of sixteen engine targets; see `macros[]` in
 Each model has two sources of its own. A cable in the TIMBRE or MORPH input
 replaces them. Left and right differ. The three attenuverters snap to nothing over
 a wide middle, 15 percent of the way from noon to either end. From there the
-sources inside reach a quarter of the depth they had up to GUIDE-0.10, a cable half, and the FM knob
-without a cable half. The display shows the turn of the knob itself.
+knob is gentle and then goes all the way, for a cable, for the FM knob and for the sources
+inside (0.11 to 0.15 stopped at half, and at a quarter inside). Where a source would only make noise or
+silence it stops earlier: TIMBRE at half in Xylem, Neuron, Amoeba, Fishbone and Beetle; MORPH at
+half in Neuron, Heart and Fishbone and at three eighths in Amoeba, Flytrap, Manta and Beetle. The display shows the turn of the knob itself.
 
 | Model | TIMBRE lets in | MORPH lets in |
 | --- | --- | --- |
