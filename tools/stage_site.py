@@ -42,5 +42,6 @@ if manifest.get("modelCount"):
             if (wav.getnchannels(), wav.getframerate(), wav.getsampwidth(), wav.getnframes()) != (2, 96000, 2, 192000):
                 raise ValueError(f"{demo.name}: incorrect audition format")
         shutil.copy2(demo, OUT / "demos" / demo.name)
+shutil.copy2(ROOT / "build" / "BrainGuide_SINE-0.1_install.html", OUT / "sine.html")
 (OUT / ".nojekyll").touch()
 print("Installer staged; installation approved:", manifest["installApproved"])

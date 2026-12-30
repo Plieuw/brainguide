@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainGuide SINE-0.1: testtoon</title>
+<style>
+:root{color-scheme:dark;--bg:#141716;--panel:#1d211f;--line:#353c37;--fg:#e8eee8;--muted:#a9b5ad;--accent:#b9fa98;font:16px/1.5 system-ui,sans-serif}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0}main{max-width:620px;margin:0 auto;padding:44px 22px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:28px}.mark{font-size:30px;font-weight:700;color:var(--accent);line-height:1}h1{font-size:28px;letter-spacing:-.6px;margin:0}header p{margin:0;color:var(--muted);font-size:14px}
+section{padding:21px;background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:14px}h2{font-size:18px;margin:0 0 8px}p{margin:0 0 14px}ol,ul{margin:0 0 14px;padding-left:22px}li{margin-bottom:7px}
+.quiet{color:var(--muted);font-size:14px}button{display:block;width:100%;border:1px solid var(--accent);border-radius:7px;padding:12px 14px;font:inherit;font-weight:650;background:var(--accent);color:#152216;cursor:pointer}
+button.outline{background:transparent;color:var(--accent)}button:disabled{background:#303732;color:#adb9ae;border-color:#48524a;cursor:not-allowed}button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:3px}a{color:var(--accent)}
+.live{position:sticky;top:0;z-index:1;border-color:#566058}.live p{margin:0}#status{font-weight:650;color:#e6c58e;font-variant-numeric:tabular-nums}#status[data-kind=ok]{color:var(--accent)}#status[data-kind=bad]{color:#ffb4a9}
+label.tick{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px}input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:3px 0 0;flex:none}input[type=file]{font:inherit;font-size:14px;width:100%;margin:10px 0;color:var(--muted)}
+progress{width:100%;accent-color:var(--accent);height:12px;margin-top:10px}summary{cursor:pointer;color:var(--muted)}details[open] summary{margin-bottom:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:0 0 12px}footer{color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body><main>
+<header><div class="mark" aria-hidden="true">∿</div><div><h1>SINE-0.1</h1><p>BrainGuide-testtoon voor Behringer BRAINS met 1.0.3</p></div></header>
+
+<section class="live"><p id="status" role="status" aria-live="polite">Pagina laden…</p><p id="message" class="quiet"></p><progress id="progress" max="1" value="0" aria-label="Voortgang" hidden></progress></section>
+
+<section>
+<h2>1. Klaarzetten</h2>
+<ol>
+<li>Kijk eerst of <a href="https://www.behringer.com/en/products/0720-ABP" target="_blank" rel="noopener">SynthTribe</a> je module ziet en firmware 1.0.3 aanbiedt. Dat is je weg terug: lukt dit niet, ga dan niet verder. Sluit SynthTribe daarna.</li>
+<li>Zet de mixer of versterker dicht. Geen koptelefoon.</li>
+<li>Rack uit. Verbind de module met een USB-kabel die ook data doorgeeft.</li>
+<li>Houd beide knoppen van de module ingedrukt en zet het rack aan. De module staat nu in updatemodus.</li>
+</ol>
+</section>
+
+<section>
+<h2>2. Verbinden</h2>
+<p class="quiet">Dit vraagt alleen hoe de module heet. Er wordt niets gewist.</p>
+<button id="connect" disabled>Verbind met de module</button>
+</section>
+
+<section>
+<h2>3. Testtoon erop zetten</h2>
+<p>Dit wist de fabrieksfirmware en zet SINE-0.1 ervoor in de plaats. Het duurt een paar minuten, waarvan één minuut wachten. Laat kabel en stroom met rust tot er Klaar staat.</p>
+<label class="tick"><input id="agree" type="checkbox"><span>Ik weet dat deze firmware nog nooit op een module heeft gedraaid en dat ik dit op eigen risico doe.</span></label>
+<button id="install" disabled>Wis en zet SINE-0.1 erop</button>
+</section>
+
+<section>
+<h2>4. Luisteren</h2>
+<p>Draai de mixer langzaam open. Zo hoort het:</p>
+<ul>
+<li>OUT 1 en OUT 2 geven allebei een zachte, zuivere toon van 440 Hz (een A).</li>
+<li>De toon stopt niet en verandert niet. Knoppen en jacks doen niets.</li>
+<li>Het scherm en de lampjes worden niet aangestuurd. Een donker scherm is dus goed.</li>
+</ul>
+<p class="quiet">Geen toon? Zet het rack een keer uit en aan. Blijft het stil, zet dan het origineel terug.</p>
+</section>
+
+<section>
+<h2>Terug naar het origineel</h2>
+<p>De loader van de module wordt niet overschreven. Zet het rack uit, houd beide knoppen ingedrukt, zet het aan, en installeer 1.0.3 met SynthTribe.</p>
+<details><summary>Ik heb de twee originele 1.0.3-bestanden</summary>
+<p class="quiet">Kies BR_QSPI_CRY_V103.bin en BR_INTFLASH_CRY_V103.bin samen. Ze blijven op je computer. Verbind daarna bij stap 2.</p>
+<input id="stock" type="file" accept=".bin" multiple aria-label="Originele bestanden">
+<p id="stockInfo" class="quiet" role="status">Nog niets gekozen.</p>
+<button id="restore" class="outline" disabled>Wis en zet 1.0.3 terug</button>
+</details>
+</section>
+
+<section>
+<details id="logbox"><summary>Verslag</summary><pre id="log"></pre><button id="copy" class="outline">Kopieer verslag</button></details>
+</section>
+<footer>Onafhankelijk project, niet verbonden met Behringer. USB-protocol naar <a href="https://github.com/nzimas/brainiac">BRAINIAC</a> van Nuno Zimas (MIT) en brainsoup van rj1804.</footer>
+</main>
+<noscript>Deze pagina heeft JavaScript nodig.</noscript>
+<script type="text/plain" id="data">@DATA@</script>
+<script type="text/plain" id="program">@PROGRAM@</script>
+<script type="module">
+const release=@RELEASE@;
+@SCRIPT@
+</script>
+</body></html>

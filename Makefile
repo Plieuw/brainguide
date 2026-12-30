@@ -6,7 +6,7 @@ CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c
 WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/cross.h core/critter.h dsp/fixed.h dsp/blep.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -190,6 +190,10 @@ firmware:
 
 firmware-sine:
 	sh target/brains/build.sh sine
+
+# One HTML file that installs the test tone from Chrome or Edge.
+sine-page: firmware-sine
+	python3 tools/build_sine_page.py
 
 clean:
 	rm -rf build

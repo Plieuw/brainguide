@@ -142,6 +142,7 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 
 ```
 make firmware-sine     quiet 440 Hz test build
+make sine-page         one HTML file that installs it over USB, for the owner's first hardware test
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
      panel-test ui-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
@@ -202,7 +203,10 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
    then SINE, then this build with the mixer closed.
 2. Read back: pitch at 0 V, real load, gate voltages, output level, button feel,
    any NO CAL, NO KNOBS or REVERB OFF notice.
-3. The installer page stays locked (`docs/installer/release.json`,
+   The owner reports stock 1.0.3 on the module (30 December 2026) and asked for an
+   install page for SINE: `docs/sine/`, built by `make sine-page`. It is open on
+   the owner's word; connecting only identifies, erasing is a second button.
+3. The installer page of the full firmware stays locked (`docs/installer/release.json`,
    `installApproved: false`) because the stock program hash is unknown. The test
    kit uses BRAINIAC's web installer with self-chosen files. That route is
    untested with our files.

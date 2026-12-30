@@ -20,3 +20,13 @@ responses before erase. Reference: [BRAINIAC browser protocol](https://github.co
 (MIT; attribution to Nuno Zimas and rj1804/brainsoup). This implementation is
 independently written; mock tests check the message flow, ranges and fail-closed
 release policy. Browser/physical hardware transfer has not been validated.
+
+## Test tone page
+
+`docs/sine/` with `tools/build_sine_page.py` makes one self-contained file that
+installs SINE-0.1; it works from the disk in Chrome or Edge. The owner of the
+module asked for it, so it does not wait for the stock program hash. Connecting
+sends the three identification commands only. Original files are written back
+only if the QSPI file has the known 1.0.3 hash and the program file decodes to a
+BRAINS header; that the program is exactly 1.0.3 cannot be checked. Tested
+against a simulated loader, not on a module.
