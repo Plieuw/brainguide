@@ -11,7 +11,29 @@ concurrency:
   group: brainguide-pages
   cancel-in-progress: false
 jobs:
+  # The page of the full firmware (guide.html), from a pinned commit of
+  # feature/native-96khz, which is not merged here. GCC 13.2 of Ubuntu 24.04 gives
+  # the very image that was tested; anything else is not published.
+  guide:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 87a972ca7ed4a69d067ea6a86c03a8085a65e6a0
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
+      - run: make guide-page
+      - run: |
+          mkdir site
+          cp build/BrainGuide_GUIDE-0.10-96K_install.html site/guide.html
+          cp docs/manual.pdf site/manual.pdf
+          echo "14537f4b0713d23f76a3b800727300ceab65947d3aa800e0abbe1de8be733c65  site/guide.html" | sha256sum -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guide-page
+          path: site/
+          if-no-files-found: error
   build:
+    needs: guide
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +41,10 @@ jobs:
       - run: node --test tests/installer.test.mjs
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
       - run: make sine-page firmware wind-demos && python3 tools/stage_site.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: guide-page
+          path: build/site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -29,4 +29,7 @@ module asked for it, so it does not wait for the stock program hash. Connecting
 sends the three identification commands only. Original files are written back
 only if the QSPI file has the known 1.0.3 hash and the program file decodes to a
 BRAINS header; that the program is exactly 1.0.3 cannot be checked. Tested
-against a simulated loader, not on a module.
+against a simulated loader; the owner installed SINE-0.1 with it on 30 December 2026.
+
+`guide.html` is the same page for the full firmware. The workflow builds it from a
+pinned commit of `feature/native-96khz`; that firmware has not run on a module.
