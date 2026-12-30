@@ -103,12 +103,17 @@ ABOUT = [
     ("a tom", "Has been carrying its drum around for eighty years. Knock first."),
     ("a tabla", "Stares. Wins every staring contest. Blinks only when you hit it."),
     ("a crash cymbal", "One good whack and all its children leave home."),
-    ("a ride cymbal", "A small umbrella with opinions. Drops glitter when it is happy."),
+    ("a ride cymbal", "A pointy hat with nobody under it. Stands in wet grass with its cousins and drops glitter when it is happy."),
     ("a gong", "Takes a deep breath, opens slowly, and then there is no stopping it."),
     ("thunder in a kitchen", "A flying tablecloth. Flap it and the weather changes."),
     ("an anvil", "Dressed for battle since Tuesday. Opens its coat when you knock."),
     ("a spring from an old sofa", "Hugs things. Winds itself up. Goes sproing."),
 ]
+# What lives in the feedback of each, gills[] in core/wind.c. Which way it goes is in the table there.
+GILL = {0: "a funnel that opens wide when it shouts", 1: "a lump that crawls from nose to tail and rubs out colours on its way", 2: "water. Everything wobbles a little",
+        3: "a curtain, slowly opening and closing", 4: "a glass pipe that only likes the high bits", 5: "drops that fall up, and then the same drops again", 6: "the pore itself. Open is bright, shut is dark",
+        7: "a whip, going swish swish swish", 20: "a second heart, a moment later", 21: "a comb made of ribs", 22: "a hollow shell with somebody humming in it", 23: "a pupil. Shout, and it squeezes shut against the light",
+        28: "a lid that keeps the rumble out", 29: "a spring that sends everything back, sproing"}
 PANEL = ["HARMONICS", "TIMBRE", "MORPH", "FM"]
 PAIRS = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
 BANKS = [("The Puffers", "give them breath", "wind"), ("The Twangers", "pluck, bow or bonk", "string"), ("The Bonkers", "please hit them", "solid")]
@@ -191,7 +196,7 @@ def page(body, cls="", no=None):
     return f'<section class="page {cls}">{body}{foot}</section>'
 
 
-FIRST = 8            # page of the first model
+FIRST = 11           # page of the first model
 out = []
 
 # cover
@@ -212,6 +217,13 @@ def ctl(k, role, text):
     return f'<div class="ctl">{dial(0, both=True, size=64)}<em>{role}</em><b>{k}</b><span>{text}</span></div>'
 
 
+# the film
+r = 30 * 9
+b = '<h2>First, there is a film</h2><p>Switch it on and please sit down. It takes eighteen seconds and it is about how this thing got its name.</p><div class="film">' + "".join(f'<figure>{screen(r + 6 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
+    ("A brain", "made of gnats. It has legs. Nobody planned that."), ("Ten ants", "carry in the name. It is heavier than they thought."), ("Hup!", "They throw. They are very strong and a bit careless."),
+    ("Everybody", "comes to look. Some of them turn round once, to show their other side."), ("Letters", "can fly too, if they have had enough."), ("One ant", "was told to bring the exclamation mark.")])) + '</div><p>In a hurry? Touch any button. Then you are back with <b>the one you played with last time</b>, in the same room. It takes a moment to remember, so do not pull the plug mid-tickle.</p>'
+out.append(page(b, "", 3))
+
 # knobs
 b = '<h2>Four knobs to tickle them with</h2><p>Straight up means: leave it alone, it is happy. Every other direction means trouble, and trouble is the good part.</p><div class="four two">' + ctl("HARMONICS", "Its body", "Bigger, smaller, bendier. What it is made of.") + ctl("TIMBRE", "Your touch", "Where you poke it, and with what.") + ctl("MORPH", "Its sense of time", "Gone in a blink, or humming until supper.") + ctl("FM", "Its temper", "How close it is to biting.") + '''</div>
 <p>On its own page every creature gives these four knobs its own names. They show up on the screen when you turn them.</p>
@@ -219,33 +231,43 @@ b = '<h2>Four knobs to tickle them with</h2><p>Straight up means: leave it alone
 <tr><th>LEVEL</th><td>How much you mean it.</td></tr>
 <tr><th>Both buttons</th><td>Poke it once.</td></tr>
 <tr><th>Two outputs</th><td>One for your left ear, one for your right. It likes to be in the middle.</td></tr></table>'''
-out.append(page(b, "", 3))
+out.append(page(b, "", 4))
 
 # waking
-r = 30 * 9
 b = '<h2>How to wake one up</h2><p>Send it a trigger. A small one is a pat on the head. A tall one is a surprise party.</p><div class="wake">' + "".join(f'<div>{screen(r + 3 + i, t)}<p><b>{t}</b>{u}</p></div>' for i, (t, u) in enumerate([("Asleep", "Do not be fooled. It can hear you."), ("Awake", "You are playing nicely. It hums along and thinks well of you."), ("Too much!", "You are not playing nicely at all. Keep going.")])) + '''</div>
 <p>Push past nice and it doesn’t get much louder. It gets <b>stranger</b>. The Puffers jump up to another note. The bowed ones growl. The plucked ones howl, and so do most of the Bonkers.</p>
 <p>With no trigger cable, the Puffers and the bowed ones sing all day. The others wait until the note changes, and then they jump.</p>'''
-out.append(page(b, "", 4))
+out.append(page(b, "", 5))
+
+# walks
+b = '<h2>They do not sit still for you</h2><p>Whoever has fins, legs or a bell goes for walks. Out on one side, in again on the other. Up, down, straight across, or at a slant when they feel artistic. Play louder and they hurry.</p><div class="film">' + "".join(f'<figure>{screen(r + 12 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
+    ("Jellyfish", "goes up. Then it is at the bottom again. It has no idea how."), ("Manta", "turns round now and then. Yes, it has a side too."), ("Beetle", "is on its way to something important."),
+    ("Earthworm", "left some time ago. The rest of it is still here."), ("Anemone", "stays. One foot on the rock and it is not letting go."), ("Toadstool", "stays as well. It dances from the ankles up.")])) + '</div><p>Whoever grows on something keeps its foot on the floor. Wave LEVEL about and only the top gets excited.</p>'
+out.append(page(b, "", 6))
 
 # pets
 b = '<h2>Everyone keeps two pets</h2><p>Look for the small TIMBRE and MORPH knobs, the ones that belong to a cable. No cable in? Then a pet lives there. Turn the knob left or right and let it out.</p><div class="srcs">' + "".join(f'<div>{wave(k)}<b>{n[0].upper() + n[1:]}</b><span>{t}</span></div>' for k, (n, t) in PETS.items()) + '</div><p>The first four pull at the knobs themselves. The other five sing along, and then get lost in the echo together with their owner.</p><p>Plug in a cable and the pet goes back in its basket.</p>'
-out.append(page(b, "", 5))
+out.append(page(b, "", 7))
 
 # friends
 b = '<h2>Knobs have friends</h2><p>One knob makes a creature look different. Two friends turned together make it <b>do</b> something: it starts listening to itself, and it likes what it hears.</p><div class="bigfriends">' + friends("one way", "same way") + '</div><p>Turn friends the same way and they cheer each other on. Turn them opposite ways and they bicker. Both are fun. Every page tells you who is friends with whom.</p><h3>Five small adventures</h3><ol><li>Put all four knobs straight up. Say hello.</li><li>Turn one all the way left. Then all the way right. Say sorry.</li><li>Leave it halfway and go and get its friend.</li><li>Let out a pet.</li><li>Now push LEVEL up and see who is boss.</li></ol><p>Lost? Straight up is always home.</p>'
-out.append(page(b, "", 6))
+out.append(page(b, "", 8))
+
+# what lives in the echo
+b = '<h2>Something lives in the echo</h2><p>When a creature listens to itself, the sound goes round and round inside. For fourteen of them there is something sitting on that road, and everything has to pass it. Every time.</p><div class="pairs">' + "".join(f'<div>{screen(r + 18 + 2 * i, "")}{screen(r + 19 + 2 * i, "")}<p><b>{t}</b> {u}</p></div>' for i, (t, u) in enumerate([
+    ("Stoma", "has a mouth in the way. Shut is dark, open is bright."), ("Iris", "has a pupil. Shout at it and it squints, and so does the sound."), ("Earthworm", "has a lump that crawls along and rubs out colours."), ("Heart", "has another heart. That one is always a bit late.")])) + '</div><p>With all knobs straight up there is no echo, so nobody is home. Turn something and watch: what you see moving is what you hear.</p><p>Their own pages tell you who has what. The others need all their thoughts for singing.</p>'
+out.append(page(b, "", 9))
 
 # lungs
 b = '<h2>They all share one pair of lungs</h2><p>Hold MODEL and turn the four knobs. You are now changing the room they sing in, and the room breathes.</p><div class="moods">' + "".join(f'<figure>{screen(r + i, t)}<figcaption><b>{t}</b> {u}</figcaption></figure>' for i, (t, u) in enumerate([("A shoebox.", "Cosy."), ("A church.", "Mind the pigeons."), ("The inside of a mountain.", "Say something once and it stays.")])) + '</div><div class="four">' + ctl("HARMONICS", "How big", "Shoebox to mountain.") + ctl("TIMBRE", "How light", "Cellar to greenhouse.") + ctl("MORPH", "How long", "At the very end it never stops.") + ctl("FM", "How much", "One toe in, or under water.") + '</div><p>Let go of MODEL and the knobs belong to the creature again. A knob you moved picks up where the creature left off, without a fright.</p>'
-out.append(page(b, "", 7))
+out.append(page(b, "", 10))
 
 # the creatures
 for m, x in enumerate(M):
     cls = BANKS[m // 10][2]
     name = [k["name"] for k in x["knobs"]]
     b = f'<header><div><h2 id="m{m}">{x["name"]}</h2><p>sounds a bit like {ABOUT[m][0]}</p></div><span class="bank">{BANKS[m // 10][0]}, door {m % 10 + 1}</span></header>'
-    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if x["synced"] else "") + ('<p class="listen"><b>Argues with itself</b>, more so with FM to the right.</p>' if m in ARGUES else "") + '</div></div>'
+    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if x["synced"] else "") + ('<p class="listen"><b>Argues with itself</b>, more so with FM to the right.</p>' if m in ARGUES else "") + '</div></div>' + (f'<p class="echo"><b>In its echo</b> {GILL[m]}.</p>' if x["gill"] else "")
     for k in range(4):
         l, rr = words(m, k, 0), words(m, k, 1)
         b += f'<div class="knob">{screen(m * 9 + 1 + 2 * k, "")}<p>{"<br>".join(f"<span>{w}</span>" for w in l)}</p><div class="mid">{dial(0, both=True, size=36)}<b>{name[k]}</b><span>{PANEL[k]}</span></div><p class="r">{"<br>".join(f"<span>{w}</span>" for w in rr)}</p>{screen(m * 9 + 2 + 2 * k, "")}</div>'
@@ -254,7 +276,7 @@ for m, x in enumerate(M):
         k, a, c = x["sources"][i]
         b += f'<div class="pet">{wave(k)}<p><b>{PETS[k][0][0].upper() + PETS[k][0][1:]}</b> at {n}. {source(k, a, c)}</p></div>'
     b += '</div><div><h4>Best friends</h4><div class="pals">' + "".join(f"<div>{friends(name[PAIRS[i][0]], name[PAIRS[i][1]])}</div>" for i in x["bonds"]) + "</div></div></div>"
-    out.append(page(b, "model " + cls, FIRST + m))
+    out.append(page(b, "model " + cls + (" gilled" if x["gill"] else ""), FIRST + m))
 
 # small print
 b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to know which hole the cable goes in.</p>
@@ -265,9 +287,9 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. For Stentor, Earthworm, Roots and Moth, turn that knob up: the note stays, and the colours run up and down.</td></tr>
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
-<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Too much thinking. Pick another creature to get it back.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
-<p class="note"><b>These creatures have only just moved out.</b> Their older cousins live in one real module; this litter has only lived in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.13-96K</p>'''
-out.append(page(b, "", FIRST + 30))
+<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Too much thinking. It puts its toys away one by one, and the lungs are a big toy. They come back when things calm down, or with the next creature.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
+<p class="note"><b>These creatures have only just moved out.</b> Their older brothers and sisters live in one real module. This litter has only been tried in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.13-96K</p>'''
+out.append(page(b, "last", FIRST + 30))
 
 CSS = """
 @page{size:148mm 210mm;margin:0}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -286,7 +308,8 @@ table.plain{border-collapse:collapse;width:100%;margin:2mm 0 3mm}.plain th{text-
 .chart{width:100%;display:block;margin:2mm 0 3mm}.side{display:flex;gap:6mm;align-items:center}.side svg{flex:none}ol{margin:0;padding-left:5mm}li{margin-bottom:.8mm}
 .srcs{display:grid;grid-template-columns:1fr 1fr;gap:6mm 5mm;margin:5mm 0}.srcs>div{display:grid;grid-template-columns:19mm 1fr;column-gap:3mm;align-items:start}.srcs .wave{grid-row:span 2;width:19mm}.srcs b{font-size:12.5pt;line-height:1.2}.srcs span{font-size:10.4pt;line-height:1.3}
 .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}figure{margin:0}figcaption{font-size:10.4pt;line-height:1.3;margin-top:1mm}.note{border:.3mm solid #111;border-radius:1.5mm;padding:2.5mm 3mm;margin-top:4mm}
-.wake{margin:4mm 0}.wake>div{display:grid;grid-template-columns:72mm 1fr;gap:5mm;align-items:center;margin-bottom:3mm}.wake p{margin:0}.wake b{display:block;font-size:15pt;line-height:1.2}.wake p b+*{display:block}.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:4mm 0 5mm}figcaption b{display:block}.two{grid-template-columns:1fr 1fr;gap:6mm 8mm;margin:6mm 6mm}
+.wake{margin:4mm 0}.wake>div{display:grid;grid-template-columns:72mm 1fr;gap:5mm;align-items:center;margin-bottom:3mm}.wake p{margin:0}.wake b{display:block;font-size:15pt;line-height:1.2}.wake p b+*{display:block}.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin:4mm 0 5mm}figcaption b{display:block}.film{display:grid;grid-template-columns:1fr 1fr;gap:2.6mm 6mm;margin:3mm 0}.film figcaption{line-height:1.25}.echo{border:.4mm dotted var(--ink);border-radius:3mm;padding:.7mm 3mm;margin:-1.6mm 0 3mm;font-size:9.8pt;line-height:1.3;text-align:center}.echo b{color:var(--ink)}.gilled .hero{margin-bottom:3.6mm}.gilled .knob{margin-bottom:2.4mm}.gilled .strip{padding-top:2mm}.last td,.last th{padding:1mm 0!important}.last .plain{margin:1mm 0 2mm}.last h3{margin:3mm 0 1mm}.pairs>div{display:grid;grid-template-columns:44mm 44mm 1fr;gap:3mm;align-items:center;margin-bottom:3.4mm}.pairs{margin:4mm 0}.pairs p{margin:0;font-size:10.4pt;line-height:1.3}.pairs b{display:block;font-size:13pt}
+.two{grid-template-columns:1fr 1fr;gap:6mm 8mm;margin:6mm 6mm}
 .friends{display:block;width:21mm;margin:0 auto}.bigfriends{text-align:center;margin:3mm 0 5mm}.bigfriends .friends{width:52mm}.bigfriends b{display:none}li{margin-bottom:1.4mm}ol{margin-bottom:4mm;padding-left:6mm}
 .model{padding-top:10mm}.model header{display:flex;align-items:flex-end;margin-bottom:4mm}.model h2{margin:0;font-size:32pt;line-height:1;color:var(--ink)}.model header p{margin:1mm 0 0;font-style:italic;font-size:12.5pt;line-height:1.2}.bank{margin-left:auto;font-size:9.5pt;padding-bottom:.4mm;flex:none}
 .hero{display:grid;grid-template-columns:84mm 1fr;gap:4.5mm;align-items:center;margin-bottom:4.5mm}.hero p{margin:0;font-size:11.4pt;line-height:1.36}.hero .listen{margin-top:1.3mm;font-size:9.8pt;line-height:1.3}
