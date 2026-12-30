@@ -433,60 +433,160 @@ static const struct {uint8_t model,who,x,y,turned;} next_to[]={
     {9,LUNG,0,41,0},{9,LUNG,112,41,1},                                       /* Vocal Folds: where the air comes from */
     {11,THINK,100,48,0},                                                      /* Neuron: one of many */
     {14,BONES,104,4,0}};                                                      /* Cochlea: the bones that knock on it */
-/* A grasshopper in three dimensions, head at -x, y down, z away from you. It comes
- * leaping out of the distance, shows itself all round, and is off again. */
+/* Who comes to have a look at you, in three dimensions: x along the body with the
+ * head at -x, y down, z away from you. */
 typedef struct {int32_t x,y,z;} solid_;
 typedef struct {int32_t x,y,far,c,s;} eye_;       /* where it is, and which way it looks */
 static solid_ seen(const eye_ *e,int32_t x,int32_t y,int32_t z){
     const int32_t across=(x*e->c-z*e->s)/16384,deep=(x*e->s+z*e->c)/16384,d=lim(e->far+deep,40,2000);
     return (solid_){e->x+across*100/d,e->y+y*100/d,deep};
 }
-static void edge(uint8_t *f,const eye_ *e,const int8_t p[3],const int8_t q[3],int32_t side){
-    const solid_ a=seen(e,p[0],p[1],p[2]*side),b=seen(e,q[0],q[1],q[2]*side);line(f,a.x,a.y,b.x,b.y);
+static void stick(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t z,int32_t x1,int32_t y1,int32_t z1){
+    const solid_ a=seen(e,x,y,z),b=seen(e,x1,y1,z1);line(f,a.x,a.y,b.x,b.y);
 }
-static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
-    static const int8_t ring[6][4]={{-33,-1,4,3},{-27,-2,8,6},{-19,-2,9,7},{-8,-1,9,7},{12,0,6,5},{34,2,1,1}}; /* x, y, height, width */
-    for(int32_t pass=0;pass<2;++pass)for(int32_t s=-1;s<2;s+=2){ /* what is behind the body first */
-        const int near_=(rc(16,0)*e->c)/16384*s<0;
-        if(near_!=pass)continue;
-        if(pass){ /* the body: dark inside, and only the side that faces you */
-            for(int32_t skin=1;skin>=0;--skin)for(int32_t i=0;i<5;++i)for(int32_t k=0;k<=8;++k){
-                const solid_ c=seen(e,ring[i][0]+(ring[i+1][0]-ring[i][0])*k/8,ring[i][1]+(ring[i+1][1]-ring[i][1])*k/8,0);
-                const int32_t r=(ring[i][2]*8+(ring[i+1][2]-ring[i][2])*k)*100/8/lim(e->far+c.z,40,2000)-!skin;
-                for(int32_t b=-r;b<=r;++b)for(int32_t a=-r;a<=r;++a)if(a*a+b*b<=r*r+r/2)dot(f,c.x+a,c.y+b,skin);
-            }
-            static const int8_t band[7][4]={{-26,-2,7,5},{-14,-2,8,6},{-6,-1,7,6},{3,0,6,5},{11,0,5,4},{18,1,4,3},{25,1,3,2}}; /* its rings, on the side that faces you */
-            if(e->far<220)for(int32_t i=0;i<7;++i)for(int32_t k=0;k<16;++k){
-                const int32_t a=k*4096;solid_ q[2];int32_t faces=0;
-                for(int32_t h=0;h<2;++h){q[h]=seen(e,band[i][0],band[i][1]+rs(band[i][2],a+h*4096),rc(band[i][3],a+h*4096));faces+=q[h].z-(band[i][0]*e->s)/16384;}
-                if(faces<=0&&(i<3||k<7||k>8))line(f,q[0].x,q[0].y,q[1].x,q[1].y);
+/* A chain of points, on one side or the other. */
+static void chain(uint8_t *f,const eye_ *e,const int8_t (*p)[3],int32_t n,int32_t side){
+    for(int32_t i=0;i+1<n;++i)stick(f,e,p[i][0],p[i][1],p[i][2]*side,p[i+1][0],p[i+1][1],p[i+1][2]*side);
+}
+/* A body out of rings {x, y, height, width}: its outline, dark inside. */
+static void hull(uint8_t *f,const eye_ *e,const int8_t (*ring)[4],int32_t n){
+    const int32_t thin=mag(e->s);
+    for(int32_t skin=1;skin>=0;--skin)for(int32_t i=0;i+1<n;++i)for(int32_t k=0;k<=16;++k){
+        #define AT(q) ((ring[i][q]*16+(ring[i+1][q]-ring[i][q])*k)*16)
+        const solid_ c=seen(e,AT(0)/256,AT(1)/256,0);const int32_t d=lim(e->far+c.z,40,2000);
+        const int32_t h=AT(2)*100/256/d-!skin;int32_t w=AT(3)/16*(thin/16)/1024*100/16/d-!skin;
+        #undef AT
+        if(w<1)w=skin?1:0;
+        if(h>=0)for(int32_t b=-h;b<=h;++b)for(int32_t a=-w;a<=w;++a)if(a*a*(h*h+h+1)+b*b*(w*w+w+1)<=(w*w+w+1)*(h*h+h+1))dot(f,c.x+a,c.y+b,skin);
+    }
+}
+/* A ring drawn on it, only where it faces you. */
+static void band(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t high,int32_t wide){
+    for(int32_t k=0;k<16;++k){
+        solid_ q[2];int32_t faces=-(x*e->s)/16384*2;
+        for(int32_t h=0;h<2;++h){q[h]=seen(e,x,y+rs(high,(k+h)*4096),rc(wide,(k+h)*4096));faces+=q[h].z;}
+        if(faces<=0)line(f,q[0].x,q[0].y,q[1].x,q[1].y);
+    }
+}
+static int32_t root(int32_t n){int32_t r=0;while((r+1)*(r+1)<=n)++r;return r;}
+enum {NOBODY,HOPPER,ROLLER,BORER,SWIMMER,VOLVOX,VIRUS,POLLEN,DISC};
+/* Round ones, with something all over them, turning. */
+static void globe(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t R,int32_t roll,unsigned kind){
+    const int32_t n=kind==VOLVOX?84:kind==VIRUS?30:kind==POLLEN?44:26,tall=kind==VIRUS?138:kind==POLLEN?120:100;
+    const solid_ m=seen(e,x,y,0);const int32_t d=lim(e->far+m.z,40,2000),r=R*100/d;
+    for(int32_t pass=0;pass<2;++pass){
+        if(pass){for(int32_t b=-r;b<=r;++b)for(int32_t a=-r;a<=r;++a)if(a*a+b*b<=r*r+r/2)dot(f,m.x+a,m.y+b,a*a+b*b>(r-1)*(r-1)+(r-1)/2);}
+        for(int32_t i=0;i<n;++i){ /* evenly over a sphere, like the seeds of a sunflower */
+            const int32_t v=(2*i+1-n)*64/n,q=root(4096-v*v),u=rc(q,i*40503),w=rs(q,i*40503);
+            const int32_t a=(u*rc(256,roll)-v*rs(256,roll))/256,b=(u*rs(256,roll)+v*rc(256,roll))/256;
+            const solid_ in=seen(e,x+a*R/64,y+b*R/64,w*R/64);const int front=in.z<m.z;
+            if(front!=pass)continue;
+            if(tall>100){
+                const solid_ out=seen(e,x+a*R*tall/6400,y+b*R*tall/6400,w*R*tall/6400);line(f,in.x,in.y,out.x,out.y);
+                if(kind==VIRUS&&r>8)for(int32_t k=0;k<4;++k)dot(f,out.x+(k&1),out.y+(k>>1),1);
+            }else if(pass){
+                dot(f,in.x,in.y,1);
+                if(kind==ROLLER&&i%3==0){dot(f,in.x+1,in.y,1);dot(f,in.x+1,in.y+1,1);}
+                if(kind==VOLVOX&&in.z<m.z-R*3/4&&r>12)dot(f,in.x+1,in.y,1);
             }
         }
-        static const int8_t hip[3]={0,2,6},hip2[3]={2,7,6},chest[3]={-18,5,5},waist_[3]={-9,6,5},brow[3]={-32,-6,3};
-        const int8_t knee[3]={(int8_t)(15+air*8/256),(int8_t)(-21+air*22/256),12},foot[3]={(int8_t)(19+air*32/256),(int8_t)(15-air*4/256),14};
-        const int8_t toe[3]={(int8_t)(foot[0]+5),(int8_t)(foot[1]+1),14};
-        edge(f,e,hip,knee,s);edge(f,e,hip2,knee,s);edge(f,e,knee,foot,s);edge(f,e,foot,toe,s);
-        const int8_t f1[3]={-24,-1,13},f2[3]={(int8_t)(-27-air*6/256),(int8_t)(15-air*6/256),16},m1[3]={-6,-1,14},m2[3]={(int8_t)(-3+air*6/256),(int8_t)(15-air*4/256),17};
-        edge(f,e,chest,f1,s);edge(f,e,f1,f2,s);edge(f,e,waist_,m1,s);edge(f,e,m1,m2,s);
-        const int8_t a1[3]={-42,(int8_t)(-20+rs(3,t*37)),7},a2[3]={-55,(int8_t)(-26+rs(5,t*37)),14};
-        edge(f,e,brow,a1,s);edge(f,e,a1,a2,s);
-        if(air>40){ /* the wings, out only in the air, and beating */
-            const int32_t up=rs(14,t*700);static const int8_t root[3]={-13,-8,4};
-            const int8_t w1[3]={-6,(int8_t)(-16-up),30},w2[3]={12,(int8_t)(-15-up),36},w3[3]={26,(int8_t)(-9-up/2),20},w4[3]={16,-6,5};
-            edge(f,e,root,w1,s);edge(f,e,w1,w2,s);edge(f,e,w2,w3,s);edge(f,e,w3,w4,s);edge(f,e,root,w2,s);edge(f,e,root,w3,s);
-        }else{static const int8_t c1[3]={-14,-9,3},c2[3]={33,-6,3},c3[3]={30,1,5};edge(f,e,c1,c2,s);edge(f,e,c2,c3,s);} /* folded away */
-        if(pass||e->c*(e->c<0?-1:1)<9000){const solid_ o=seen(e,-29,-4,6*s);const int32_t r=e->far<200?2:1;disc(f,o.x,o.y,r,1);}
+        if(pass&&kind==VOLVOX)for(int32_t k=0;k<4;++k){ /* its daughters, inside */
+            const solid_ c=seen(e,rc(R*48/100,k*16384+roll),y+(k&1?R/3:-R/4),rs(R*48/100,k*16384+roll));const int32_t s=R*(15+k*2)/d;
+            if(s>1){disc(f,c.x,c.y,s,1);if(s>2)disc(f,c.x,c.y,s-2,0);}
+        }
     }
+}
+static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
+    static const int8_t ring[6][4]={{-33,-1,4,3},{-27,-2,8,6},{-19,-2,9,7},{-8,-1,9,7},{12,0,6,5},{34,2,1,1}};
+    static const int8_t rings[7][4]={{-26,-2,7,5},{-14,-2,8,6},{-6,-1,7,6},{3,0,6,5},{11,0,5,4},{18,1,4,3},{25,1,3,2}};
+    for(int32_t pass=0;pass<2;++pass){
+        const int32_t s=(e->c<0)==pass?1:-1;                  /* what is behind the body first */
+        if(pass){hull(f,e,ring,6);if(e->far<220)for(int32_t i=0;i<7;++i)band(f,e,rings[i][0],rings[i][1],rings[i][2],rings[i][3]);}
+        const int8_t kx=(int8_t)(15+air*8/256),ky=(int8_t)(-21+air*22/256),fx=(int8_t)(19+air*32/256),fy=(int8_t)(15-air*4/256);
+        const int8_t hind[4][3]={{0,2,6},{kx,ky,12},{fx,fy,14},{(int8_t)(fx+5),(int8_t)(fy+1),14}};chain(f,e,hind,4,s);stick(f,e,2,7,6*s,kx,ky,12*s);
+        const int8_t front[3][3]={{-18,5,5},{-24,-1,13},{(int8_t)(-27-air*6/256),(int8_t)(15-air*6/256),16}};chain(f,e,front,3,s);
+        const int8_t middle[3][3]={{-9,6,5},{-6,-1,14},{(int8_t)(-3+air*6/256),(int8_t)(15-air*4/256),17}};chain(f,e,middle,3,s);
+        const int8_t feeler[3][3]={{-32,-6,3},{-42,(int8_t)(-20+rs(3,t*37)),7},{-55,(int8_t)(-26+rs(5,t*37)),14}};chain(f,e,feeler,3,s);
+        if(air>40){ /* the wings, out only in the air, and beating */
+            const int32_t up=rs(14,t*700);const int8_t wing[6][3]={{-13,-8,4},{-6,(int8_t)(-16-up),30},{12,(int8_t)(-15-up),36},{26,(int8_t)(-9-up/2),20},{16,-6,5},{-13,-8,4}};
+            chain(f,e,wing,6,s);stick(f,e,-13,-8,4*s,12,-15-up,36*s);stick(f,e,-13,-8,4*s,26,-9-up/2,20*s);
+        }else{static const int8_t cover[3][3]={{-14,-9,3},{33,-6,3},{30,1,5}};chain(f,e,cover,3,s);} /* folded away */
+        if(pass||mag(e->c)<9000){const solid_ o=seen(e,-29,-4,6*s);disc(f,o.x,o.y,e->far<200?2:1,1);}
+    }
+}
+/* A beetle on the ground (y 0). With a ball it goes backwards, head down, pushing
+ * with its hind legs. */
+static void beetle(uint8_t *f,const eye_ *e,int32_t t,int ball){
+    static const int8_t low[6][4]={{-25,-4,3,5},{-18,-7,6,9},{-10,-10,8,12},{2,-14,10,14},{13,-18,9,12},{21,-20,2,4}};
+    static const int8_t level[6][4]={{-25,-9,3,5},{-18,-10,6,9},{-10,-11,8,12},{2,-12,10,14},{14,-11,8,12},{24,-9,2,4}};
+    const int8_t (*const b)[4]=ball?low:level;const int32_t roll=t*22;
+    if(ball&&e->s>0)globe(f,e,43,-16,16,roll,ROLLER);
+    for(int32_t pass=0;pass<2;++pass){
+        const int32_t s=(e->c<0)==pass?1:-1,g=rs(4,t*150+(s>0?0:32768)),up=lim(rc(4,t*150+(s>0?0:32768)),0,4);
+        if(pass){
+            hull(f,e,b,6);band(f,e,-9,b[2][1],8,12);band(f,e,-18,b[1][1],6,9);
+            for(int32_t i=2;i<5;++i)stick(f,e,b[i][0],b[i][1]-b[i][2],0,b[i+1][0],b[i+1][1]-b[i+1][2],0); /* where the wing cases meet */
+            if(ball)stick(f,e,-23,-6,0,-29,-14,0);
+        }
+        const int8_t front[3][3]={{-14,(int8_t)(b[1][1]+3),8},{-20,-9,17},{(int8_t)(-24+g),(int8_t)-up,20}};chain(f,e,front,3,s);
+        const int8_t middle[3][3]={{-3,-6,11},{-5,-13,21},{(int8_t)(-6-g),(int8_t)(up-4),25}};chain(f,e,middle,3,s);
+        if(ball){const int8_t hind[3][3]={{12,-13,9},{21,-27,16},{(int8_t)(31+g/2),(int8_t)(-27+g),8}};chain(f,e,hind,3,s);}
+        else{const int8_t hind[3][3]={{11,-6,9},{19,-12,19},{(int8_t)(24+g),(int8_t)-up,23},},feeler[3][3]={{-26,-10,2},{-33,-15,7},{-39,-13,12}};chain(f,e,hind,3,s);chain(f,e,feeler,3,s);}
+        if(pass&&e->far<200){const solid_ o=seen(e,-23,b[0][1]-2,5*s);disc(f,o.x,o.y,1,1);}
+    }
+    if(ball&&e->s<=0)globe(f,e,43,-16,16,roll,ROLLER);
+}
+static void swimmer(uint8_t *f,const eye_ *e,int32_t t){
+    static const int8_t ring[7][4]={{-34,1,2,2},{-26,0,9,6},{-14,-1,15,9},{0,0,15,8},{14,0,10,5},{25,0,4,2},{29,0,3,1}};
+    const int8_t lash=(int8_t)rs(11,t*110),half=(int8_t)(lash/2);
+    const int8_t tail[5][3]={{28,0,0},{43,-14,lash},{38,0,half},{43,14,lash},{28,0,0}},back[4][3]={{-12,-15,0},{-3,-26,half},{13,-18,half},{13,-10,0}},belly[3][3]={{4,14,0},{12,22,half},{14,10,0}};
+    if(e->s<0){chain(f,e,back,4,1);chain(f,e,belly,3,1);}else chain(f,e,tail,5,1);
+    for(int32_t pass=0;pass<2;++pass){
+        const int32_t s=(e->c<0)==pass?1:-1,wave=rs(5,t*60);
+        if(pass){hull(f,e,ring,7);if(e->far<230){band(f,e,-19,0,12,8);band(f,e,-2,0,14,8);band(f,e,3,0,14,7);band(f,e,18,0,7,4);}}
+        const int8_t fin[4][3]={{-12,4,8},{-3,(int8_t)(10+wave),20},{2,(int8_t)(5+wave),18},{-8,2,8}};chain(f,e,fin,4,s);
+        if(pass||mag(e->c)<8000){const solid_ o=seen(e,-26,-3,6*s);disc(f,o.x,o.y,e->far<170?2:1,1);if(e->far<170)dot(f,o.x,o.y,0);}
+    }
+    if(e->s<0)chain(f,e,tail,5,1);else{chain(f,e,back,4,1);chain(f,e,belly,3,1);}
+    stick(f,e,-34,2,0,-29,4,0);
 }
 static void leaps(uint8_t *f,int32_t t){
     static const int16_t stop[4][3]={{-330,720,19600},{-60,270,19600},{4,108,21500},{230,96,31000}}; /* across, how far, which way */
     static const int16_t when[3][2]={{0,1300},{1900,3000},{6200,7600}};
     if(t>=7600)return;
-    int32_t leg=t<1900?0:t<6200?1:2;const int32_t k=ease(t,when[leg][0],when[leg][1]),flat=lim((t-when[leg][0])*256/(when[leg][1]-when[leg][0]),0,256);
+    const int32_t leg=t<1900?0:t<6200?1:2,k=ease(t,when[leg][0],when[leg][1]),flat=lim((t-when[leg][0])*256/(when[leg][1]-when[leg][0]),0,256);
     const int32_t far=stop[leg][1]+(stop[leg+1][1]-stop[leg][1])*flat/256,x=stop[leg][0]+(stop[leg+1][0]-stop[leg][0])*flat/256,arc=flat*(256-flat)/64;
-    const int32_t turn=leg==0?19600:leg==1?19600+(21500-19600)*k/256+(int32_t)((int64_t)ease(t,3300,5900)*(65536+9500)/256):31000;
+    const int32_t turn=leg==0?19600:leg==1?19600+(21500-19600)*k/256+ease(t,3300,5900)*(65536+9500)/256:31000;
     const eye_ e={64+x*100/far,28+20*100/far-arc*(leg==2?6:9)/100*100/far*(far>200?2:1),far,rc(16384,turn),rs(16384,turn)};
     grasshopper(f,&e,lim(arc,0,256),t);
+}
+/* In from one side in the distance, once round right in front of you, and on. */
+static void round_you(uint8_t *f,int32_t t,unsigned who){
+    const int32_t all=who==SWIMMER?9000:who==ROLLER?15000:11000;if(t>=all)return;
+    const int32_t part=t*1000/all,on=part<240?part:part<760?240:part-520,a=lim(part-240,0,520)*65536/520;
+    const int32_t x=(on-240)*(who==SWIMMER?260:250)/240+rs(78,a),far=who==SWIMMER?176+rc(80,a):180+rc(78,a);
+    const int back=who==ROLLER;                                /* who rolls a ball goes tail first */
+    const int32_t c=rc(back?16384:-16384,a),s=rs(back?-16384:16384,a);
+    const eye_ e={64+x*100/far,(who==SWIMMER?31+rs(5,t*9):28+31*100/far),far,c,s};
+    if(who==SWIMMER)swimmer(f,&e,t);else beetle(f,&e,t,back);
+}
+/* Out of the depth, slowly turning, and past you. */
+static void adrift(uint8_t *f,int32_t t,unsigned who){
+    if(t>=12000)return;
+    const int32_t near_=ease(t,0,6500),off=ease(t,7500,12000),far=700-near_*590/256+off*20/256,x=-260+near_*250/256+off*150/256,turn=t*9;
+    const eye_ e={64+x*100/far,32+rs(4,t*11)+(256-near_)*rs(8,t*7)/256,far,rc(16384,turn),rs(16384,turn)};
+    if(who!=DISC){globe(f,&e,0,0,who==VOLVOX?27:who==POLLEN?22:19,t*4,who);return;}
+    static const int8_t ring[6][4]={{-8,0,13,13},{-7,0,20,20},{-3,0,25,25},{3,0,25,25},{7,0,20,20},{8,0,13,13}};
+    hull(f,&e,ring,6);
+    const int32_t face=e.s>0?-8:8;                             /* the dimple on the side that you see */
+    if(mag(e.s)>3000){for(int32_t k=0;k<9;++k){const int32_t q=k*4096-4096;stick(f,&e,face,rs(14,q),rc(14,q),face,rs(14,q+4096),rc(14,q+4096));if(k>1&&k<7)stick(f,&e,face,rs(11,q),rc(11,q),face,rs(11,q+4096),rc(11,q+4096));}}
+}
+/* Who it is depends on where. */
+static const uint8_t caller[30]={VOLVOX,ROLLER,SWIMMER,SWIMMER,VOLVOX,BORER,POLLEN,VOLVOX,SWIMMER,VIRUS,
+    HOPPER,VIRUS,BORER,ROLLER,VIRUS,HOPPER,POLLEN,VOLVOX,VIRUS,ROLLER,
+    DISC,SWIMMER,HOPPER,HOPPER,HOPPER,HOPPER,HOPPER,SWIMMER,ROLLER,HOPPER};
+static void calls(uint8_t *f,unsigned who,int32_t t){
+    if(who==HOPPER)leaps(f,t);else if(who==ROLLER||who==BORER||who==SWIMMER)round_you(f,t,who);else if(who)adrift(f,t,who);
 }
 static void put(uint8_t *f,unsigned who,int32_t x,int32_t y,int flap,int turned){
     if(x>-24&&x<128)art(f,x,y,flap?cast[who].b:cast[who].a,cast[who].h,turned);
@@ -531,6 +631,6 @@ void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms,uint32_t loud){
             }
         }
     }
-    /* Sometimes, among plants, by land: somebody comes to have a look at you. */
-    if((0x37C09400u>>model)&1u)leaps(f,(t+22000-(int32_t)(model%5u)*900)%31000);
+    /* Every half minute somebody comes to have a look at you. */
+    calls(f,caller[model],(t+22000-(int32_t)(model%5u)*900)%31000);
 }

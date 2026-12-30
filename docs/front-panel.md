@@ -389,9 +389,11 @@ tortoise because they drink its tears. The whole list, with the reasons, is `vis
 `ui/splash.c`. Loud playing makes them jump or
 scatter. Small earthworms crawl through the soil. Next to what is inside somebody are the
 organs it belongs to: lungs and kidneys at the heart, lungs under the vocal folds, a brain
-at the neuron, the ear bones at the cochlea. Every half minute, where there are plants, a
-grasshopper drawn in three dimensions leaps out of the distance, turns all the way round
-in front of you and is off. They stay away from the settings pages and never cover a word.
+at the neuron, the ear bones at the cochlea. Every half minute
+somebody drawn in three dimensions comes to have a look at you: a grasshopper among the
+plants, a dung beetle rolling its ball over the ground, a bark beetle on wood, a fish in
+the sea, a turning Volvox in the pond, a virus in the throat and the ear, a tumbling red
+blood cell at the heart, a grain of pollen at the stoma and in the night. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 
