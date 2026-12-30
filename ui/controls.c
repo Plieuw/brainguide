@@ -11,22 +11,23 @@ void bg_controls_init(bg_controls *c){
     uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
     for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
     c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
-    for(unsigned i=0;i<4u;++i)c->value[1][i]=c->space[i]*512;
+    for(unsigned i=0;i<BG_ROOM;++i)c->value[1][i]=c->space[i]*512;
+    c->value[0][4]=32768*256;
 }
-void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[4]){
+void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[BG_ROOM]){
     if(model<BG_ALL_MODELS)c->anchor=(uint8_t)model;
-    for(unsigned i=0;i<4u;++i){c->space[i]=space[i];c->value[1][i]=space[i]*512;}
+    for(unsigned i=0;i<BG_ROOM;++i){c->space[i]=space[i];c->value[1][i]=space[i]*512;}
 }
-/* The knobs of the space layer, in the order size, tone, decay, mix. */
-static const uint8_t layer[4]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT};
+/* The knobs of the space layer, in the order size, tone, decay, mix, glissando. */
+static const uint8_t layer[BG_ROOM]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT,BG_IN_FREQ};
 #define FULL (65535*256)
 int bg_controls_shift(bg_controls *c,int held){
     if(!held==!c->shift)return 0;
     const int used=c->touched!=0;
     c->shift=held!=0;c->touched=0;
-    for(unsigned i=0;i<4u;++i){
+    for(unsigned i=0;i<BG_ROOM;++i){
         c->was[i]=c->pressed[i]=c->input[layer[i]];
-        c->waiting|=(uint8_t)(1u<<(i+4u*c->shift));
+        c->waiting|=(uint16_t)(1u<<(i+BG_ROOM*c->shift));
     }
     return !held&&used;
 }
@@ -36,7 +37,7 @@ int bg_controls_shift(bg_controls *c,int held){
  * the two meet. They always do, at the end of the turn at the latest. */
 static int32_t own(bg_controls *c,unsigned i){
     const int32_t now=c->input[layer[i]],was=c->was[i],d=now-was;
-    const unsigned bit=1u<<(i+4u*c->shift);int32_t *const v=&c->value[c->shift][i];
+    const unsigned bit=1u<<(i+BG_ROOM*c->shift);int32_t *const v=&c->value[c->shift][i];
     if(c->shift&&!((c->touched>>i)&1u)){
         if(mag(now-c->pressed[i])<500*256)return c->value[0][i];
         c->touched|=(uint8_t)(1u<<i);
@@ -44,7 +45,7 @@ static int32_t own(bg_controls *c,unsigned i){
     if(c->waiting&bit){
         if(d>0&&was<FULL)*v+=(int32_t)((int64_t)(FULL-*v)*d/(FULL-was));
         else if(d<0&&was>0)*v+=(int32_t)((int64_t)*v*d/was);
-        if(mag(now-*v)<300*256)c->waiting&=(uint8_t)~bit;
+        if(mag(now-*v)<300*256)c->waiting&=(uint16_t)~bit;
     }
     if(!(c->waiting&bit))*v=now;
     c->was[i]=now;
@@ -131,7 +132,7 @@ static int32_t natural(const bg_wind *w){
  * of them, so in between is possible but has to be meant. */
 static int32_t tune(const bg_controls *c){
     static const int32_t stop[7]={0,12929,15823,20400,28752,36223,12*SEMI}; /* 1 6/5 5/4 4/3 3/2 5/3 2 */
-    const int32_t at=(int32_t)((int64_t)(centred(c->input[BG_IN_FREQ])+65535)*12*4096/131070);
+    const int32_t at=(int32_t)((int64_t)(centred(c->value[0][4])+65535)*12*4096/131070);
     const int32_t low=lim(at/4096,0,11),into=lim((at-low*4096-1741)*4096/614,0,4096);
     const int32_t a=stop[low%6]+(low/6-1)*12*SEMI,b=stop[low%6+1]+(low/6-1)*12*SEMI;
     return a+(b-a)*into/4096;
@@ -189,10 +190,42 @@ static void models(bg_controls *c,unsigned trig,int rising){
     if(want!=c->model_offset&&(trig?rising:c->model_wait>=30u))c->model_offset=(int8_t)want;
     c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_ALL_MODELS)%(int)BG_ALL_MODELS);
 }
+/* As the instrument does it, and only where it can: a trombone, a bow, a voice, a
+ * bent string or a pressed skin slides; keys, valves, frets, pipes and a harp go by
+ * half tones; a bowl, a cymbal or an anvil is the size it is. */
+unsigned bg_controls_gliss(unsigned model){
+    static const uint8_t way[BG_ALL_MODELS]={2,1,2,2,2,2,1,2,1,1, 2,1,1,1,1,2,1,1,0,2, 0,0,1,1,0,0,0,1,0,1};
+    return model<BG_ALL_MODELS?way[model]:0u;
+}
+/* The same note in the octave where it will sound: too low is played higher, and what
+ * a skin or a sheet can not reach lower. Sliding goes between those, without a leap. */
+static int32_t sounding(const bg_wind *w,int32_t held,int32_t rest){
+    const uint32_t f=bg_pitch_millihz(held+rest);uint32_t g=fit(w,held+rest);
+    if(w->model>=BG_MODEL_COUNT)g=bg_solid_range(w->model-BG_MODEL_COUNT,g);
+    for(uint32_t x=f;x*3u/2u<g;x*=2u)held+=12*SEMI;
+    for(uint32_t x=f;x>g/2u*3u;x/=2u)held-=12*SEMI;
+    return held;
+}
+/* The note as it sounds on its way to c->held. Every step takes the same time,
+ * whatever its size: 20 ms to two seconds. Bends and vibrato are followed at once. */
+static int32_t slid(bg_controls *c,const bg_wind *w){
+    const unsigned way=bg_controls_gliss(w->model);const int32_t v=c->space[4],was=c->goal;
+    c->goal=c->held;
+    if(!way||v<1600||!c->slides){c->at=c->held;c->lift=0;c->slides=1;return c->held;}
+    if(mag(c->held-was)>SEMI/2){
+        const int32_t rest=tune(c)+natural(w);
+        c->at=sounding(w,c->at,rest);c->lift=sounding(w,c->held,rest)-c->held;
+        c->pace=mag(c->held+c->lift-c->at)/(30+v*(v/128)/2796)+1; /* updates, 1500 a second */
+    }else if(c->at==was+c->lift)c->at=c->held+c->lift;
+    const int32_t to=c->held+c->lift;
+    c->at+=lim(to-c->at,-c->pace,c->pace);
+    const int32_t left=c->at-to;
+    return way==1u?c->at:to+(left+(left<0?-SEMI/2:SEMI/2))/SEMI*SEMI;
+}
 void bg_controls_selected(bg_controls *c,bg_wind *w){
     const uint32_t f=fit(w,c->held+tune(c)+natural(w));
     (void)bg_wind_pitch(w,f);
-    c->applied=c->held+tune(c);
+    c->applied=c->held+tune(c);c->slides=0;
     /* Struck models speak when chosen, unless a trigger cable is in charge. The
      * engine's own opening stroke is at a default pitch, so it is cancelled. */
     if(bg_wind_struck(w->model)){
@@ -225,7 +258,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     const unsigned trig=jacks&BG_JACK_TRIG;
     const int32_t pulse=jack(c,BG_CAL_TRIG,BG_IN_TRIG),pitch=jack(c,BG_CAL_VOCT,BG_IN_VOCT);
     int rising=0;
-    if(!c->started){c->held=c->base=c->previous=pitch;c->started=1;c->gate=!trig;}
+    if(!c->started){c->held=c->base=c->previous=pitch;c->applied=-(1<<28); /* nothing sounds as asked yet */c->started=1;c->gate=!trig;}
     if(trig){
         if(!c->hold){c->hold=1;c->gate=0;c->last=pulse;c->since=0;} /* hold: 1 idle, more while a short pulse is stretched */
         const int32_t climb=pulse-c->last;c->last=pulse;
@@ -256,7 +289,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     else if(c->settle)--c->settle;
     models(c,trig,rising);
 
-    int32_t set[4];for(unsigned i=0;i<4u;++i)set[i]=own(c,i);
+    int32_t set[BG_ROOM];for(unsigned i=0;i<BG_ROOM;++i)set[i]=own(c,i);
     if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
     bg_panel p;bg_panel_center(&p);p.alive=1;
     for(unsigned i=0;i<3u;++i){ /* noon is noon, three percent to either side, and leaving it is no jump */
@@ -281,7 +314,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     c->dial[BG_KNOB_BITE]=attenuverter(set[3],0,32767);
     if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,32767); /* the display shows the knob */
     if(!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,32767);
-    c->dial[4]=(int16_t)lim(centred(c->input[BG_IN_FREQ])/2,-32767,32767);
+    c->dial[4]=(int16_t)lim(centred(c->value[0][4])/2,-32767,32767);
     bg_wind_panel(w,&p);
     bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */
 
@@ -297,12 +330,13 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     if(w->model!=c->wanted)return c->wanted;
     if(c->queued&&!c->settle){
         c->queued=0;c->held=c->base=pitch;
-        c->applied=c->held+tune(c);
+        c->applied=slid(c,w)+tune(c);
         (void)bg_wind_note(w,fit(w,c->applied+natural(w)));
         return c->wanted;
     }
-    const int32_t now=c->held+tune(c);
-    if(mag(now-c->applied)>10){                    /* a quarter of a cent */
+    const int32_t now=slid(c,w)+tune(c);
+    /* A quarter of a cent. A skin or a sheet on its way is retuned every fourth time: that is a lot of work. */
+    if(mag(now-c->applied)>10&&(w->model<BG_MODEL_COUNT||c->at==c->held+c->lift||!(++c->skipped&3u))){
         c->applied=now;
         (void)bg_wind_glide(w,fit(w,now+natural(w)),2);
     }

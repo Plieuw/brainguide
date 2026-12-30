@@ -81,6 +81,28 @@ int main(void){
         in[BG_IN_HARMONICS]=0;run(60);in[BG_IN_HARMONICS]=32768;run(60);assert(c.dial[0]==0);
         assert(!bg_controls_shift(&c,1));run(20);assert(!bg_controls_shift(&c,0)&&c.space[0]>32700);
     }
+    /* The glissando: MODEL held and FREQ. It never moves the tuning by itself, takes
+     * the same time for any step, and goes as the instrument would. */
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        fresh(m);run(60);const double from=semis();const unsigned way=bg_controls_gliss(m);
+        (void)bg_controls_shift(&c,1);run(10);in[BG_IN_FREQ]=50000;run(60);assert(bg_controls_shift(&c,0));run(60);
+        assert(c.space[4]>14000&&c.space[4]<27000);near(semis(),from,.01);
+        for(int up=1;up>=0;--up){
+            const double start=semis(),end=from+(up?(m>22?-5:12):0);
+            in[BG_IN_VOCT]=voct(up?(m>22?-5:12):0);unsigned taken=0,whole=0,all=0;double last=start;
+            for(;taken<4000&&fabs(semis()-end)>.02;++taken){run(1);const double s=semis();assert(end>start?s>last-.02:s<last+.02);last=s;++all;whole+=fabs(s-from-round(s-from))<.02;}
+            if(!way)assert(taken<12);else assert(taken>300&&taken<1500);
+            if(way==2)assert(whole*10>all*8);
+            if(way==1)assert(whole*10<all*4);
+        }
+        if(m==23||m==27){ /* past the top of what it can: down to where that note sounds, and never a leap */
+            in[BG_IN_VOCT]=voct(19);double last=semis();for(unsigned i=0;i<1300;++i){run(1);const double s=semis();assert(fabs(s-last)<.2);last=s;}
+            assert(last<from+9);double o=(last-from-19)/12;assert(fabs(o-round(o))<.01);in[BG_IN_VOCT]=voct(0);run(1300);near(semis(),from,.02);
+        }
+        /* A bend is no step. */
+        if(m<BG_WIND_MODELS){in[BG_IN_VOCT]=voct(.3);run(150);near(semis(),from+.3,.03);}
+    }
+    fresh(BG_CLARINET);run(60);
     /* No other input moves the pitch. */
     home();run(100);
     for(unsigned i=0;i<BG_INPUTS;++i)if(i!=BG_IN_FREQ&&i!=BG_IN_VOCT&&i!=BG_IN_MODEL_CV)for(unsigned e=0;e<2;++e){

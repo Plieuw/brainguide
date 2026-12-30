@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.16-96K`.
+the owner says so. Version string `GUIDE-0.17-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -192,6 +192,9 @@ with lld for the simulator. CI runs the tests, also with address and undefined
 behaviour sanitizers. Run the sanitizer line from
 `.github/workflows/dsp-tests.yml` before pushing DSP changes: it has caught
 real overflows in the grids.
+
+- `bg_controls_gliss` says which models slide, step or do neither. The time is the fifth
+  value behind MODEL and is stored with the space; zero, as older records have, is off.
 
 ## Measured
 

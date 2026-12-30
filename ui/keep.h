@@ -14,7 +14,7 @@
 #define BG_KEEP_BYTES 256u
 #define BG_KEEP_PIECE 32u
 enum {BG_KEEP_SPARE=2,BG_KEEP_SPARES=4};
-typedef struct {uint8_t model;int16_t space[4];} bg_kept;
+typedef struct {uint8_t model;int16_t space[BG_ROOM];} bg_kept;
 typedef struct {
     uint8_t ours,usable,next;   /* next: the piece the next state goes to */
     uint8_t spare;              /* a whole spare calibration was found */

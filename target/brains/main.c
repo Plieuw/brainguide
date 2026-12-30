@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.16-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.17-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -197,7 +197,7 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 static volatile uint32_t busy;
 static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
-#define BUILD "0.16"                     /* also in build.sh and release.json */
+#define BUILD "0.17"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
@@ -487,7 +487,7 @@ static void missed_one(void){              /* again in a while, on a fresh bus; 
 static void keep_up(void){
     static bg_kept seen;static uint32_t since;static unsigned told;
     uint8_t piece[BG_KEEP_PIECE];
-    bg_kept now;now.model=controls.anchor;for(unsigned i=0;i<4u;++i)now.space[i]=controls.space[i];
+    bg_kept now;now.model=controls.anchor;for(unsigned i=0;i<BG_ROOM;++i)now.space[i]=controls.space[i];
     if(!bg_keep_same(&now,&seen)||halves<since){if(halves<since)told=0;seen=now;since=halves;return;}
     if(!keep.usable||wind_fault||controls.shift||halves-since<2250u)return;
     if(spares){
@@ -622,7 +622,8 @@ int bg_display_service(void){
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);
     in.effort=wind.effort;in.shift=controls.shift;in.surface=0;in.plain=(uint8_t)plain;in.gill=(int16_t)bg_wind_gill(&wind);
-    for(unsigned i=0;i<4u;++i)in.space[i]=controls.space[i];
+    for(unsigned i=0;i<BG_ROOM;++i)in.space[i]=controls.space[i];
+    in.gliss=(uint8_t)bg_controls_gliss(wind.model);
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
     static char load[]="CPU 00";

@@ -100,14 +100,19 @@ static unsigned node(const bg_solid *s,const solid *p,int32_t percent,int32_t tu
     if(xi>s->last[yi])xi=s->last[yi];
     return yi*W+xi;
 }
-uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
-    const solid *p=&solids[s->model];
-    if(!f)return s->pitch;
-    const uint32_t top=p->kind==SKIN?(s->model==3u?225000u:430000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
-        p->rows==7u?127000u:s->model==4u?99000u:107000u; /* below the note where the grid blows up */
+uint32_t bg_solid_range(unsigned model,uint32_t f){
+    const solid *p=&solids[model];
+    const uint32_t top=p->kind==SKIN?(model==3u?225000u:430000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
+        p->rows==7u?127000u:model==4u?99000u:107000u; /* below the note where the grid blows up */
     while(f>top)f/=2u;
     /* Long thin objects this low would swing further than the numbers reach. */
     while(f<(p->kind==BAR?90000u:p->kind==COIL?45000u:24000u))f*=2u;
+    return f;
+}
+uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
+    const solid *p=&solids[s->model];
+    if(!f)return s->pitch;
+    f=bg_solid_range(s->model,f);
     s->pitch=f;s->load=load_of(p,mod);
     /* A skin at 24 kHz took all the time there is, so it goes no faster than 16.
      * Grid steps at 12 to 48 kHz; the points between are interpolated. */

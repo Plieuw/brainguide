@@ -868,7 +868,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(in->model>=BG_ALL_MODELS)return;
     if(ms>100u)ms=100u;
     u->plain=in->plain;
-    if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<4u;++i)u->room[i]=in->space[i];}
+    if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<5u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
         u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
@@ -879,9 +879,9 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         const int32_t d=in->dial[i]-u->shown[i];
         if(d>600||d<-600){u->shown[i]=in->dial[i];u->label=(uint8_t)(i<5u?i:i+7u);u->label_ms=1300;}
     }
-    if(in->shift)for(unsigned i=0;i<4u;++i){
+    if(in->shift)for(unsigned i=0;i<5u;++i){
         const int32_t d=in->space[i]-u->room[i];
-        if(d>300||d<-300){u->room[i]=in->space[i];u->label=(uint8_t)(8u+i);u->label_ms=1300;}
+        if(d>300||d<-300){u->room[i]=in->space[i];u->label=(uint8_t)(i<4u?8u+i:14u);u->label_ms=1300;}
     }
     if(u->notice&&u->label!=6u){u->label=6;u->label_ms=2000;}
     for(unsigned i=0;i<4u;++i){
@@ -926,12 +926,12 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        static const char *const room[4]={"Size","Tone","Decay","Mix"};
-        const unsigned let=u->label>=12u; /* what the attenuverter lets in */
-        const char *s=let?bg_wind_source_name(u->model,u->label-12u):u->label>=8u?room[u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        static const char *const room[4]={"Size","Tone","Decay","Mix"},*const way[3]={"No slide","Slide","Steps"};
+        const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
+        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label>=8u?room[u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
-        const int32_t x=96*PX+(let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;
+        const int32_t x=96*PX+(gliss?2*u->room[4]-32767:let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;
         const unsigned all=BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS;
         add(u,all,a,b,1);add(u,all,c,d,0);
         for(int32_t i=-1;i<2;++i)add(u,all,(pt){x+i*PX,55*PX},(pt){x+i*PX,61*PX},0);

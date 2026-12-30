@@ -14,10 +14,12 @@ enum { BG_JACK_TRIG=1, BG_JACK_LEVEL=2, BG_JACK_TIMBRE=4, BG_JACK_FM=8, BG_JACK_
 enum { BG_CAL_MODEL, BG_CAL_VOCT, BG_CAL_FM, BG_CAL_HARMONICS, BG_CAL_TIMBRE, BG_CAL_MORPH, BG_CAL_TRIG, BG_CAL_LEVEL, BG_CALS };
 #define BG_CAL_BYTES 80u
 #define BG_POTS 7u /* the first six inputs and HARMONICS */
+#define BG_ROOM 5u /* the values behind MODEL */
 typedef struct {
     int32_t offset[BG_CALS],slope[BG_CALS];  /* Q12; semitones for V/OCT and FM */
     int32_t input[BG_INPUTS];                /* smoothed, Q8 */
     int32_t held,base,applied,previous;      /* semitones, Q12 */
+    int32_t at,goal,pace,lift;               /* the glissando: where it is, where it goes, how far per update, octaves folded away */
     int16_t dial[7];                         /* knobs without CV; [4] is FREQ, then the TIMBRE and MORPH attenuverters while unpatched */
     uint8_t started,calibrated,anchor,wanted,gate,queued,settle,steady,model_wait;
     int8_t model_offset,model_seen;
@@ -29,15 +31,18 @@ typedef struct {
     /* What a knob is read through, see turn() in controls.c. All Q8. */
     struct {int32_t one,two,rough,fast,rest,goal;} pot[BG_POTS];
     uint8_t pot_turn;
-    /* While MODEL is held four knobs set the space. Both layers keep their values;
+    /* While MODEL is held four knobs set the space, and FREQ the glissando. Both layers keep their values;
      * a knob that comes back to a layer moves the value it finds there. */
-    int32_t value[2][4],was[4],pressed[4];
-    int16_t space[4];                        /* size, tone, decay, mix */
-    uint8_t shift,waiting,touched;
+    int32_t value[2][BG_ROOM],was[BG_ROOM],pressed[BG_ROOM];
+    int16_t space[BG_ROOM];                  /* size, tone, decay, mix, glissando */
+    uint16_t waiting;
+    uint8_t shift,touched,slides,skipped;
 } bg_controls;
 void bg_controls_init(bg_controls *c);
-/* Starts where it was switched off: the model and the four space values. */
-void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[4]);
+/* Starts where it was switched off: the model and what was set with MODEL held. */
+void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[BG_ROOM]);
+/* How this model gets from note to note: 0 it does not, 1 it slides, 2 in half tones. */
+unsigned bg_controls_gliss(unsigned model);
 /* Eight records of two little-endian floats (offset, slope) in ten bytes each.
  * Returns zero and keeps the defaults if any value is not believable. */
 int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]);

@@ -331,7 +331,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
 | MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger |
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
-| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix. Afterwards the knobs take over again without a jump, see below |
+| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix, and FREQ the glissando. Afterwards the knobs take over again without a jump, see below |
 | BANK held | Shows the processor load |
 | Both held for ten seconds | Tries the error screen: ERROR 0. Only switching off ends it |
 
@@ -340,9 +340,24 @@ calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
 
+### Glissando
+
+Hold MODEL and turn FREQ. Fully left is off, as it starts. Further right a new note on
+V/OCT takes longer to arrive: 20 milliseconds to two seconds, the same for a small and a
+large step. Bends and vibrato under half a semitone are still followed at once, and
+turning FREQ by itself stays as it was. How it goes is up to the instrument:
+
+| | Models |
+| --- | --- |
+| Slide | Earthworm, Paramecium, Lamprey, Vocal Folds, Neuron, Tree Rings, Roots, Cochlea, Moth, Amoeba, Tortoise, Flytrap, Manta, Tendril |
+| Steps, by half tones | Stentor, Jellyfish, Anemone, Diatom, Xylem, Tadpoles, Fern, Feather, Mycelium |
+| No slide | Mitosis, Heart, Fishbone, Dandelion, Toadstool, Sunflower, Beetle |
+
+The display names which of the three it is while FREQ is turned.
+
 ### What it remembers
 
-The model and the four space values come back after the power was off. They are
+The model, the glissando and the four space values come back after the power was off. They are
 stored once they have been the same for a second and a half, and only if they changed;
 SAVED shows the first time after power on. Hold one button at power on to start at the
 first model instead. NO SAVE means that they are not kept: 1, the memory does not answer;

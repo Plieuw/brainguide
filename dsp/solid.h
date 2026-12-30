@@ -37,6 +37,8 @@ const bg_solid_info *bg_solid_about(unsigned model);
 /* mod holds BG_S_COUNT amounts and must outlive the calls that use it. */
 void bg_solid_select(bg_solid *s,unsigned model,uint32_t rate,const int16_t *mod);
 /* Octaves outside the grid's range fold back; returns the pitch in use. */
+/* The octave in which this one can really sound. */
+uint32_t bg_solid_range(unsigned model,uint32_t millihz);
 uint32_t bg_solid_tune(bg_solid *s,uint32_t millihz,const int16_t *mod);
 void bg_solid_strike(bg_solid *s,int32_t level,const int16_t *mod);
 /* Current shape for a display: 9 x 9 heights, or 81 along a bar or coil. */
