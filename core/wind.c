@@ -234,35 +234,35 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
     {  60,  41},
-    { -10,  29},
-    {  -4, -12},
+    { -11,  18},
+    {  -4, -10},
     {  13,  60},
     {   9,  17},
     { -15,  13},
-    { -21, -38},
-    {  20,  31},
+    { -21, -44},
+    {  20,  30},
     { -53, -73},
-    {   9, -84},
-    {  14,  29},
+    {   2, -81},
+    {  16,  32},
     {  20, -81},
     {  38, -22},
-    {  28,  38},
+    {  28,  39},
     { -31, -42},
     {   8,  14},
     {  32,  -1},
-    { -23,   8},
+    { -28,   1},
     {   2,  -4},
     {  14,  17},
-    { -44, -81},
-    { -11, -30},
-    { -31, -65},
-    {  18,-112},
-    { -28, -48},
+    { -45, -82},
+    { -12, -30},
+    { -32, -68},
+    {  18,-101},
+    { -26, -48},
     {   1,  -6},
-    { -25, -61},
-    {  -7, -30},
+    { -25, -69},
+    {  -6, -29},
     {-120,-120},
-    { -13, -19},
+    { -12, -16},
 };
 const char *bg_wind_knob_name(unsigned model,unsigned knob){
     return model<BG_ALL_MODELS&&knob<BG_KNOBS?macros[model][knob].name:0;
@@ -597,6 +597,11 @@ static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its nois
 static int32_t let_in(const bg_wind *w,unsigned i){return sources[w->model][i].kind<PARTNER?w->source[i].value:0;}
 /* A note or stroke begins. */
 static void sources_begin(bg_wind *w){
+    if(w->panel_on){
+        const int32_t force=w->panel.alive?w->pressure:mul(w->pressure,w->effort>0?w->effort:0);
+        w->contact=force;
+        w->residue=lim(force+w->residue/2,0,32767);
+    }
     w->envelope=32767*256;w->stamina=32767;bg_critter_touch(&w->critter,w->model,w->pressure);
     for(unsigned i=0;i<2u;++i){
         const source *s=&sources[w->model][i];
@@ -827,6 +832,7 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static void fresh(bg_wind *w){
+    w->contact=w->residue=0;
     w->hum_phase=0;for(unsigned i=0;i<8u;++i)w->correction[i]=0;
     sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
     w->split=w->split_goal=w->hit=w->effort=0;w->partial=w->partial_goal=w->step_up=w->cycle=0;
@@ -1760,6 +1766,55 @@ void bg_wind_panel(bg_wind *w,const bg_panel *p){
     w->panel=*p;w->pressure=(int16_t)lim(p->level,0,32767);
     if(!w->panel_on){w->panel_on=1;w->panel_count=0;}
 }
+/* Two time scales per attack. Signed depths are Q15 offsets in the
+ * existing control domain. Time constants are 2^shift / 1500 seconds. */
+typedef struct {
+    uint8_t contact,body,fast,slow;
+    int16_t edge,bloom;
+} articulation;
+static const articulation gestures[BG_ALL_MODELS]={
+    [BG_TRUMPET]          ={PD,COLOR,5,7, 7800, 3200},
+    [BG_TROMBONE]         ={COLOR,FOCUS,6,8, 3200,-4700},
+    [BG_FLUGELHORN]       ={COLOR,FOCUS,7,9,-5100, 5100},
+    [BG_TUBA]             ={NOISE,COMB,6,9, 1900, 4500},
+    [BG_RECORDER]         ={CHIFF,PD,4,7, 6900,-3600},
+    [BG_PANFLUTE]         ={NOISE,COMB,5,8, 3300, 6100},
+    [BG_CLARINET]         ={COLOR,PD,5,7,-3900, 6300},
+    [BG_TRANSVERSE_FLUTE] ={NOISE,COLOR,6,8, 2800, 4700},
+    [BG_BRASS_REED]       ={PD,SPREAD,6,9, 5600,-5100},
+    [BG_BREATH_PRISM]     ={CHIFF,SIZE,5,9, 3400,-3900},
+    [BG_GUITAR]           ={COMB,FOCUS,5,8,-6100, 3500},
+    [BG_VIOLIN]           ={BUZZ,COMB,6,7, 7100,-4700},
+    [BG_CELLO]            ={COLOR,FOCUS,7,9,-3600, 5900},
+    [BG_CONTRABASS]       ={BUZZ,COLOR,7,9, 4400,-5500},
+    [BG_SITAR]            ={BUZZ,SPREAD,5,8, 5500, 6800},
+    [BG_MANDOLIN]         ={COLOR,SPREAD,4,7, 5700,-3900},
+    [BG_VIOLA]            ={COMB,SIZE,6,8, 4200, 3100},
+    [BG_HOLLYWOOD_BOOMBASS]={COLOR,FOCUS,5,9, 6400,-5300},
+    [BG_SINGING_BOWL]     ={FOCUS,SPREAD,6,10,-4200, 6100},
+    [BG_GRAVITY_HARP]     ={COMB,SPREAD,6,10, 4100, 6900},
+    [BG_KICK]             ={BG_S_CLICK,BG_S_ROOM,4,7, 5600, 5200},
+    [BG_SNARE]            ={BG_S_AIR,BG_S_WIRES,4,7, 7100, 4400},
+    [BG_TOM]              ={BG_S_AIR,BG_S_ROOM,5,8, 4100, 6700},
+    [BG_TABLA]            ={BG_S_CLICK,BG_S_AIR,5,7, 3600,-5400},
+    [BG_CRASH]            ={BG_S_AIR,BG_S_WIRES,5,8,-4200, 3700},
+    [BG_RIDE]             ={BG_S_CLICK,BG_S_ROOM,4,9, 5500,-4600},
+    [BG_TAM_TAM]          ={BG_S_CLICK,BG_S_AIR,5,10,-3900, 9700},
+    [BG_STEEL_SHEET]      ={BG_S_ROOM,BG_S_AIR,7,9,-5300, 6500},
+    [BG_ANVIL]            ={BG_S_CLICK,BG_S_AIR,4,7, 7900,-6100},
+    [BG_COIL]             ={BG_S_AIR,BG_S_ROOM,6,9, 5300,-6600}
+};
+static void articulate(bg_wind *w,int32_t goal[BG_MODS]){
+    if(!w->contact&&!w->residue)return;
+    const articulation *a=&gestures[w->model];
+    /* The difference of two decays peaks after contact. A second strike
+     * adds to the residual response without restarting the resonators. */
+    const int32_t edge=w->contact,body=w->residue-edge;
+    goal[a->contact]=lim(goal[a->contact]+mul(edge,a->edge),-32767,32767);
+    goal[a->body]=lim(goal[a->body]+mul(body,a->bloom),-32767,32767);
+    w->contact-=(edge+((1<<a->fast)-1))>>a->fast;
+    w->residue-=(w->residue+((1<<a->slow)-1))>>a->slow;
+}
 /* Half rate; every 32 steps: move the macros and retune only what changed. */
 static void panel_tick(bg_wind *w){
     w->flutter_phase+=(uint32_t)((UINT32_MAX/(w->rate/2u))*(w->mod[FLUTTER]>0?23u:5u));
@@ -1768,6 +1823,7 @@ static void panel_tick(bg_wind *w){
     w->envelope-=w->envelope>>8;sources_step(w);
     strain(w,0);live(w);
     int32_t goal[BG_MODS];macro_goals(w,goal);
+    articulate(w,goal);
     /* MORPH is time for the other knobs as well: to the left everything follows
      * at once, to the right the whole object drifts to its new shape. */
     const int32_t slow=8+lim(bg_wind_knob_value(w,BG_KNOB_MORPH),0,32767)/800;
@@ -1799,7 +1855,10 @@ static void panel_tick(bg_wind *w){
     settle(w);
     const uint32_t moved_now=w->todo;
     if(is_solid(w)){
-        if(w->beat&&(moved_now&0xffffu)){(void)bg_solid_tune(&w->solid,w->pitch_millihz,w->mod);w->todo=0;}
+        /* Air, wires, click and room are read directly by the grid. */
+        const uint32_t direct=(1u<<BG_S_AIR)|(1u<<BG_S_WIRES)|(1u<<BG_S_CLICK)|(1u<<BG_S_ROOM);
+        w->todo&=~direct;
+        if(w->beat&&(moved_now&0xffffu&~direct)){(void)bg_solid_tune(&w->solid,w->pitch_millihz,w->mod);w->todo=0;}
         return;
     }
     if(w->beat){
