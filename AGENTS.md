@@ -2,14 +2,16 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.12-96K`.
+the owner says so. Version string `GUIDE-0.13-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
 Mycelium, the heaviest model, at about 80 percent load and 90 when pushed hard
 with reverb. Tuning, output level,
-individual knobs and jacks, and notices were not reported on. The error
-screen of 0.11 has only been seen in emulation. Everything else
+individual knobs and jacks, and notices were not reported on. 0.11 runs there too,
+and its error screen works: the owner photographed ERROR 5 in Cochlea at 98
+percent after 33 minutes, and thinks it comes from changing models at extreme
+settings. 0.13 answers that (see the traps). Everything else
 below comes from host tests, emulation and reading: do not write otherwise until
 the owner reports it.
 
@@ -70,7 +72,7 @@ bg_wind_tick (core/wind.c)
   bg_warp_tick   feedback network; returns into the model next sample
   bg_space_tick  reverb
   ceiling        the only limiter
-target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
+target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffer
 ```
 
 | File | Role |
@@ -103,6 +105,8 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 - `macros[model][knob]`: what a knob does inside the instrument, three routes.
 - `worlds[model]`: wiring and routes into the feedback network. They grow with
   the square of the knob.
+- `tempers[model]`: how much network, climbing echo, own will and noise suits the
+  creature. The owner found that many models turned to noise too soon.
 - `meetings[family]`: what each pair of knobs does together.
 - `sources[model]`: what each attenuverter lets in without a cable.
 - `bonds[model]`: per feedback point the pair of knobs, from, to, filter.
@@ -194,8 +198,10 @@ real overflows in the grids.
 | Random settings closest to their own model | 70 percent |
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
-Instructions are not cycles. If the load passes 96 percent the reverb switches
-itself off and the display says REVERB OFF; the next model gets it back. Hold BANK to read the load.
+Instructions are not cycles. If the load passes 94 percent or a block comes late,
+`lighten` in `main.c` puts one thing aside at a time: old notes, the reverb (the
+display says REVERB OFF), the feedback points and the partner, the network. They
+come back when it has been easy for a while, or with the next model. Hold BANK to read the load.
 
 ## Status of the requests
 
@@ -234,7 +240,7 @@ itself off and the display says REVERB OFF; the next model gets it back. Hold BA
 4. The heaviest models leave almost no margin; the reverb may switch itself off.
    Euglena and Vocal Folds lose their
    identity most easily.
-5. Model choice and reverb settings are not stored.
+5. Model and reverb settings are stored since 0.12; not yet confirmed on the module.
 6. Nobody has judged the sound by ear on speakers. The simulator is the quickest
    way: high on a key is soft, low on a key is too hard.
 
@@ -243,8 +249,17 @@ itself off and the display says REVERB OFF; the next model gets it back. Hold BA
 - The loader leaves interrupts on (it runs USB). `start.S` switches them all off
   before `cpsie i`; without that the first one lands in `fault`: silence. SINE
   never enables interrupts, so SINE working says nothing about this.
-- One late block used to mute the module for good. Now the reverb goes first,
-  and only a long run of late blocks stops the sound, with ERROR 5 on screen.
+- One late block used to mute the module for good. Now things are put aside one by
+  one, and only when nothing is left does a long run of late blocks stop the
+  sound, with ERROR 5 on screen.
+- The load bench never played skins above 300 Hz. At extreme settings Heart,
+  Fishbone and Tortoise took 92 to 95 percent all the time and up to 102 in one
+  block (emulated), because their grid ran at 24 kHz. It stops at 16 kHz now and a
+  skin sounds up to 430 Hz; higher notes play an octave lower.
+- What was let go must die: the network gives nothing back to a string or skin
+  after the gate, or a loop in tune keeps it ringing louder and louder.
+- A partner on an exact multiple of the note makes a push of DC in the attack.
+  Feather came out 17 percent softer in one ear at depth 14000; 7000 is right.
 - Stopping the DMA stream raises its flag once more. Not cleared, it interrupts
   for ever and the display never gets to say why.
 - `bg_hi_add` rounds down. In a grid that only integrates, take losses off with

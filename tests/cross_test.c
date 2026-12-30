@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #define N 48000
 static bg_cross c;static double x[N];
@@ -44,7 +45,7 @@ int main(void){
         for(int end=-1;end<2;end+=2){
             bg_panel p;bg_panel_center(&p);p.knob[BG_KNOB_BITE]=(int16_t)(end*32767);bg_wind_panel(&w,&p);
             for(int i=0;i<2000;++i)(void)bg_wind_tick(&w);
-            assert(end<0?w.cross_depth<10:w.cross_depth>32000);
+            assert(end<0?w.cross_depth<10:abs(w.cross_depth-2*rest)<20);
         }
         bg_panel p;bg_panel_center(&p);bg_wind_panel(&w,&p);for(int i=0;i<2000;++i)(void)bg_wind_tick(&w);
         assert(w.cross_depth==rest);printf("%s ",bg_wind_info(k)->name);

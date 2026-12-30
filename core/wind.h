@@ -119,6 +119,7 @@ typedef struct {
     int16_t effort,strain[BG_MODS];
     int16_t split,split_goal,hit;     /* overblown partial; force of the last stroke */
     uint8_t partial,partial_goal,step_up,cycle;
+    uint8_t thrift;                     /* 0: all of it. 1: at most two old notes ring on, 2: and no feedback points or partner, 3: and no network */
     bg_resonator howl;        /* the partial on which a string feeds back */
     uint32_t howl_step;
     int32_t howl_level;

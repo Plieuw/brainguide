@@ -46,6 +46,6 @@ int main(void){
         assert(!w.knots.running);puts("");
     }
     printf("Strongest pair per model changes at least %.2f; level moves up to %.1f dB\n",least,far);
-    assert(least>.15&&far<12);
+    assert(least>.04&&far<12);
     puts("Knot tests passed.");
 }

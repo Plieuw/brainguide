@@ -67,36 +67,36 @@ typedef struct {uint8_t target;int8_t low,high;} route;    /* percent at each en
 typedef struct {const char *name;route to[3];} macro;
 /* For winds ALLOY is a hummed second voice and BUZZ a rattling bell. */
 static const macro macros[BG_ALL_MODELS][BG_KNOBS]={
- /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{ATTACK,40,-50},{SIZE,0,-40}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,35}}},{"Blare",{{PD,-100,60},{COMB,0,60},{FOCUS,0,50}}}},
- /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{CHIFF,-60,60}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COMB,-40,60}}},{"Rasp",{{PD,-80,30},{BUZZ,0,100}}}},
- /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,70},{COLOR,-100,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Duet",{{PD,-100,20},{ALLOY,0,100}}}},
- /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{ATTACK,-50,50}}},{"Pedal",{{ALLOY,0,-100},{FOCUS,-70,60},{RING,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60},{BUZZ,0,50}}}},
- /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,60},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{COMB,0,60}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
- /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,100},{COLOR,-100,60},{COMB,-40,0}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,0,100},{COMB,-100,60}}}},
- /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{SIZE,30,-40},{NOISE,-40,60}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{BUZZ,0,80},{SIZE,0,-70}}}},
- /* transverse flute */ {{"Embouchure",{{POINT,-100,40},{COMB,100,-90},{SIZE,80,0}}},{"Air",{{NOISE,-100,80},{COLOR,-100,70},{FOCUS,-60,0}}},{"Tongue",{{FLUTTER,-100,100},{CHIFF,-60,60}}},{"Sing",{{PD,-100,30},{ALLOY,0,90}}}},
- /* brass reed */ {{"Throat",{{SIZE,100,-80},{FOCUS,20,40}}},{"Reed",{{COLOR,-100,100},{NOISE,-50,30}}},{"Drone",{{SPREAD,-100,100},{RING,-70,90},{ATTACK,-40,80}}},{"Snarl",{{PD,-100,30},{COMB,-60,60}}}},
- /* breath prism */ {{"Vowel",{{SIZE,75,-75},{FOCUS,40,20}}},{"Whisper",{{NOISE,-100,100},{PD,0,-70},{FOCUS,-70,0}}},{"Choir",{{FLUTTER,40,-100},{SPREAD,-100,100},{DETUNE,0,60}}},{"Voice",{{PD,-60,40},{COLOR,-80,40},{BUZZ,0,50}}}},
- /* guitar */ {{"Wire",{{STIFF,-100,100},{COLOR,-100,30},{SIZE,30,-20}}},{"Pluck",{{POINT,90,-90},{COLOR,-60,70}}},{"Sustain",{{RING,-65,90}}},{"Fret",{{BUZZ,0,100},{SIZE,80,0},{CHIFF,-100,60}}}},
- /* violin */ {{"Body",{{SIZE,-90,100}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80},{COMB,-90,50}}},{"Rosin",{{NOISE,-100,100},{CHIFF,-100,100},{ATTACK,90,-70}}},{"Grit",{{BUZZ,0,100},{FOCUS,-90,0},{COLOR,-70,0}}}},
- /* cello */ {{"Body",{{SIZE,-100,55},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,45},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,100},{FOCUS,90,0},{COLOR,-90,0}}}},
- /* contrabass */ {{"Body",{{SIZE,-100,70},{RING,-50,60},{FOCUS,40,70}}},{"Bow point",{{POINT,100,-100},{COLOR,-100,100},{COMB,-90,60}}},{"Growl",{{FLUTTER,-80,90},{NOISE,-40,50}}},{"Rattle",{{BUZZ,0,100},{FOCUS,-100,40}}}},
- /* sitar */ {{"Sympathy",{{SPREAD,-100,100},{DETUNE,-60,60},{FOCUS,-50,100}}},{"Mizrab",{{POINT,90,-80},{COLOR,-70,80},{CHIFF,-80,60}}},{"Sustain",{{RING,-65,90}}},{"Jawari",{{BUZZ,-100,80},{STIFF,-60,60},{COLOR,-50,30}}}},
- /* mandolin */ {{"Courses",{{DETUNE,-60,100},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,100},{SIZE,30,-50}}}},
- /* viola */ {{"Wood",{{FOCUS,-100,90},{SIZE,40,-50}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80}}},{"Halo",{{COMB,-90,90},{RING,-60,100},{FLUTTER,0,-80}}},{"Husk",{{NOISE,-100,80},{SIZE,80,0},{BUZZ,0,40}}}},
- /* boombass */ {{"Mass",{{STIFF,-100,65},{SIZE,-70,60}}},{"Hammer",{{COLOR,-100,100},{CHIFF,-100,100},{POINT,50,-90}}},{"Decay",{{RING,-65,80}}},{"Rumble",{{BUZZ,-100,100},{SIZE,-100,50},{FOCUS,80,-40}}}},
+ /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{ATTACK,40,-50},{SIZE,0,-40}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,11}}},{"Blare",{{PD,-100,60},{COMB,0,60},{FOCUS,0,50}}}},
+ /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{CHIFF,-60,60}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COMB,-40,60}}},{"Rasp",{{PD,-80,30},{BUZZ,0,28}}}},
+ /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,22},{COLOR,-100,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Duet",{{PD,-100,20},{ALLOY,0,100}}}},
+ /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{ATTACK,-50,50}}},{"Pedal",{{ALLOY,0,-100},{FOCUS,-70,60},{RING,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60},{BUZZ,0,14}}}},
+ /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,19},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{COMB,0,60}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
+ /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,32},{COLOR,-100,60},{COMB,-40,0}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,0,100},{COMB,-100,60}}}},
+ /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{SIZE,30,-40},{NOISE,-40,19}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{BUZZ,0,22},{SIZE,0,-70}}}},
+ /* transverse flute */ {{"Embouchure",{{POINT,-100,40},{COMB,100,-90},{SIZE,80,0}}},{"Air",{{NOISE,-100,26},{COLOR,-100,70},{FOCUS,-60,0}}},{"Tongue",{{FLUTTER,-100,100},{CHIFF,-60,60}}},{"Sing",{{PD,-100,30},{ALLOY,0,90}}}},
+ /* brass reed */ {{"Throat",{{SIZE,100,-80},{FOCUS,20,40}}},{"Reed",{{COLOR,-100,100},{NOISE,-50,10}}},{"Drone",{{SPREAD,-100,100},{RING,-70,90},{ATTACK,-40,80}}},{"Snarl",{{PD,-100,30},{COMB,-60,60}}}},
+ /* breath prism */ {{"Vowel",{{SIZE,75,-75},{FOCUS,40,20}}},{"Whisper",{{NOISE,-100,32},{PD,0,-70},{FOCUS,-70,0}}},{"Choir",{{FLUTTER,40,-100},{SPREAD,-100,100},{DETUNE,0,60}}},{"Voice",{{PD,-60,40},{COLOR,-80,40},{BUZZ,0,14}}}},
+ /* guitar */ {{"Wire",{{STIFF,-100,100},{COLOR,-100,30},{SIZE,30,-20}}},{"Pluck",{{POINT,90,-90},{COLOR,-60,70}}},{"Sustain",{{RING,-65,90}}},{"Fret",{{BUZZ,0,28},{SIZE,80,0},{CHIFF,-100,60}}}},
+ /* violin */ {{"Body",{{SIZE,-90,100}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80},{COMB,-90,50}}},{"Rosin",{{NOISE,-100,32},{CHIFF,-100,100},{ATTACK,90,-70}}},{"Grit",{{BUZZ,0,28},{FOCUS,-90,0},{COLOR,-70,0}}}},
+ /* cello */ {{"Body",{{SIZE,-100,55},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,14},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,28},{FOCUS,90,0},{COLOR,-90,0}}}},
+ /* contrabass */ {{"Body",{{SIZE,-100,70},{RING,-50,60},{FOCUS,40,70}}},{"Bow point",{{POINT,100,-100},{COLOR,-100,100},{COMB,-90,60}}},{"Growl",{{FLUTTER,-80,90},{NOISE,-40,16}}},{"Rattle",{{BUZZ,0,28},{FOCUS,-100,40}}}},
+ /* sitar */ {{"Sympathy",{{SPREAD,-100,100},{DETUNE,-60,60},{FOCUS,-50,100}}},{"Mizrab",{{POINT,90,-80},{COLOR,-70,80},{CHIFF,-80,60}}},{"Sustain",{{RING,-65,90}}},{"Jawari",{{BUZZ,-100,22},{STIFF,-60,60},{COLOR,-50,30}}}},
+ /* mandolin */ {{"Courses",{{DETUNE,-60,14},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,100},{SIZE,30,-50}}}},
+ /* viola */ {{"Wood",{{FOCUS,-100,90},{SIZE,40,-50}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80}}},{"Halo",{{COMB,-90,90},{RING,-60,100},{FLUTTER,0,-80}}},{"Husk",{{NOISE,-100,26},{SIZE,80,0},{BUZZ,0,11}}}},
+ /* boombass */ {{"Mass",{{STIFF,-100,65},{SIZE,-70,60}}},{"Hammer",{{COLOR,-100,100},{CHIFF,-100,100},{POINT,50,-90}}},{"Decay",{{RING,-65,80}}},{"Rumble",{{BUZZ,-100,28},{SIZE,-100,50},{FOCUS,80,-40}}}},
  /* singing bowl */ {{"Alloy",{{ALLOY,-100,100}}},{"Mallet",{{COLOR,-100,100},{CHIFF,-100,100}}},{"Ring",{{RING,-65,60}}},{"Beat",{{DETUNE,-100,100}}}},
  /* gravity harp */ {{"Gravity",{{STIFF,-100,100},{SIZE,-60,60}}},{"Pluck",{{POINT,60,-90},{COLOR,-90,60}}},{"Sustain",{{RING,-65,70}}},{"Shimmer",{{DETUNE,-90,90},{SPREAD,-100,100},{FOCUS,-60,100}}}},
  /* kick */ {{"Depth",{{BG_S_SHELL,-80,100},{BG_S_ROOM,-40,60}}},{"Beater",{{BG_S_HARD,-100,100},{BG_S_CLICK,-100,100}}},{"Decay",{{BG_S_RING,-90,100}}},{"Punch",{{BG_S_GLIDE,-100,100},{BG_S_AIR,0,30}}}},
  /* snare */ {{"Drum",{{BG_S_SHELL,-80,80},{BG_S_WHERE,-60,60}}},{"Stick",{{BG_S_HARD,-100,100},{BG_S_CLICK,-100,60},{BG_S_BRIGHT,-60,60}}},{"Ring",{{BG_S_RING,-80,90}}},{"Wires",{{BG_S_WIRES,-100,100}}}},
  /* tom */ {{"Shell",{{BG_S_SHELL,-90,90},{BG_S_ROOM,-60,90}}},{"Mallet",{{BG_S_HARD,-80,100},{BG_S_WHERE,-50,100}}},{"Ring",{{BG_S_RING,-90,90}}},{"Bend",{{BG_S_GLIDE,-100,100}}}},
  /* tabla */ {{"Paste",{{BG_S_LOAD,100,-100}}},{"Finger",{{BG_S_WHERE,-80,80},{BG_S_HARD,-90,90}}},{"Ring",{{BG_S_RING,-90,80}}},{"Palm",{{BG_S_GLIDE,-100,100},{BG_S_BRIGHT,-50,30}}}},
- /* crash */ {{"Alloy",{{BG_S_BRIGHT,-100,80},{BG_S_AIR,-80,40}}},{"Stick",{{BG_S_HARD,-100,80},{BG_S_WHERE,-100,20}}},{"Swell",{{BG_S_RING,-90,30},{BG_S_ROLL,0,100}}},{"Sizzle",{{BG_S_GLIDE,-100,60},{BG_S_WIRES,0,80}}}},
- /* ride */ {{"Bell",{{BG_S_ROOM,-100,100},{BG_S_SHELL,60,-40}}},{"Stick",{{BG_S_HARD,-100,80},{BG_S_CLICK,-100,60}}},{"Ring",{{BG_S_RING,-100,40},{BG_S_BRIGHT,-60,20}}},{"Rivets",{{BG_S_WIRES,0,100},{BG_S_GLIDE,-100,60}}}},
+ /* crash */ {{"Alloy",{{BG_S_BRIGHT,-100,80},{BG_S_AIR,-80,40}}},{"Stick",{{BG_S_HARD,-100,80},{BG_S_WHERE,-100,20}}},{"Swell",{{BG_S_RING,-90,30},{BG_S_ROLL,0,100}}},{"Sizzle",{{BG_S_GLIDE,-100,60},{BG_S_WIRES,0,20}}}},
+ /* ride */ {{"Bell",{{BG_S_ROOM,-100,100},{BG_S_SHELL,60,-40}}},{"Stick",{{BG_S_HARD,-100,80},{BG_S_CLICK,-100,60}}},{"Ring",{{BG_S_RING,-100,40},{BG_S_BRIGHT,-60,20}}},{"Rivets",{{BG_S_WIRES,0,25},{BG_S_GLIDE,-100,60}}}},
  /* tam tam */ {{"Bronze",{{BG_S_BRIGHT,-90,100},{BG_S_AIR,-60,80},{BG_S_HARD,0,60}}},{"Mallet",{{BG_S_HARD,-60,100},{BG_S_WHERE,-40,90}}},{"Swell",{{BG_S_RING,-90,20},{BG_S_ROLL,0,90}}},{"Crawl",{{BG_S_GLIDE,-100,100}}}},
- /* steel sheet */ {{"Flex",{{BG_S_GLIDE,-100,100}}},{"Hand",{{BG_S_HARD,-60,100},{BG_S_WHERE,-80,30}}},{"Thunder",{{BG_S_RING,-80,30},{BG_S_ROLL,0,100}}},{"Rattle",{{BG_S_WIRES,0,100},{BG_S_SHELL,50,-50}}}},
- /* anvil */ {{"Block",{{BG_S_SHELL,-90,90},{BG_S_ROOM,-80,90}}},{"Hammer",{{BG_S_HARD,-100,80},{BG_S_CLICK,-100,60}}},{"Ring",{{BG_S_RING,-90,80},{BG_S_BRIGHT,-80,60}}},{"Chain",{{BG_S_WIRES,0,100},{BG_S_WHERE,-90,0}}}},
- /* coil */ {{"Winding",{{BG_S_STIFF,-100,100}}},{"Pluck",{{BG_S_WHERE,-90,20},{BG_S_HARD,-90,90}}},{"Sway",{{BG_S_RING,-90,60},{BG_S_ROLL,0,60}}},{"Slap",{{BG_S_WIRES,0,100},{BG_S_GLIDE,-100,60}}}}
+ /* steel sheet */ {{"Flex",{{BG_S_GLIDE,-100,100}}},{"Hand",{{BG_S_HARD,-60,100},{BG_S_WHERE,-80,30}}},{"Thunder",{{BG_S_RING,-80,30},{BG_S_ROLL,0,100}}},{"Rattle",{{BG_S_WIRES,0,25},{BG_S_SHELL,50,-50}}}},
+ /* anvil */ {{"Block",{{BG_S_SHELL,-90,90},{BG_S_ROOM,-80,90}}},{"Hammer",{{BG_S_HARD,-100,80},{BG_S_CLICK,-100,60}}},{"Ring",{{BG_S_RING,-90,80},{BG_S_BRIGHT,-80,60}}},{"Chain",{{BG_S_WIRES,0,9},{BG_S_WHERE,-90,40}}}},
+ /* coil */ {{"Winding",{{BG_S_STIFF,-100,100}}},{"Pluck",{{BG_S_WHERE,-90,20},{BG_S_HARD,-90,90}}},{"Sway",{{BG_S_RING,-90,60},{BG_S_ROLL,0,60}}},{"Slap",{{BG_S_WIRES,0,25},{BG_S_GLIDE,-100,60}}}}
 };
 /* Another world. Noon is the instrument; from there every knob also pulls it
  * into a feedback network (dsp/warp.h) and, with W_GEOM, stretches the vector
@@ -138,6 +138,44 @@ static const world worlds[BG_ALL_MODELS]={
  /* anvil */ {BG_WARP_BRAID,1,2531,{{{W_FEED,-80,85},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BEND,-90,90}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
  /* coil */ {BG_WARP_SPRING,15,4096,{{{W_FEED,-80,88},{W_BEND,-100,100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_SHIFT,42,100}},{{W_FEED,-85,90},{W_SPAN,70,100},{W_SHIFT,-12,58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}}
 };
+/* Temper: how much of all that suits the creature, in percent. world: how far the
+ * network may take over; drift: whether what comes round again comes back higher or
+ * lower, which soon buries a tone, so only for who floats, climbs or lets go; will:
+ * how much the organs change by themselves; air: how much noise a partner of noise
+ * may bring. A clear voice stays clear, and the wild ones stand out. */
+typedef struct {uint8_t world,drift,will,air;} temper;
+static const temper tempers[BG_ALL_MODELS]={
+ /* stentor: one clear call */ {40,0,40,0},
+ /* earthworm: slides, does not fray */ {50,0,50,0},
+ /* jellyfish: round and wet */ {50,0,40,0},
+ /* anemone: a deep, slow sway */ {45,0,40,0},
+ /* diatom: glass, clean */ {35,0,25,0},
+ /* xylem: bubbles that rise */ {50,100,35,35},
+ /* stoma: opens and closes, no more */ {40,0,30,0},
+ /* euglena: light and quick */ {40,0,35,0},
+ /* lamprey: may bite */ {45,0,60,0},
+ /* vocal folds: a voice to be understood */ {35,0,30,0},
+ /* fern: green wood, one pluck */ {40,0,25,0},
+ /* neuron: a signal, not static */ {45,0,40,40},
+ /* tree rings: slow and warm */ {50,0,50,0},
+ /* roots: dark, dense */ {50,0,50,0},
+ /* cochlea: a spiral that rings on */ {50,0,30,0},
+ /* feather: light and dry */ {30,0,20,0},
+ /* moth: soft wings */ {40,0,40,0},
+ /* amoeba: flows into every shape */ {65,100,80,0},
+ /* mitosis: two pure bells */ {35,0,25,0},
+ /* mycelium: all of it is network */ {60,60,70,0},
+ /* heart: a beat needs no cloud */ {20,0,25,0},
+ /* fishbone: dry bones */ {25,0,20,60},
+ /* tortoise: a solid shell */ {25,0,20,0},
+ /* iris: quick and precise */ {30,0,20,0},
+ /* dandelion: gone with the wind */ {50,100,50,0},
+ /* liberty caps: a little out of this world */ {50,0,50,0},
+ /* sunflower: one golden glow */ {45,0,35,0},
+ /* manta: glides through deep water */ {50,100,45,60},
+ /* beetle: hard armour */ {20,0,15,0},
+ /* tendril: springs back */ {40,0,35,0}
+};
 /* What two knobs do together and neither does alone. HARMONICS is the body,
  * TIMBRE the touch, MORPH time and FM tension, in every model; the amounts
  * follow their product: first end when they pull apart, second when they agree.
@@ -157,35 +195,35 @@ static const route meetings[3][6][2]={
 typedef struct {uint8_t target;int8_t soft,mid,full;} strain_route;
 static const strain_route strains[BG_ALL_MODELS][4]={
  /* trumpet */ {{COLOR,-80,50,100},{RING,-30,70,90},{FOCUS,0,70,-30},{SIZE,20,-20,-60}},
- /* trombone */ {{COLOR,-80,40,90},{RING,-30,60,90},{COMB,-20,80,-60},{BUZZ,0,5,45}},
- /* flugelhorn */ {{NOISE,60,-20,40},{RING,-30,60,100},{COMB,-40,90,10},{COLOR,-60,30,90}},
+ /* trombone */ {{COLOR,-80,40,90},{RING,-30,60,90},{COMB,-20,80,-60},{BUZZ,0,2,22}},
+ /* flugelhorn */ {{NOISE,60,-20,20},{RING,-30,60,100},{COMB,-40,90,10},{COLOR,-60,30,90}},
  /* tuba */ {{FLUTTER,0,60,10},{RING,-30,60,100},{COLOR,-70,40,100},{SIZE,20,-50,50}},
- /* recorder */ {{NOISE,70,-20,60},{RING,-30,80,100},{COMB,0,90,-80},{FOCUS,-20,50,80}},
- /* panflute */ {{NOISE,60,20,90},{RING,-30,80,100},{FOCUS,-30,80,100},{COMB,-30,-70,60}},
+ /* recorder */ {{NOISE,70,-20,30},{RING,-30,80,100},{COMB,0,90,-80},{FOCUS,-20,50,80}},
+ /* panflute */ {{NOISE,60,10,45},{RING,-30,80,100},{FOCUS,-30,80,100},{COMB,-30,-70,60}},
  /* clarinet */ {{COLOR,-90,40,100},{RING,-20,80,100},{SIZE,0,30,-70},{FLUTTER,0,50,0}},
- /* transverse flute */ {{NOISE,80,-10,50},{RING,-30,80,100},{COMB,0,90,-60},{FLUTTER,-20,0,60}},
+ /* transverse flute */ {{NOISE,80,-10,25},{RING,-30,80,100},{COMB,0,90,-60},{FLUTTER,-20,0,60}},
  /* brass reed */ {{SPREAD,-50,60,100},{RING,-30,70,100},{COMB,-30,60,-80},{COLOR,-70,40,90}},
- /* breath prism */ {{SIZE,30,-70,70},{FOCUS,-40,60,30},{NOISE,90,-60,40},{RING,0,70,100}},
- /* guitar */ {{COLOR,-90,40,90},{POINT,50,-50,-80},{BUZZ,0,0,40},{RING,-20,30,60}},
- /* violin */ {{NOISE,70,-30,60},{POINT,40,-80,-30},{COLOR,-70,80,20},{COMB,-30,60,-80}},
- /* cello */ {{NOISE,70,-20,50},{POINT,40,-90,10},{COLOR,-70,90,10},{FOCUS,-20,60,80}},
- /* contrabass */ {{NOISE,60,-10,60},{POINT,40,-80,20},{COLOR,-60,90,-10},{FLUTTER,0,10,60}},
- /* sitar */ {{BUZZ,-60,40,80},{SPREAD,-30,60,100},{RING,-20,30,60},{COLOR,-70,20,60}},
- /* mandolin */ {{DETUNE,-20,40,100},{STIFF,0,30,100},{RING,-20,30,60},{COLOR,-80,40,60}},
- /* viola */ {{NOISE,80,-30,50},{POINT,40,-80,0},{COMB,-40,80,-60},{COLOR,-70,70,30}},
- /* boombass */ {{COLOR,-80,50,100},{BUZZ,0,30,80},{SIZE,0,-60,50},{RING,-30,30,50}},
- /* singing bowl */ {{COLOR,-90,50,100},{RING,-10,20,40},{ALLOY,0,-20,70},{DETUNE,-20,60,100}},
+ /* breath prism */ {{SIZE,30,-70,70},{FOCUS,-40,60,30},{NOISE,90,-60,20},{RING,0,70,100}},
+ /* guitar */ {{COLOR,-90,40,90},{POINT,50,-50,-80},{BUZZ,0,0,20},{RING,-20,30,60}},
+ /* violin */ {{NOISE,70,-30,30},{POINT,40,-80,-30},{COLOR,-70,80,20},{COMB,-30,60,-80}},
+ /* cello */ {{NOISE,70,-20,25},{POINT,40,-90,10},{COLOR,-70,90,10},{FOCUS,-20,60,80}},
+ /* contrabass */ {{NOISE,60,-10,30},{POINT,40,-80,20},{COLOR,-60,90,-10},{FLUTTER,0,10,60}},
+ /* sitar */ {{BUZZ,-60,20,40},{SPREAD,-30,60,100},{RING,-20,30,60},{COLOR,-70,20,60}},
+ /* mandolin */ {{DETUNE,-20,25,45},{STIFF,0,12,25},{RING,-20,30,60},{COLOR,-80,40,60}},
+ /* viola */ {{NOISE,80,-30,25},{POINT,40,-80,0},{COMB,-40,80,-60},{COLOR,-70,70,30}},
+ /* boombass */ {{COLOR,-80,50,100},{BUZZ,0,15,40},{SIZE,0,-60,50},{RING,-30,30,50}},
+ /* singing bowl */ {{COLOR,-90,50,80},{RING,-10,20,40},{ALLOY,0,-10,25},{DETUNE,-20,35,60}},
  /* gravity harp */ {{COLOR,-80,40,60},{STIFF,0,50,-60},{SPREAD,-30,70,100},{RING,-20,20,40}},
  /* kick */ {{BG_S_HARD,-60,40,80},{BG_S_GLIDE,-60,60,100},{BG_S_RING,-30,20,70},{BG_S_SHELL,0,-40,60}},
- /* snare */ {{BG_S_HARD,-60,40,80},{BG_S_WIRES,-60,40,100},{BG_S_GLIDE,-60,40,100},{BG_S_WHERE,-40,60,100}},
+ /* snare */ {{BG_S_HARD,-60,40,80},{BG_S_WIRES,-60,20,50},{BG_S_GLIDE,-60,40,100},{BG_S_WHERE,-40,60,100}},
  /* tom */ {{BG_S_HARD,-70,30,80},{BG_S_GLIDE,-60,50,100},{BG_S_RING,-30,30,60},{BG_S_SHELL,0,50,-60}},
  /* tabla */ {{BG_S_HARD,-60,30,80},{BG_S_GLIDE,-60,60,100},{BG_S_WHERE,-20,60,-60},{BG_S_RING,-20,20,60}},
- /* crash */ {{BG_S_HARD,-80,30,80},{BG_S_GLIDE,-60,60,100},{BG_S_BRIGHT,-40,40,60},{BG_S_WIRES,0,0,40}},
- /* ride */ {{BG_S_HARD,-70,30,80},{BG_S_GLIDE,-60,70,100},{BG_S_ROOM,0,60,-60},{BG_S_WIRES,0,20,60}},
+ /* crash */ {{BG_S_HARD,-80,30,80},{BG_S_GLIDE,-60,60,100},{BG_S_BRIGHT,-40,40,60},{BG_S_WIRES,0,0,20}},
+ /* ride */ {{BG_S_HARD,-70,30,80},{BG_S_GLIDE,-60,70,100},{BG_S_ROOM,0,60,-60},{BG_S_WIRES,0,10,30}},
  /* tam tam */ {{BG_S_HARD,-70,40,90},{BG_S_GLIDE,-60,50,100},{BG_S_BRIGHT,-30,50,80},{BG_S_AIR,-20,30,60}},
- /* steel sheet */ {{BG_S_HARD,-70,40,90},{BG_S_GLIDE,-60,60,100},{BG_S_SHELL,0,50,-60},{BG_S_WIRES,0,10,60}},
- /* anvil */ {{BG_S_HARD,-70,40,80},{BG_S_RING,-20,40,60},{BG_S_WIRES,0,30,80},{BG_S_SHELL,0,-50,60}},
- /* coil */ {{BG_S_HARD,-70,40,80},{BG_S_GLIDE,-60,60,100},{BG_S_WIRES,0,40,90},{BG_S_STIFF,0,40,-60}}
+ /* steel sheet */ {{BG_S_HARD,-70,40,90},{BG_S_GLIDE,-60,60,100},{BG_S_SHELL,0,50,-60},{BG_S_WIRES,0,5,30}},
+ /* anvil */ {{BG_S_HARD,-70,40,80},{BG_S_RING,-20,40,60},{BG_S_WIRES,0,4,12},{BG_S_SHELL,0,-50,60}},
+ /* coil */ {{BG_S_HARD,-70,40,80},{BG_S_GLIDE,-60,60,100},{BG_S_WIRES,0,20,45},{BG_S_STIFF,0,40,-60}}
 };
 /* Which partial speaks when a pipe is overblown, first and second step; which
  * harmonic a bow whistles and by how many periods it then skips; on which
@@ -196,36 +234,36 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 };
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
-    {  60,  48},
-    { -23,  -8},
-    { -21, -66},
-    {   4,  21},
-    { -12, -50},
-    { -26,  10},
-    { -24, -65},
-    {  10, -28},
-    { -55,-120},
-    {   5,-117},
-    {  25,  43},
-    {  21,-119},
-    {  42,  -2},
-    {  34, -46},
-    { -21, -50},
-    {  22,  29},
-    {  30,   6},
-    {  -3,  33},
-    {  11,   3},
-    {  21,   7},
-    { -35, -75},
-    {  -5, -21},
-    { -27, -49},
-    {  25, -94},
-    { -20, -66},
-    {   5, -26},
-    { -19, -65},
-    {   2, -39},
+    {  60,  41},
+    { -16,  16},
+    {  -4, -12},
+    {  16,  60},
+    {   6,  14},
+    { -14,  11},
+    { -13,  -9},
+    {  21,  35},
+    { -53, -73},
+    {   9, -82},
+    {  14,  29},
+    {  20, -81},
+    {  38, -22},
+    {  28,  38},
+    { -31, -42},
+    {   8,  14},
+    {  32,  -1},
+    { -23,   8},
+    {   2,  -4},
+    {  14,  17},
+    { -44, -81},
+    { -12, -32},
+    { -35, -70},
+    {  15,-103},
+    { -28, -48},
+    {   1,  -9},
+    { -25, -61},
+    {  -7, -30},
     {-120,-120},
-    { -13, -31},
+    { -13, -18},
 };
 const char *bg_wind_knob_name(unsigned model,unsigned knob){
     return model<BG_ALL_MODELS&&knob<BG_KNOBS?macros[model][knob].name:0;
@@ -521,9 +559,9 @@ typedef struct {uint16_t ratio,depth;} crossed;
 static const crossed crosses[BG_ALL_MODELS]={
  {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
  {0,0},{0,0},{0,0},{0,0},{0,0},
- /* mandolin: a cracked bell in the box, against Guitar, Sitar and Singing bowl */ {9211,14000},
+ /* mandolin: a small bright bell a twelfth up, in tune, against Guitar, Sitar and Singing bowl */ {12288,7000},
  {0,0},{0,0},
- /* singing bowl: two bells in one, against Mandolin */ {5793,10000},
+ /* singing bowl: two bells in one, against Mandolin */ {5793,8000},
  {0,0},
  {0,0},{0,0},
  /* tom: a dent in the shell, against Kick and Guitar */ {9211,10000},
@@ -622,12 +660,14 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
         const int32_t both=mul(x[pair[i][0]],x[pair[i][1]]);
         if(both>300||both<-300)send(w,&p,meet[i],2u,both);
     }
+    const temper *const temper_of=&tempers[w->model];
     for(unsigned i=0;i<BG_MODS;++i){
         /* Mostly it stretches and shrinks what the knobs already do, so each keeps
          * its own direction; a small part reaches every parameter. */
-        const int32_t told=bg_organism_tells(&w->life,i),x=clip(p.up[i],0,32767)-clip(p.down[i],0,32767);
+        const int32_t told=bg_organism_tells(&w->life,i)*temper_of->will/100,x=clip(p.up[i],0,32767)-clip(p.down[i],0,32767);
         goal[i]=told?clip(x+mul(x,told)*2+told/5,-32767,32767):x;
     }
+    goal[W_FEED]=goal[W_FEED]*temper_of->world/100;goal[W_SHIFT]=goal[W_SHIFT]*temper_of->drift/100;
     if(w->panel.alive)for(unsigned i=0;i<BG_MOVES;++i){
         const bg_move *m=&bg_critters[w->model].move[i];if(m->kind==BG_STILL||m->target==BG_LOUD)continue;
         goal[m->target]=clip(goal[m->target]+bg_critter_moves(&w->critter,w->model,i),-32767,32767);
@@ -999,13 +1039,13 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 120, 116,  86,  25,  -6,  15,   8},
     { 116,  78,  66,  38,  34,  44,  65},
     { 120,  99,  79, 103,  73,  94, 120},
-    {  90,  90,  83,  79,  68,  65, 120},
+    {  90,  90,  84,  78,  67,  66, 120},
     { 120, 120, 110,  58,  45,  12,  43},
     { 114, 114, 107, 119, 120, 120, 120},
-    { 105,  82,  74,  82, 103, 117, 106},
+    { 103,  82,  74,  82, 103, 117, 106},
     { 120, 120, 102, 107, 117, 120, 120},
-    { 108,  85, 112, 107, 120, 120, 120},
-    { 100,  82,  96, 109, 120, 120, 120},
+    { 108,  85, 112, 107, 107, 107, 107},
+    { 100,  82,  96, 109, 109, 109, 109},
     {  58,  71,  79, 120, 120, 120, 120},
     {  53,  58,  82,  82,  82,  82,  82},
     {  63,  40,  40,  40,  40,  40,  40},
@@ -1119,7 +1159,7 @@ int bg_wind_select(bg_wind *w,unsigned m){
 }
 int bg_wind_init(bg_wind *w,uint32_t rate){
     bg_panel_center(&w->panel);w->panel_on=0;
-    w->rate=rate;w->pressure=BG_NATURAL;w->color=16384;w->gate=1;
+    w->thrift=0;w->rate=rate;w->pressure=BG_NATURAL;w->color=16384;w->gate=1;
     if(rate<64000u||rate>96000u||!bg_allpass_init(&w->spatial,rate,BG_DEFAULT_PHASE_CORNER_MILLIHZ))return 0;
     return bg_wind_select(w,BG_TRUMPET);
 }
@@ -1129,7 +1169,7 @@ static void slow_sources(bg_wind *w);
 static void release_string(bg_wind *w){
     const unsigned primary=principals(&presets[w->model]);
     unsigned slot=0;
-    for(unsigned n=0;n<BG_STRING_NOTES-1u;++n){
+    for(unsigned n=0;n<(w->thrift?2u:BG_STRING_NOTES-1u);++n){
         if(!w->tail[n].courses){slot=n;break;}
         if(w->tail[n].peak<w->tail[slot].peak)slot=n;
     }
@@ -1329,7 +1369,7 @@ static void bonds_set(bg_wind *w){
     for(unsigned i=0;i<BG_KNOTS;++i){
         const bond *b=&bonds[w->model][i];const uint8_t *k=knob[b->pair];
         const int32_t far=mul(x[k[0]],x[k[1]]),size=far<0?-far:far,fold=x[k[3]]<0?-x[k[3]]:x[k[3]];
-        bg_knots_set(&w->knots,i,w->gate&&size>200?(far<0?-1:1)*(size*3/2-mul(size,size)/2):0,
+        bg_knots_set(&w->knots,i,w->gate&&size>200&&w->thrift<2u?(far<0?-1:1)*(size*3/2-mul(size,size)/2):0,
             b->angle*260+x[k[2]]/100*b->turn,(32767/200+fold/200)*b->fold,b->stretch);
     }
 }
@@ -1526,6 +1566,10 @@ static void slow_sources(bg_wind *w){
         for(unsigned n=0;n<BG_STRING_NOTES-1u;++n){
             const bg_tail_wave *const x=bg_tail_next(&w->tail[n]);
             if(!x)continue;
+            if(n>1u&&w->thrift){ /* too much to do: the oldest fade within some milliseconds */
+                w->tail[n].scale-=(w->tail[n].scale>>6)+1;
+                if(w->tail[n].scale<8){w->tail[n].courses=w->tail[n].used=w->tail[n].ready=0;continue;}
+            }
             const int32_t scale=w->tail[n].scale;
             /* scale stays below 2^17, the waves below 2^16 */
             sum[0]+=bg_hi((x->wave[0]-part(x->pickup,comb))*8192,scale*128);sum[1]+=bg_hi(x->wave[1]*8192,scale*128);
@@ -1677,15 +1721,19 @@ static void panel_tick(bg_wind *w){
         const int32_t d=goal[i]-w->mod[i];
         /* Too small to hear, unless it is the last step home. */
         if(!d||(goal[i]&&d<48&&d>-48))continue;
-        w->mod[i]=(int16_t)(w->mod[i]+(d/slow?d/slow:d));w->todo|=UINT32_C(1)<<i;
+        /* However fast the hand, a body needs a moment: end to end in a ninth of a second. */
+        w->mod[i]=(int16_t)(w->mod[i]+clip(d/slow?d/slow:d,-400,400));w->todo|=UINT32_C(1)<<i;
     }
-    bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,w->mod+W_FEED);
+    int16_t amounts[BG_W_COUNT];for(unsigned i=0;i<BG_W_COUNT;++i)amounts[i]=w->thrift>2u?0:w->mod[W_FEED+i];
+    /* What was let go must die: nothing goes back into a string or a skin then. */
+    if(!w->gate&&bg_wind_struck(w->model))amounts[BG_W_BACK]=0;
+    bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts);
     if(crosses[w->model].ratio){ /* FM opens it to the right and closes it to the left */
         const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
-        w->cross_depth=x>0?rest+mul(x,32767-rest):rest+mul(x,rest);
+        w->cross_depth=rest+mul(x,rest);
     }
     const source *with;const int32_t let=partner(w,&with);
-    if(with)bg_twist_set(&w->twist,with->kind-PARTNER,let<0?-let:let,(let<0?with->b:with->a)|(with->kind==OSC_SRC&&let<0?BG_T_SQUARE:0u),w->step);
+    if(with)bg_twist_set(&w->twist,with->kind-PARTNER,w->thrift>1u?0:(let<0?-let:let)*(with->kind==NOISE_SRC?tempers[w->model].air:100)/100,(let<0?with->b:with->a)|(with->kind==OSC_SRC&&let<0?BG_T_SQUARE:0u),w->step);
     /* The expensive consequences take turns, so no block has to pay for all. */
     w->beat=(uint8_t)!w->beat;
     if(w->beat)bonds_set(w);

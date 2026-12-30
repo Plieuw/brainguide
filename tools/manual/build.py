@@ -266,7 +266,7 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
 <h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Too much thinking. Pick another creature to get it back.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
-<p class="note"><b>These creatures have only just moved out.</b> Their older cousins live in one real module; this litter has only lived in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.12-96K</p>'''
+<p class="note"><b>These creatures have only just moved out.</b> Their older cousins live in one real module; this litter has only lived in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.13-96K</p>'''
 out.append(page(b, "", FIRST + 30))
 
 CSS = """

@@ -13,7 +13,15 @@ static int32_t pow2(int32_t x){ /* Q12, |x| < 7 */
 }
 void bg_warp_clear(bg_warp *w){
     bg_word *p=(bg_word *)(void *)w;for(unsigned long i=0;i<sizeof *w/4u;++i)p[i]=0;
-    w->length[0]=w->length[1]=w->goal[0]=w->goal[1]=200<<12;w->stretch=1;w->lift=w->raise=4096;w->stay=32767;
+    w->length[0]=w->length[1]=w->goal[0]=w->goal[1]=w->next[0]=w->next[1]=200<<12;w->stretch=1;w->lift=w->raise=4096;w->stay=32767;
+}
+/* The nearest place to rest, once it is well past the middle between two. A loop
+ * that is a simple part or multiple of the note sings along with it; anywhere else
+ * it only smears. */
+static int32_t rest_on(int32_t x,int32_t was,const int16_t *at,unsigned n){
+    int32_t best=was,near=mag(x-was)-350;
+    for(unsigned i=0;i<n;++i)if(mag(x-at[i])<near){near=mag(x-at[i]);best=at[i];}
+    return best;
 }
 static int32_t fit(uint64_t q12){ /* octaves that do not fit fold back */
     while(q12>(uint64_t)(BG_WARP_LINE-40u)<<12)q12/=2u;
@@ -32,9 +40,11 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     w->bend_goal=mq(amount[BG_W_BEND],30000);
     w->fold_goal=mag(amount[BG_W_FOLD]);
     w->back_goal=amount[BG_W_BACK];
-    w->glide=(pow2(mq(amount[BG_W_SHIFT],4096))-4096); /* one octave either way */
+    static const int16_t steps[5]={-4096,-1700,0,2396,4096},spans[9]={-8192,-6492,-4096,-2396,0,2396,4096,6492,8192};
+    w->glide=pow2(rest_on(mq(amount[BG_W_SHIFT],4096),0,steps,5u))-4096; /* a fourth below or a fifth above, or an octave */
+    w->rung=rest_on(mq(amount[BG_W_SPAN],8192),w->rung,spans,9u);
     const uint64_t period=(UINT64_C(1)<<44)/(step?step:1u);
-    const uint64_t span=(period*(uint32_t)pow2(mq(amount[BG_W_SPAN],8192)))>>12;
+    const uint64_t span=(period*(uint32_t)pow2(w->rung))>>12;
     w->goal[0]=fit(span);w->goal[1]=fit((span*ratio)>>12);
 }
 static int32_t tap(const int16_t *line,unsigned at,int32_t q12){
@@ -79,10 +89,20 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;return;}
         w->stay=32767-w->wet*7/8;w->raise=4096+fast(w->lift-4096,w->wet);
     }
-    for(unsigned i=0;i<2u;++i)w->length[i]+=(w->goal[i]-w->length[i])/256;
+    /* A small change glides. For a larger one the new length fades in, or the loops
+     * would sweep like a tape at every turn of a knob. */
+    if(w->cross){
+        w->cross+=40;
+        if(w->cross>32767){w->cross=0;for(unsigned i=0;i<2u;++i)w->length[i]=w->next[i];}
+    }else{
+        const int32_t d=w->goal[0]-w->length[0];
+        if(mag(d)>w->length[0]/32){w->cross=1;for(unsigned i=0;i<2u;++i)w->next[i]=w->goal[i];}
+        else for(unsigned i=0;i<2u;++i)w->length[i]+=(w->goal[i]-w->length[i])/256;
+    }
     w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
     dry=lim(dry,-32767,32767);
     int32_t a=heads(w,w->a,w->length[0]),b=tap(w->b,w->at,w->length[1]);
+    if(w->cross){a+=fast(heads(w,w->a,w->next[0])-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
     /* The louder it gets, the less comes back: it can sing, but not run away. */
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));

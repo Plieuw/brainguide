@@ -170,6 +170,15 @@ blocked.
   the same commands. Not yet tried on the user's module.
 - SINE-0.1 deliberately keeps the 64 MHz tone-test sequence.
 
+## GUIDE-0.11-96K
+
+- Runs on the owner's module. After 2014 seconds it stopped with ERROR 5 TOO HEAVY
+  in Cochlea at 98 percent, photographed from the display. So the error screen
+  works, and a full load does occur on the module.
+- Since 0.13 two blocks of 64 frames share a half buffer, so a heavy block borrows
+  time from a light one (latency 2.7 ms instead of 1.3), and overload makes the
+  sound lighter before it stops. Host tests and emulation only.
+
 ## GUIDE-0.10-96K (development branch)
 
 - The models now run at the audio rate itself: 64 frames per block, no 2x

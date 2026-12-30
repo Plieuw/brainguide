@@ -225,7 +225,10 @@ into `dsp/warp.c`: two delay lines and up to six all-pass filters in one strong
 feedback loop, tuned to the note. What comes out also goes back into the bore,
 string or grid. Four wirings are divided over the models; two use plain delay
 lines instead of all-pass filters. The coefficients can follow the sound itself,
-and every round trip can come back higher or lower. The side resonators of the
+and in the creatures that float or climb (Xylem, Amoeba, Mycelium, Dandelion,
+Manta) every round trip can come back higher or lower. The lengths rest on octaves
+and fifths and cross over from one to the next, so a quick turn does not smear. How
+far the network may take over differs per creature (`tempers[]`). The side resonators of the
 vector waveguide now change length by up to three octaves either way, and their
 coupling runs from inverted to several times the original. The amount grows with
 the square of the knob: up to halfway the pitch stays within 25 cents, and beyond
@@ -366,7 +369,7 @@ until the power goes. It is meant to be photographed.
 | 2 STRAY IRQ | An interrupt nobody asked for; X is its exception number |
 | 3 SCREEN STUCK | The foreground did not come round for two seconds |
 | 4 SOUND STUCK | No audio block for a third of a second |
-| 5 TOO HEAVY | Most blocks came late for about a tenth of a second |
+| 5 TOO HEAVY | Most blocks came late for about a tenth of a second, with old notes, reverb, feedback points and network already put aside |
 | 6 NO CLOCK | A clock did not start; X counts the waits in `clocks()` |
 | 7 DMA ERROR | The transfer to the converter failed |
 

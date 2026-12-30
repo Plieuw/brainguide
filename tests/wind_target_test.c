@@ -12,7 +12,7 @@
 #define GPIOE 0x58021000u
 #define GPIOD 0x58020C00u
 #define SPI3 0x40003c00u
-#define WORDS 256u
+#define WORDS 512u
 extern uint32_t bg_dma[];
 extern void main_loop(int);
 extern int bg_wind_service(void);
@@ -38,11 +38,13 @@ static uint16_t pin_value[3][20];
 static unsigned plugged,ee_bytes,ee_at,converted;
 static int dead_adc,dead_clock;
 static uint8_t settings[0x8000];
+static uint32_t spent,cost; /* the cycle counter, and what an interrupt takes */
 static unsigned ee_left,ee_writes,ee_dead;
 extern int32_t bg_target_knob(unsigned);
 extern int bg_target_calibrated(void);
 extern int bg_target_reverb(void);
 extern int32_t bg_target_space(unsigned);
+extern unsigned bg_target_lighter(void);
 static int adc_of(uint32_t a){return a>=ADC1&&a<ADC1+0x100u?0:a>=ADC2&&a<ADC2+0x100u?1:a>=ADC3&&a<ADC3+0x100u?2:-1;}
 static const uint32_t adc_base[3]={ADC1,ADC2,ADC3};
 volatile uint32_t *reg(uint32_t a){
@@ -62,6 +64,7 @@ volatile uint32_t *reg(uint32_t a){
         }
         return &temporary;
     }
+    if(a==0xE0001004u){spent+=cost;temporary=spent;return &temporary;}
     if(a==I2C1+0x18u){temporary=ee_dead?0u:0x66u;return &temporary;}
     if(a==I2C1+0x24u){temporary=settings[ee_at++&0x7fffu];return &temporary;}
     return cell(a);
@@ -122,7 +125,7 @@ static void block(unsigned flag){
         assert(abs((int)(int16_t)w)<=27000);
     }
 }
-static void blocks(unsigned n){for(unsigned i=0;i<n;++i)block(i&1u?0x800u:0x400u);}
+static void blocks(unsigned n){for(unsigned i=0;i<n;i+=2)block(i&2u?0x800u:0x400u);} /* two at a time */
 /* Reads the error screen back by drawing the same words with the same letters. */
 static int says(const char *word,unsigned x,unsigned row,unsigned big){
     static uint8_t want[1024];static bg_crash none;unsigned n=0;(void)none;
@@ -229,21 +232,22 @@ int main(void){
     *cell(GPIOD+0x10u)=0;blocks(110);
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);
     assert(bg_wind_selected()==BG_WIND_MODELS);
-    /* A harmless FIFO flag goes by. A late block costs the reverb, not the sound;
-     * only a run of them stops it, and then the display says so. */
+    /* A harmless FIFO flag goes by. A late block costs old notes, a second the
+     * reverb, not the sound; only a long run of them stops it, and then the display says so. */
     uint32_t before[WORDS];
     block(0x400u|0x40u);
     memcpy(before,bg_dma,sizeof before);
     *cell(DMA2)=0xc00u;assert(bg_wind_service()==1&&!(*cell(GPIOE+0x14u)&(1u<<11)));
     assert(!memcmp(before,bg_dma,sizeof before));             /* neither half touched */
-    /* The reverb stays away on this model and is back on the next. */
+    assert(bg_target_reverb()&&bg_target_lighter()==1);blocks(60);*cell(DMA2)=0xc00u;assert(bg_wind_service()==1);
+    /* The reverb stays away on this model and is back on the next, or sooner when it is easy. */
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(200);(void)bg_display_service();assert(!bg_target_reverb());
     PRESS(1u<<9,60);(void)bg_display_service();assert(bg_target_reverb());
     for(unsigned i=0;i<9;++i)PRESS(1u<<9,60);
     assert(bg_wind_selected()==BG_WIND_MODELS&&bg_target_reverb());
     blocks(200);while(bg_display_service()){}
     unsigned run=1;for(*cell(DMA2)=0xc00u;bg_wind_service()==1;*cell(DMA2)=0xc00u)++run;
-    assert(run>50&&run<70&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
+    assert(run>100&&run<170&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
     pixels=0;assert(bg_display_service()==1&&pixels==1024&&!bg_display_service());
     show("a run of late blocks");assert(says("ERROR 5",0,0,2)&&says("TOO HEAVY",0,2,1)&&says("MODEL 11",0,6,1));
     *cell(DMA2)=0x400u;assert(bg_wind_service()==-1&&!*cell(DMA2));   /* or it would interrupt for ever */
@@ -301,6 +305,18 @@ int main(void){
         /* A memory that does not answer: it plays, from the start. */
         ee_dead=1;POWER(both);WAIT(12000);assert(!ee_writes&&bg_wind_selected()==0&&!bg_target_calibrated());ee_dead=0;
         puts("Model and space survive the power; calibration untouched, and spared.");
+    }
+    /* Too much to do: one thing after the other is put aside, and comes back. */
+    {
+        used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(200);
+        assert(bg_target_lighter()==0);
+        cost=2u*255000u;blocks(4);assert(bg_target_lighter()==1);blocks(400);assert(bg_target_lighter()==2);
+        cost=2u*200000u;blocks(2000);assert(bg_target_lighter()==2);blocks(4000);for(unsigned i=0;i<4;++i)(void)bg_display_service();
+        blocks(8000);assert(bg_target_lighter()==0);
+        cost=2u*255000u;blocks(3000);assert(bg_target_lighter()==4&&!(*cell(GPIOE+0x14u)&(1u<<11))); /* and it still plays */
+        unsigned n=0;while(n<200){*cell(DMA2)=0xc00u;++n;if(bg_wind_service()<0)break;}
+        assert(n>40&&n<80);                                 /* nothing left to put aside: now it stops and says so */
+        cost=0;*cell(DMA2)=0;puts("Overload: puts things aside one by one, takes them back, stops only at the very end.");
     }
     /* A crystal that never starts. */
     used=0;dead_clock=1;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);pixels=0;main_loop(1);

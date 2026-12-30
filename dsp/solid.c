@@ -109,14 +109,15 @@ static unsigned node(const bg_solid *s,const solid *p,int32_t percent,int32_t tu
 uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){
     const solid *p=&solids[s->model];
     if(!f)return s->pitch;
-    const uint32_t top=p->kind==SKIN?(s->model==3u?225000u:660000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
+    const uint32_t top=p->kind==SKIN?(s->model==3u?225000u:430000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
         p->rows==7u?127000u:s->model==4u?99000u:107000u; /* below the note where the grid blows up */
     while(f>top)f/=2u;
     /* Long thin objects this low would swing further than the numbers reach. */
     while(f<(p->kind==BAR?90000u:p->kind==COIL?45000u:24000u))f*=2u;
     s->pitch=f;s->load=load_of(p,mod);
-    /* Grid steps at 12 to 48 kHz; the points between are interpolated. */
-    s->divider=(uint8_t)(p->kind==SKIN?(s->model==3u?f<150000u?8u:6u:f<300000u?8u:4u):p->kind==PLATE?4u:2u);
+    /* A skin at 24 kHz took all the time there is, so it goes no faster than 16.
+     * Grid steps at 12 to 48 kHz; the points between are interpolated. */
+    s->divider=(uint8_t)(p->kind==SKIN?(s->model==3u?f<150000u?8u:6u:f<300000u?8u:6u):p->kind==PLATE?4u:2u);
     const uint32_t rate=s->rate/s->divider;
     const int32_t half=(int32_t)(UINT64_C(3373259426)*f/((uint64_t)rate*1000u)); /* w T / 2 */
     const int64_t sn=sine(half);const int64_t want=(4*sn*sn)>>30;                /* Q30 */

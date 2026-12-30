@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.12-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.13-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -38,7 +38,8 @@ extern void sim_set(uint32_t a, uint32_t v);
 #define LO(p, n) WR((p) + BSRR, 1u << ((n) + 16))
 #ifdef BRAIN_WIND
 #define HALF_FRAMES 64u
-#define FRAMES (HALF_FRAMES * 2u)
+#define PARTS 2u           /* blocks at a time, so that a heavy one shares its time with a light one */
+#define FRAMES (HALF_FRAMES * PARTS * 2u)
 #else
 #define FRAMES BG_DEFAULT_LOOP_FRAMES /* 11 exact cycles on both channels */
 #endif
@@ -195,11 +196,13 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 static volatile uint32_t busy;
 static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
-#define BUILD "0.12"                     /* also in build.sh and release.json */
+#define BUILD "0.13"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
 static unsigned late;
+static unsigned lighter;                 /* how much was put aside to be in time, 0 to 4 */
+static uint32_t lighter_at,patience=3000;
 static volatile uint32_t turns;          /* of the foreground, for the monitor */
 static volatile unsigned rinse,crash_test;
 static uint32_t film;                    /* milliseconds into the opening film; zero once it is over */
@@ -323,7 +326,8 @@ static void wind_half(uint32_t *to){
         bg_wind_select(&wind,pending);
         bg_controls_selected(&controls,&wind);
         fade=32767u;  /* the new model starts from silence */
-        if(eased)rinse=1;  /* and may have the reverb back */
+        if(eased)rinse=1;  /* and may have everything back */
+        lighter=0;wind.thrift=0;patience=3000;late=0;
         indicator(wind.model);
     }
     for(unsigned n=0;n<HALF_FRAMES;++n){   /* the model runs at the converter's own rate */
@@ -341,17 +345,18 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;late=0;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
+    pending=0;fade=0;wind_fault=0;late=0;lighter=0;patience=3000;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
     reading[BG_IN_VOCT]=46810u;
-    panel();wind_half(bg_dma);wind_half(bg_dma+HALF_FRAMES*2u);
+    panel();for(unsigned i=0;i<2u*PARTS;++i)wind_half(bg_dma+i*HALF_FRAMES*2u);
     return 1;
 }
 unsigned bg_wind_selected(void){return wind.model;}
 #ifdef HOST
 int32_t bg_target_knob(unsigned k){return bg_wind_knob_value(&wind,k);}
+unsigned bg_target_lighter(void){return lighter;}
 int32_t bg_target_space(unsigned i){return controls.space[i];}
 int bg_target_reverb(void){return wind.space!=0;}
 int bg_target_calibrated(void){return controls.calibrated&&converters;}
@@ -607,19 +612,35 @@ static int stop_audio(int code){
     HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
     wind_fault=code;return -1;
 }
-/* A missed deadline is a click. The reverb goes first; only when most blocks
- * keep coming late, for about a tenth of a second, does the sound stop. */
+/* Too much to do: something goes, one thing at a time, what is missed least first.
+ * Old notes, the reverb, the feedback points and the partner, the network. */
+static void lighten(uint32_t apart){
+    if(lighter>=4u||(lighter&&halves-lighter_at<apart))return;
+    ++lighter;lighter_at=halves;busy=0;late=0;
+    if(lighter==2u&&!eased){eased=1;wind.space=0;}
+    wind.thrift=(uint8_t)(lighter>2u?lighter-1u:1u);
+}
+/* When it has been easy for a while it comes back, last one first. Each time it
+ * goes wrong again the wait is twice as long. */
+static void fuller(void){
+    if(!lighter||halves-lighter_at<patience||busy>BLOCK_CYCLES/100u*78u)return;
+    if(lighter==2u&&eased)rinse=1;
+    --lighter;lighter_at=halves;wind.thrift=(uint8_t)(lighter>2u?lighter-1u:lighter?1u:0u);
+    if(patience<48000u)patience*=2u;
+}
+/* A missed deadline is a click. Only when there is nothing left to put aside and
+ * most blocks still come late, for about a tenth of a second, does the sound stop. */
 static int missed(void){
-    if(!eased){eased=1;wind.space=0;busy=0;}
+    lighten(48u);
     late+=8u;
-    return late>=480u?stop_audio(BG_CRASH_HEAVY):1;
+    return lighter>=4u&&late>=480u?stop_audio(BG_CRASH_HEAVY):1;
 }
 int bg_wind_service(void){
     const uint32_t flags=RD(DMA2)&0xfc0u;
     if(wind_fault){WR(DMA2+0x08u,flags);return -1;} /* stopping sets a flag too; left alone it would call for ever */
     if(!flags)return 0;
     WR(DMA2+0x08u,flags);
-    ++halves;
+    halves+=PARTS;
     WR(0x58004800u,0xAAAAu);
     /* A transfer error stops the stream by itself. The FIFO flag (0x40) may come
      * up in direct mode without anything being wrong, so it is only cleared. */
@@ -628,15 +649,14 @@ int bg_wind_service(void){
     if((flags&0xc00u)==0xc00u)return missed();
     if(flags&0xc00u){
         const uint32_t began=RD(0xE0001004u);
-        keys();
-        wind_half(bg_dma+((flags&0x800u)?HALF_FRAMES*2u:0u));
-        const uint32_t took=RD(0xE0001004u)-began;
+        uint32_t *const to=bg_dma+((flags&0x800u)?HALF_FRAMES*PARTS*2u:0u);
+        for(unsigned i=0;i<PARTS;++i){keys();wind_half(to+i*HALF_FRAMES*2u);}
+        const uint32_t took=(RD(0xE0001004u)-began)/PARTS;
         if(RD(DMA2)&0xc00u)return missed();
         if(late)--late;
         busy=took>busy?took:busy-(busy>>9);
-        /* Too close to the limit: the reverb gives way before the sound breaks.
-         * Mycelium was seen at 90 on the module; the rest is for the display. */
-        if(busy>BLOCK_CYCLES/100u*96u&&!eased){eased=1;wind.space=0;busy=0;}
+        /* Too close to the limit: something gives way before the sound breaks. */
+        if(busy>BLOCK_CYCLES/100u*94u)lighten(300u);else fuller();
         return 1;
     }
     return 0;

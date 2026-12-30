@@ -27,11 +27,12 @@ static double bin(double f){
     }
     return hypot(a,b);
 }
-/* Offset of the strongest peak near the note. */
+/* Offset of the strongest peak near the note. A short thud has a broad one: when
+ * the note itself has nine tenths of it, that is the note. */
 static double cents(double f){
     double best=0,at=0;
     for(double c=-48;c<=48;c+=2){const double v=bin(f*pow(2,c/1200));if(v>best){best=v;at=c;}}
-    return at;
+    return bin(f)>best*.9?0:at;
 }
 int main(void){
     bg_panel p;
