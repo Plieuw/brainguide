@@ -34,7 +34,7 @@ PAGES = {
     "wind": {
         "VERSION": STOCK["version"],
         "SUBTITLE": "BrainGuide, dertig modellen, voor Behringer BRAINS met 1.0.3",
-        "AGREE": "Ik weet dat deze versie nog nooit op een module heeft gedraaid, dat hij veel harder is dan de testtoon en dat ik dit op eigen risico doe.",
+        "AGREE": "Ik weet dat dit experimentele firmware is, dat hij veel harder is dan de testtoon en dat ik dit op eigen risico doe.",
         "LISTEN": f"""<h2>4. Spelen</h2>
 <p><strong>Dit is veel harder dan de testtoon:</strong> tot negen keer de spanning. Zonder kabels begint het eerste model, Stentor, meteen te blazen. Draai de mixer heel langzaam open.</p>
 <ul>
