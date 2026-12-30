@@ -10,6 +10,7 @@
 #include "../../ui/vector_display.h"
 #include "../../ui/controls.h"
 #include "../../ui/crash.h"
+#include "../../ui/splash.h"
 #endif
 
 #ifdef HOST
@@ -200,6 +201,7 @@ static volatile int wind_fault;          /* the error code once the sound has st
 static unsigned late;
 static volatile uint32_t turns;          /* of the foreground, for the monitor */
 static volatile unsigned rinse,crash_test;
+static uint32_t film;                    /* milliseconds into the opening film; zero once it is over */
 static unsigned chord_latched;
 static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
@@ -317,7 +319,7 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;late=0;turns=0;rinse=0;crash_test=0;converters=0;jacks=0;jack_turn=0;
+    pending=0;fade=0;wind_fault=0;late=0;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
@@ -426,6 +428,18 @@ static void oled_send(void){
         for(unsigned x=0;x<128u;++x)oled(1,ui.frame[page*128u+x]);
     }
 }
+/* The film plays while the module already sounds. A button or a turned knob ends
+ * it, and so does whatever the display has to say. */
+static int opening(uint32_t ms){
+    static int16_t from[7];
+    if(film<400u)for(unsigned i=0;i<7u;++i)from[i]=controls.dial[i]; /* the knobs settle first */
+    int touched=stable_keys!=0u||show_load||eased==1u;
+    for(unsigned i=0;i<7u;++i){const int32_t d=controls.dial[i]-from[i];if(d>2500||d<-2500)touched=1;}
+    film+=ms;
+    if(touched||!bg_splash_draw(ui.frame,film)){film=0;return 0;}
+    oled_send();
+    return 1;
+}
 /* The error screen, from whatever state the program is in. frame: what the
  * processor put on the stack, or zero. Stays until the power goes. */
 #ifndef HOST
@@ -494,6 +508,7 @@ int bg_display_service(void){
     }
     if(passed<50u)return 0;                 /* 2/3 ms each */
     before+=passed;
+    if(film&&opening(passed*2u/3u))return 1;
     bg_ui_input in;
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);

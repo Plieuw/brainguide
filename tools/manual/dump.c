@@ -14,7 +14,7 @@ static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space
         for(unsigned i=0;i<3000u;++i)(void)bg_wind_tick(&wind);
         bg_solid_shape(&wind.solid,surface);in.surface=surface;
     }
-    bg_ui_init(&ui);for(unsigned i=0;i<70u;++i){bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
+    bg_ui_init(&ui);for(unsigned i=0;i<70u;++i){ui.path=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
     fwrite(ui.frame,1,1024,f);
 }
 /* 0 asleep, 1 awake, 2 just hit far too hard. */
@@ -23,7 +23,7 @@ static void mood(FILE *f,unsigned m,int how){
     for(unsigned i=0;i<73u;++i){
         if(i==71u&&how==2){in.energy=65535;in.effort=32767;for(unsigned k=0;k<81u;++k)bent[k]=40;in.surface=bent;}
         if(i>=20u&&how==1)in.energy=9000;
-        bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}
+        ui.path=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}
     }
     fwrite(ui.frame,1,1024,f);
 }

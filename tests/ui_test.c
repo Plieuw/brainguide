@@ -8,7 +8,8 @@ static bg_ui u;
 static uint8_t keep[BG_ALL_MODELS][1024];
 static unsigned lit(const uint8_t *f){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=(f[i]>>k)&1u;return n;}
 static unsigned differ(const uint8_t *a,const uint8_t *b){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=((a[i]^b[i])>>k)&1u;return n;}
-static void frames(bg_ui_input *in,unsigned n){while(n--){bg_ui_begin(&u,in,33);while(bg_ui_raster(&u,8)){}}}
+static int roam;   /* zero: hold the travellers in the middle, to compare pictures */
+static void frames(bg_ui_input *in,unsigned n){while(n--){if(!roam)u.path=0;bg_ui_begin(&u,in,33);while(bg_ui_raster(&u,8)){}}}
 int main(void){
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
@@ -41,6 +42,17 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
+    /* Whoever can move goes round and is never quite gone; the rest stays put. */
+    unsigned travellers=0;roam=1;
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0};unsigned fewest=9999,far=0;
+        bg_ui_init(&u);frames(&in,60);
+        for(unsigned i=0;i<1500;++i){frames(&in,1);const unsigned n=lit(u.frame);if(n<fewest)fewest=n;if(u.path>far)far=u.path;}
+        if(!far)continue;
+        ++travellers;if(fewest<60)printf("%s: %u pixels at least\n",bg_wind_info(m)->name,fewest);
+        assert(far>150u*8000u&&fewest>20);
+    }
+    printf("%u creatures go round\n",travellers);assert(travellers==11);
     for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
     printf("Vector display: up to %u lines; at least %u pixels lit, %u moving, %u per knob. Passed.\n",most,least,moved,turned);
 }

@@ -6,7 +6,7 @@ CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c
 WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/cross.h core/critter.h dsp/fixed.h dsp/blep.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test ui-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page guide-page clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test ui-test splash-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page guide-page clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -163,6 +163,13 @@ build/controls_test: tests/controls_test.c ui/controls.c ui/controls.h $(WIND_SR
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/controls_test.c -lm -o $@
 
+splash-test: build/splash_test
+	./build/splash_test
+
+build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h core/sine.c core/allpass.c
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -I. ui/splash.c core/sine.c core/allpass.c tests/splash_test.c -o $@
+
 ui-test: build/ui_test
 	./build/ui_test
 
@@ -180,9 +187,9 @@ build/overlap_test: tests/overlap_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c cor
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
-build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/splash.c ui/splash.h ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/crash.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/crash.c ui/splash.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
 
 # Offline preview only: no USB write or bootloader replacement.
 firmware:

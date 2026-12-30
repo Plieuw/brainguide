@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "../core/wind.h"
 #include "../ui/crash.h"
+#include "../ui/splash.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -133,6 +134,7 @@ int main(void){
     static const float cal[8][2]={{.025f,-1.03f},{25.71f,-60.f},{0,-60.f},{0,-1.f},{0,-1.6f},{0,-1.6f},{.4f,-.6f},{.49f,-.6f}};
     for(unsigned i=0;i<8;++i){put(0x40+10*i,cal[i][0]);put(0x44+10*i,cal[i][1]);}
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
+    *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
     main_loop(1);
     assert(bg_target_calibrated());
     assert(bg_wind_selected()==0);
@@ -150,6 +152,16 @@ int main(void){
     assert(!bg_display_service());
     blocks(200);
     commands=0;assert(bg_display_service()==1&&pixels==1024&&commands==24&&!bits);
+    {   /* The film plays to its end while the sound goes on, then the model appears. */
+        static uint8_t film[1024];uint32_t at=130;unsigned frames=1;   /* about 200 halves of 2/3 ms */
+        while(at<140&&bg_splash_draw(film,at)&&memcmp(film,screen,1024))++at;
+        for(;;++frames){
+            assert(bg_splash_draw(film,at)&&!memcmp(film,screen,1024));
+            blocks(60);pixels=0;assert(bg_display_service()==1);at+=40;
+            if(!bg_splash_draw(film,at))break;
+        }
+        printf("Opening film over the wire: %u frames\n",frames);assert(at>=18200);
+    }
     unsigned lit=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)lit+=(screen[i]>>k)&1u;
     assert(lit>150&&lit<5000&&!bg_display_service());
     printf("Display: full frame over the wire, %u pixels lit\n",lit);
@@ -246,6 +258,13 @@ int main(void){
     show("the sound hangs");assert(pixels==1024&&says("ERROR 4",0,0,2));
     /* Both buttons for ten seconds: the same screen, on purpose. */
     used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(40);
+    {   /* A button ends the film. */
+        static uint8_t film[1024];blocks(1500);pixels=0;(void)bg_display_service();
+        uint32_t at=1000;while(at<1060&&bg_splash_draw(film,at)&&memcmp(film,screen,1024))++at;
+        assert(at<1060);
+        PRESS(1u<<10,60);*cell(GPIOD+0x10u)=1u<<9;blocks(60);pixels=0;(void)bg_display_service();*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);pixels=0;(void)bg_display_service();
+        for(at=1000;at<1300;++at){(void)bg_splash_draw(film,at);assert(memcmp(film,screen,1024));}
+    }
     *cell(GPIOD+0x10u)=0;blocks(14000);while(bg_display_service()){}
     pixels=0;blocks(1200);assert(bg_display_service()==1&&pixels==1024);show("asked for");assert(says("ERROR 0",0,0,2)&&says("TEST",0,2,1));
     /* A crystal that never starts. */

@@ -309,6 +309,20 @@ calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
 
+### Creatures that move
+
+Stentor, Earthworm, Jellyfish, Diatom, Lamprey, Moth, Amoeba, Fishbone, Tortoise,
+Manta and Beetle go round the display: out on one side, in on the other, and one
+round in three upside down. They start in the middle when chosen, and louder playing
+hurries them. Euglena always did. What has roots, or is part of somebody, stays.
+
+### Opening film
+
+At power on the display plays a film of 18 seconds: gnats gather into a brain that goes for a run, ants
+carry the name in, a bumblebee tows the maker's banner, and the garden looks on. The
+module makes sound from the start. Any button or turned knob ends the film (the
+button also does its own work), and an error screen goes before it.
+
 ### Error screen
 
 When the program stops, the outputs are muted and the display shows what is known,

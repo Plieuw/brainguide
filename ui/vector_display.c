@@ -548,6 +548,12 @@ static const char *const letters[26]={
     "000516364540","002640","0016233640","0046 4006","002340 2326","00400646"};
 static const char *const digits[10]={"103041453616050110 0541","112026 1636","013040420646 0110","00402242453616 0516","3630034304","400003324345361605",
     "4010010516364543320304","004026","12011030414233130405163645443313","42311001021343 4335260616"};
+/* Whoever can move goes round: out on one side and in on the other, one round in
+ * three upside down. Pixels a second at rest, to the right or, below zero, to the
+ * left; heads first where a head points sideways. Playing louder hurries them. */
+#define ROUND 150      /* pixels to come round: the widest of them and some air */
+#define STRIDE 8000u
+static const int8_t pace[BG_ALL_MODELS]={7,-12,-9,0,10,0,0,0,-10,0, 0,0,0,0,0,0,20,6,0,0, 0,-17,5,0,0,0,0,-15,13,0};
 static void text(bg_ui *u,const char *s,int32_t x,int32_t y){
     for(;*s;++s,x+=6*PX){
         const char c=*s>='a'?(char)(*s-32):*s;
@@ -572,7 +578,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(ms>100u)ms=100u;
     if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<4u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
-        u->model=in->model;u->label=5;u->label_ms=1600;
+        u->model=in->model;u->label=5;u->label_ms=1600;u->path=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
         if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
@@ -599,6 +605,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->time+=ms;
     /* Louder playing turns the scene faster. */
     u->turn+=ms*(3u+(uint32_t)u->energy/1600u);
+    u->path=(u->path+ms*(uint32_t)(pace[u->model]<0?-pace[u->model]:pace[u->model])*(8u+(uint32_t)u->energy/1600u))%(3u*ROUND*STRIDE);
     for(unsigned i=0;i<sizeof u->frame;++i)u->frame[i]=0;
     u->count=u->drawn=0;
     if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=in->surface[i];
@@ -629,27 +636,37 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         add(u,all,(pt){96*PX,58*PX},(pt){x,58*PX},0);
     }
 }
+static void stroke(uint8_t *frame,const bg_ui_segment *s,int32_t along,int over){
+    int32_t x=((s->x0+8)>>4)+along,y=(s->y0+8)>>4;
+    int32_t x1=((s->x1+8)>>4)+along,y1=(s->y1+8)>>4;
+    if(over){y=63-y;y1=63-y1;}
+    if((x<0&&x1<0)||(y<0&&y1<0)||(x>127&&x1>127)||(y>63&&y1>63))return;
+    const int32_t dx=x1>x?x1-x:x-x1,dy=y1>y?y-y1:y1-y,sx=x<x1?1:-1,sy=y<y1?1:-1;
+    int32_t err=dx+dy;
+    for(;;){
+        /* Dots sit on a fixed grid, so they do not crawl along the line. */
+        const int32_t gx=x-along;
+        if((uint32_t)x<128u&&(uint32_t)y<64u&&(!s->gap||s->gap==ERASE||(s->gap==1?!((gx+y)&1):!((gx+2*y)&3)))){
+            uint8_t *const at=&frame[(y>>3)*128+x];const uint8_t bit=(uint8_t)(1u<<(y&7));
+            *at=s->gap==ERASE?(uint8_t)(*at&~bit):(uint8_t)(*at|bit);
+        }
+        if(x==x1&&y==y1)break;
+        const int32_t e2=2*err;
+        if(e2>=dy){err+=dy;x+=sx;}
+        if(e2<=dx){err+=dx;y+=sy;}
+    }
+}
 int bg_ui_raster(bg_ui *u,unsigned n){
+    const int32_t gone=u->shift?0:(int32_t)(u->path/STRIDE),lap=gone/ROUND,here=gone%ROUND,way=pace[u->model]<0?-1:1;
     while(n--&&u->drawn<u->count){
         if(u->drawn==u->scene)for(unsigned i=0;i<128u;++i){ /* clear a strip for the label */
             u->frame[6u*128u+i]&=0x1fu;u->frame[7u*128u+i]=0;
         }
         const bg_ui_segment *s=&u->line[u->drawn++];
-        int32_t x=(s->x0+8)>>4,y=(s->y0+8)>>4;
-        const int32_t x1=(s->x1+8)>>4,y1=(s->y1+8)>>4;
-        if((x<0&&x1<0)||(y<0&&y1<0)||(x>127&&x1>127)||(y>63&&y1>63))continue;
-        const int32_t dx=x1>x?x1-x:x-x1,dy=y1>y?y-y1:y1-y,sx=x<x1?1:-1,sy=y<y1?1:-1;
-        int32_t err=dx+dy;
-        for(;;){
-            /* Dots sit on a fixed grid, so they do not crawl along the line. */
-            if((uint32_t)x<128u&&(uint32_t)y<64u&&(!s->gap||s->gap==ERASE||(s->gap==1?!((x+y)&1):!((x+2*y)&3)))){
-                uint8_t *const at=&u->frame[(y>>3)*128+x];const uint8_t bit=(uint8_t)(1u<<(y&7));
-                *at=s->gap==ERASE?(uint8_t)(*at&~bit):(uint8_t)(*at|bit);
-            }
-            if(x==x1&&y==y1)break;
-            const int32_t e2=2*err;
-            if(e2>=dy){err+=dy;x+=sx;}
-            if(e2<=dx){err+=dx;y+=sy;}
+        if(u->drawn>u->scene)stroke(u->frame,s,0,0);
+        else{
+            stroke(u->frame,s,way*here,lap==1);
+            if(here)stroke(u->frame,s,way*(here-ROUND),lap==0); /* the next round comes in as this one leaves */
         }
     }
     return u->drawn<u->count;
