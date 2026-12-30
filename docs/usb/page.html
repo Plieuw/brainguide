@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BrainGuide SINE-0.1: testtoon</title>
+<title>BrainGuide @VERSION@</title>
 <style>
 :root{color-scheme:dark;--bg:#141716;--panel:#1d211f;--line:#353c37;--fg:#e8eee8;--muted:#a9b5ad;--accent:#b9fa98;font:16px/1.5 system-ui,sans-serif}
 *{box-sizing:border-box}body{background:var(--bg);color:var(--fg);margin:0}main{max-width:620px;margin:0 auto;padding:44px 22px 40px}
@@ -17,7 +17,7 @@ progress{width:100%;accent-color:var(--accent);height:12px;margin-top:10px}summa
 </style>
 </head>
 <body><main>
-<header><div class="mark" aria-hidden="true">∿</div><div><h1>SINE-0.1</h1><p>BrainGuide-testtoon voor Behringer BRAINS met 1.0.3</p></div></header>
+<header><div class="mark" aria-hidden="true">∿</div><div><h1>@VERSION@</h1><p>@SUBTITLE@</p></div></header>
 
 <section class="live"><p id="status" role="status" aria-live="polite">Pagina laden…</p><p id="message" class="quiet"></p><progress id="progress" max="1" value="0" aria-label="Voortgang" hidden></progress></section>
 
@@ -38,21 +38,14 @@ progress{width:100%;accent-color:var(--accent);height:12px;margin-top:10px}summa
 </section>
 
 <section>
-<h2>3. Testtoon erop zetten</h2>
-<p>Dit wist de fabrieksfirmware en zet SINE-0.1 ervoor in de plaats. Het duurt een paar minuten, waarvan één minuut wachten. Laat kabel en stroom met rust tot er Klaar staat.</p>
-<label class="tick"><input id="agree" type="checkbox"><span>Ik weet dat deze firmware nog nooit op een module heeft gedraaid en dat ik dit op eigen risico doe.</span></label>
-<button id="install" disabled>Wis en zet SINE-0.1 erop</button>
+<h2>3. Erop zetten</h2>
+<p>Dit wist wat er nu op de module staat en zet @VERSION@ ervoor in de plaats. Het duurt een paar minuten, waarvan één minuut wachten. Laat kabel en stroom met rust tot er Klaar staat.</p>
+<label class="tick"><input id="agree" type="checkbox"><span>@AGREE@</span></label>
+<button id="install" disabled>Wis en zet @VERSION@ erop</button>
 </section>
 
 <section>
-<h2>4. Luisteren</h2>
-<p>Draai de mixer langzaam open. Zo hoort het:</p>
-<ul>
-<li>OUT 1 en OUT 2 geven allebei een zachte, zuivere toon van 440 Hz (een A).</li>
-<li>De toon stopt niet en verandert niet. Knoppen en jacks doen niets.</li>
-<li>Het scherm en de lampjes worden niet aangestuurd. Een donker scherm is dus goed.</li>
-</ul>
-<p class="quiet">Geen toon? Zet het rack een keer uit en aan. Blijft het stil, zet dan het origineel terug.</p>
+@LISTEN@
 </section>
 
 <section>

@@ -38,7 +38,7 @@ jobs:
           if-no-files-found: error
   brains-preview:
     needs: host
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # GCC 13.2: the compiler the load was measured with
     steps:
       - uses: actions/checkout@v4
       - name: Install GNU Arm embedded toolchain
@@ -55,10 +55,10 @@ jobs:
           name: BrainGuide-GUIDE-0.10-96K-PREVIEW-UNTESTED
           path: build/brains/
           if-no-files-found: error
-      - run: make sine-page
-      - name: Archive the install page of the test tone (not device tested)
+      - run: make sine-page guide-page
+      - name: Archive the install pages
         uses: actions/upload-artifact@v4
         with:
-          name: BrainGuide-SINE-0.1-install-page-UNTESTED
-          path: build/BrainGuide_SINE-0.1_install.html
+          name: BrainGuide-install-pages
+          path: build/BrainGuide_*_install.html
           if-no-files-found: error

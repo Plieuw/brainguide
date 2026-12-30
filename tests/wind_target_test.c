@@ -191,11 +191,24 @@ int main(void){
     *cell(GPIOD+0x10u)=0;blocks(110);
     *cell(GPIOD+0x10u)=1u<<9;blocks(110);
     assert(bg_wind_selected()==BG_WIND_MODELS);
-    *cell(DMA2)=0xc00u;assert(bg_wind_service()==-1);assert(*cell(GPIOE+0x14u)&(1u<<11));
+    /* A harmless FIFO flag goes by. A late block costs the reverb, not the sound;
+     * only a run of them stops it, and then the display says so. */
+    uint32_t before[WORDS];
+    block(0x400u|0x40u);
+    memcpy(before,bg_dma,sizeof before);
+    *cell(DMA2)=0xc00u;assert(bg_wind_service()==1&&!(*cell(GPIOE+0x14u)&(1u<<11)));
+    assert(!memcmp(before,bg_dma,sizeof before));             /* neither half touched */
+    blocks(200);while(bg_display_service()){}
+    unsigned run=1;for(*cell(DMA2)=0xc00u;bg_wind_service()==1;*cell(DMA2)=0xc00u)++run;
+    assert(run>50&&run<70&&(*cell(GPIOE+0x14u)&(1u<<11))&&!(*cell(DMA2+0x28u)&1u));
+    pixels=0;assert(bg_display_service()==1&&pixels==1024&&!bg_display_service());
+    *cell(DMA2)=0x400u;assert(bg_wind_service()==-1);
     puts("Wind target: all 30 button choices, indicator banks, chord, wraparound, active-half isolation, DMA overrun mute passed.");
     /* Broken converters or an empty settings memory: it still plays, at noon. */
     dead_adc=1;settings[0x90]=0xff;*cell(DMA2)=0;used=0;
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);
+    *cell(DMA2)=0x200u;assert(bg_wind_service()==-1&&(*cell(GPIOE+0x14u)&(1u<<11)));
+    *cell(DMA2)=0;used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);
     assert(!bg_target_calibrated()&&(*cell(GPIOE+0x14u)&(1u<<11))==0);
     blocks(200);for(unsigned k=0;k<4;++k)assert(bg_target_knob(k)==0);
     puts("Falls back to noon without converters or calibration.");

@@ -43,5 +43,6 @@ if manifest.get("modelCount"):
                 raise ValueError(f"{demo.name}: incorrect audition format")
         shutil.copy2(demo, OUT / "demos" / demo.name)
 shutil.copy2(ROOT / "build" / "BrainGuide_SINE-0.1_install.html", OUT / "sine.html")
+shutil.copy2(ROOT / "build" / f"BrainGuide_{manifest['version']}_install.html", OUT / "guide.html")
 (OUT / ".nojekyll").touch()
 print("Installer staged; installation approved:", manifest["installApproved"])

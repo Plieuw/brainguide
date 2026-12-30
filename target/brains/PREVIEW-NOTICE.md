@@ -1,7 +1,7 @@
 # BrainGuide GUIDE-0.10-96K / SINE-0.1 engineering previews
 
 Experimental STM32H750 RAM application for Behringer BRAINS, based on public
-BRAINIAC hardware documentation. No physical-device test of BrainGuide.
+BRAINIAC hardware documentation. SINE-0.1 runs on one module; the full firmware is untested on hardware.
 Do not install until exact board compatibility and the complete, version-matched
 original application + resource recovery pair have been confirmed. Installation
 replaces external contents; the manufacturer loader and calibration EEPROM

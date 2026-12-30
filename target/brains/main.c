@@ -188,7 +188,8 @@ static unsigned eased;
 #define BLOCK_CYCLES 266722u
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
-static int wind_fault;
+static volatile int wind_fault;          /* 1: just stopped, 2: and the display says so */
+static unsigned late;
 static unsigned chord_latched;
 static void short_wait(void){for(volatile unsigned i=0;i<40u;++i){}}
 uint32_t bg_model_indicator_word(unsigned model){
@@ -304,7 +305,7 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;converters=0;jacks=0;jack_turn=0;
+    pending=0;fade=0;wind_fault=0;late=0;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
@@ -331,7 +332,10 @@ static void oled(unsigned data,uint8_t byte){
     HI(GPIOB,12);
 }
 static void rest(unsigned ms){
-    for(unsigned i=0;i<ms*1600u;++i)short_wait();
+    for(unsigned i=0;i<ms;++i){
+        for(unsigned k=0;k<1600u;++k)short_wait();
+        WR(0x58004800u,0xAAAAu);           /* the watchdog, if the loader left one on */
+    }
 }
 static void analog(uint32_t port,uint32_t n){pin(port,n,3);WR(port+0x0Cu,RD(port+0x0Cu)&~(3u<<(2u*n)));}
 static int converter_on(uint32_t adc,uint32_t channels){
@@ -408,7 +412,8 @@ static void oled_start(void){
 int bg_display_service(void){
     static uint32_t before;
     const uint32_t passed=halves-before;
-    if(passed<50u)return 0;                 /* 2/3 ms each */
+    const int stopped=wind_fault==1;        /* the audio clock stands still then: draw once more */
+    if(passed<50u&&!stopped)return 0;       /* 2/3 ms each */
     before+=passed;
     bg_ui_input in;
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
@@ -418,7 +423,8 @@ int bg_display_service(void){
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
     static char load[]="CPU 00";
-    if(show_load){
+    if(stopped){wind_fault=2;bg_ui_notice(&ui,"TOO HEAVY");}
+    else if(show_load){
         const uint32_t percent=busy/(BLOCK_CYCLES/100u);
         load[4]=(char)('0'+(percent>99u?9u:percent/10u));load[5]=(char)('0'+(percent>99u?9u:percent%10u));
         bg_ui_notice(&ui,load);
@@ -432,27 +438,36 @@ int bg_display_service(void){
     }
     return 1;
 }
+static int stop_audio(void){
+    HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
+    wind_fault=1;return -1;
+}
+/* A missed deadline is a click. The reverb goes first; only when most blocks
+ * keep coming late, for about a tenth of a second, does the sound stop. */
+static int missed(void){
+    if(!eased){eased=1;wind.space=0;busy=0;}
+    late+=8u;
+    return late>=480u?stop_audio():1;
+}
 int bg_wind_service(void){
     if(wind_fault)return -1;
     const uint32_t flags=RD(DMA2)&0xfc0u;
     if(!flags)return 0;
     WR(DMA2+0x08u,flags);
     ++halves;
-    /* Both halves pending or transfer errors mean a missed deadline.
-     * Fail muted rather than overwrite a half currently playing. */
-    if((flags&0x340u)||((flags&0xc00u)==0xc00u)){
-        HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
-        wind_fault=1;return -1;
-    }
+    WR(0x58004800u,0xAAAAu);
+    /* A transfer error stops the stream by itself. The FIFO flag (0x40) may come
+     * up in direct mode without anything being wrong, so it is only cleared. */
+    if(flags&0x300u)return stop_audio();
+    /* Both halves pending: which one plays is unknown, so leave both alone. */
+    if((flags&0xc00u)==0xc00u)return missed();
     if(flags&0xc00u){
         const uint32_t began=RD(0xE0001004u);
         keys();
         wind_half(bg_dma+((flags&0x800u)?HALF_FRAMES*2u:0u));
-        if(RD(DMA2)&0xfc0u){
-            HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
-            wind_fault=1;return -1;
-        }
         const uint32_t took=RD(0xE0001004u)-began;
+        if(RD(DMA2)&0xc00u)return missed();
+        if(late)--late;
         busy=took>busy?took:busy-(busy>>9);
         /* Too close to the limit: the reverb gives way before the sound breaks. */
         if(busy>BLOCK_CYCLES/100u*90u&&!eased){eased=1;wind.space=0;busy=0;}

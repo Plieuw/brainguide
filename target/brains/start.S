@@ -55,6 +55,11 @@ reset:
     isb
     ldr r0, =0xe000e010      /* SysTick off */
     str r1, [r0]
+#ifdef BRAIN_WIND
+    ldr r0, =0xe000ed04      /* from BRAINIAC: a waiting SysTick or PendSV forgotten */
+    mov r2, #0x0a000000
+    str r2, [r0]
+#endif
     ldr r0, =0xe000ed08      /* vector table */
     ldr r2, =0x24000000
     str r2, [r0]
@@ -105,7 +110,17 @@ reset:
     str r7, [r0]
     dsb
     isb
-7:
+7:  /* From BRAINIAC: every interrupt the loader left behind (it ran USB) off and
+     * forgotten. All but the audio one lead to fault, which would be silence. */
+    ldr r0, =0xe000e180
+    mov r1, #0xffffffff
+    movs r3, #8
+8:  str r1, [r0, #0x100]
+    str r1, [r0], #4
+    subs r3, r3, #1
+    bne 8b
+    dsb
+    isb
 #endif
     ldr r0, =__bss_start
     ldr r1, =__bss_end

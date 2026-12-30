@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The page of the test tone. tools/build_sine_page.py puts this, the modules it
+// The install pages. tools/build_install_page.py puts this, the modules it
 // imports and the firmware into one file, which also works from the disk.
 import {matches,validPair} from '../installer/checks.mjs';
 import {BrowserLink,identify,writeIdentified,usbFilter} from '../installer/transport.mjs';
@@ -90,7 +90,7 @@ async function pick(){
 $('connect').addEventListener('click',connect);
 $('agree').addEventListener('change',refresh);
 $('stock').addEventListener('change',pick);
-$('install').addEventListener('click',()=>run(firmware,release.version,'SINE-0.1 staat erop en de module start opnieuw. Ga naar stap 4.'));
+$('install').addEventListener('click',()=>run(firmware,release.version,release.version+' staat erop en de module start opnieuw. Ga naar stap 4.'));
 $('restore').addEventListener('click',()=>run(stock,'origineel','De originele bestanden staan erop en de module start opnieuw.'));
 $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('log').textContent);$('copy').textContent='Gekopieerd';}

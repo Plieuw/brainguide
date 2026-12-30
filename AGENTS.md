@@ -4,9 +4,10 @@ State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
 the owner says so. Version string `GUIDE-0.10-96K`.
 
-**Nothing in this repository has ever run on a module.** All claims below come
-from host tests, emulation and reading. Do not write otherwise until the owner
-reports a result.
+**Only the SINE-0.1 test tone has run on a module.** The owner installed it with
+our page on 30 December 2026 and reports that it works. The full firmware has
+not; all claims about it come from host tests, emulation and reading. Do not
+write otherwise until the owner reports a result.
 
 ## What it is
 
@@ -142,7 +143,8 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 
 ```
 make firmware-sine     quiet 440 Hz test build
-make sine-page         one HTML file that installs it over USB, for the owner's first hardware test
+make sine-page         one HTML file that installs it over USB
+make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
      panel-test ui-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
@@ -203,10 +205,12 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
    then SINE, then this build with the mixer closed.
 2. Read back: pitch at 0 V, real load, gate voltages, output level, button feel,
    any NO CAL, NO KNOBS or REVERB OFF notice.
-   The owner reports stock 1.0.3 on the module (30 December 2026) and asked for an
-   install page for SINE: `docs/sine/`, built by `make sine-page`. It is open on
-   the owner's word; connecting only identifies, erasing is a second button.
-3. The installer page of the full firmware stays locked (`docs/installer/release.json`,
+   The module had stock 1.0.3. SINE works on it (30 December 2026). The owner then
+   asked for a page for this firmware as well: `docs/usb/`, open on the owner's
+   word; connecting only identifies, erasing is a second button. The public pages
+   are built by the workflow on `main`, this firmware from a pinned commit of
+   this branch with GCC 13.2 (Ubuntu 24.04), the compiler used for measuring.
+3. The older installer page (`docs/index.html`) stays locked (`docs/installer/release.json`,
    `installApproved: false`) because the stock program hash is unknown. The test
    kit uses BRAINIAC's web installer with self-chosen files. That route is
    untested with our files.
@@ -219,6 +223,11 @@ itself off and the display says REVERB OFF. Hold BANK to read the load.
 
 ## Traps already met
 
+- The loader leaves interrupts on (it runs USB). `start.S` switches them all off
+  before `cpsie i`; without that the first one lands in `fault`: silence. SINE
+  never enables interrupts, so SINE working says nothing about this.
+- One late block used to mute the module for good. Now the reverb goes first,
+  and only a long run of late blocks stops the sound, with TOO HEAVY on screen.
 - `bg_hi_add` rounds down. In a grid that only integrates, take losses off with
   `x - bg_hi()`, or a constant push builds up and a plate never falls silent.
 - A loop that sings by itself needs `stamina` on struck models.

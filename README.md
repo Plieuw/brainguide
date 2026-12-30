@@ -65,6 +65,7 @@ make pack-test       # offline record format tests
 make firmware        # ARM cross-build of the GUIDE-0.10-96K experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 make sine-page       # one HTML file that installs SINE-0.1 from Chrome or Edge
+make guide-page      # the same for the full firmware
 ```
 
 The default archive is a host development library, not an update.
