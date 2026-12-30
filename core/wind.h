@@ -180,6 +180,8 @@ int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
 /* The same after everything else in the model has pulled at it, for a display. */
 /* Nonzero for models whose source is a hard-synced oscillator. */
 int bg_wind_synced(unsigned model);
+/* Where the organ in the feedback stands, +-32767; 0 at rest or when there is none. */
+int32_t bg_wind_gill(const bg_wind *w);
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);
 /* Short label for the display, or zero. */
 const char *bg_wind_knob_name(unsigned model,unsigned knob);

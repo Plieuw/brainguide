@@ -10,7 +10,7 @@
 #define TURN 65536
 typedef struct {int32_t x,y;} pt;
 /* Scene inputs: h, t, m, b are -100..100, e and hit 0..100. */
-typedef struct {bg_ui *u;int32_t h,t,m,b,e,hit,n;uint32_t a,time;} view;
+typedef struct {bg_ui *u;int32_t h,t,m,b,e,hit,n;uint32_t a,time;int32_t g;} view; /* g: the organ in the feedback, +-100 */
 static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 static int32_t S(int32_t a){return bg_sine_q15((uint32_t)a<<16)/2;}         /* +-16383, 65536 per turn */
 static int32_t C(int32_t a){return S(a+16384);}
@@ -131,7 +131,7 @@ static void ground(const view *v,int32_t seed,int tufts){
     }
 }
 static void stentor(const view *v){ /* Trumpet: the trumpet animalcule */
-    enum{K=14};pt side[2][K],all[2*K];const int32_t bell=230+v->h*13/10+v->e*2,lean=rs(90+v->m/2,(int32_t)v->a*2);
+    enum{K=14};pt side[2][K],all[2*K];const int32_t bell=230+v->h*13/10+v->e*2+v->g,lean=rs(90+v->m/2,(int32_t)v->a*2);
     for(int32_t i=0;i<K;++i){
         const int32_t y=960-i*56,w=16+bell*i*i*i/(K*K*K)+rs(10+v->t/12,i*7000-(int32_t)v->a*9)*(i>2),x=CX-120+lean*i*i/(K*K);
         side[0][i]=all[i]=(pt){x-w,y+i*3};side[1][i]=all[2*K-1-i]=(pt){x+w,y-i*3};
@@ -150,7 +150,7 @@ static void stentor(const view *v){ /* Trumpet: the trumpet animalcule */
 static void worm(const view *v){ /* Trombone: a worm that reaches and gathers */
     enum{K=26};pt up[K],dn[K];int32_t x=150;
     for(int32_t i=0;i<K;++i){
-        const int32_t sq=S(i*(4200+v->m*12)-(int32_t)v->a*6),w=(86+v->h/3+(sq*(34+v->e/3))/16384)*(i<3?i*2+3:i>K-4?(K-i)*2+2:9)/9;
+        const int32_t sq=S(i*(4200+v->m*12)-(int32_t)v->a*6),near=i-12-v->g/9,lump=v->g&&near>-4&&near<4?(16-near*near)*5:0,w=(86+v->h/3+lump+(sq*(34+v->e/3))/16384)*(i<3?i*2+3:i>K-4?(K-i)*2+2:9)/9;
         const int32_t y=CY+rs(150+v->t,i*2300+(int32_t)v->a*2);
         up[i]=(pt){x,y-w};dn[i]=(pt){x,y+w};
         x+=70-sq*(26+v->b/8)/16384;
@@ -163,7 +163,7 @@ static void worm(const view *v){ /* Trombone: a worm that reaches and gathers */
     }
 }
 static void medusa(const view *v){ /* Flugelhorn: a jellyfish */
-    const int32_t pulse=S((int32_t)v->a*4),w=360+v->h+pulse*(50+v->e)/16384,tall=250-pulse*(50+v->e/2)/16384+v->m/2;
+    const int32_t pulse=S((int32_t)v->a*4),w=360+v->h+pulse*(50+v->e)/16384+v->g,tall=250-pulse*(50+v->e/2)/16384+v->m/2-v->g/2;
     const pt c={CX+rs(120,(int32_t)v->a),420+rs(50,(int32_t)v->a*4+9000)};
     for(int32_t i=0;i<11;++i){ /* tentacles first, they hang behind */
         const pt r={c.x+(i-5)*w*2/11,c.y+20};
@@ -222,10 +222,13 @@ static void xylem(const view *v){ /* Panflute: sap rising through a stem */
         }
         const int32_t rise=(int32_t)((v->a*(3u+(uint32_t)i%3u)+(uint32_t)i*20000u)&65535u);
         const pt b={x+rs(w/3,rise*3),1020-rise*(1000-top)/65536};round_(v,b,24+v->e/5+v->hit/4,24+v->e/5+v->hit/4,8,1,0);
+        for(int32_t k=1;k<3&&v->g>k*6;++k){ /* the echo climbs after it */
+            const int32_t y=b.y+k*92,r=10+v->g/(k*5);if(y<1020)round_(v,(pt){x+rs(w/3,rise*3-k*9000),y},r,r,7,1,0);
+        }
     }
 }
 static void stoma(const view *v){ /* Clarinet: a pore between two guard cells */
-    const int32_t open=26+v->t/2+v->e+S((int32_t)v->a*5)*(20+v->e/2)/16384;
+    const int32_t open=26+v->t/2+v->e+S((int32_t)v->a*5)*(20+v->e/2)/16384+(v->g<0?v->g/5:v->g*3/2);
     for(int32_t i=0;i<10;++i){ /* wavy walls of the leaf around it */
         const int32_t a=i*TURN/10+3277,wave=70+v->b/3;pt o={CX+rc(560+v->h,a),CY+rs(350+v->h/2,a)},l=o;
         const pt e={CX+rc(1400+v->m*2,a),CY+rs(900,a)};
@@ -432,7 +435,7 @@ static int32_t height(const view *v,int32_t x,int32_t y){return 2*v->u->surface[
 static int32_t rim(const view *v,int32_t a,int32_t r){return height(v,4+(rc(r,a)+(C(a)>0?50:-50))/100,4+(rs(r,a)+(S(a)>0?50:-50))/100);}
 static void heart(const view *v){ /* Kick: a heart */
     static const int8_t out[22][2]={{2,-14},{8,-20},{16,-20},{22,-14},{23,-5},{20,5},{13,15},{4,24},{-4,28},{-9,25},{-16,15},{-21,5},{-22,-5},{-18,-13},{-11,-17},{-8,-26},{-3,-30},{3,-30},{6,-26},{4,-20},{0,-18},{0,-15}};
-    const int32_t beat=100+v->hit/4+v->e/9+S((int32_t)v->a*4)/2600;pt p[22];
+    const int32_t beat=100+v->hit/4+v->e/9+S((int32_t)v->a*4)/2600+v->g/4;pt p[22]; /* and the second beat */
     for(int32_t i=0;i<22;++i){const int32_t k=beat+height(v,(i*5)%9,i%9)/6+v->m/12;p[i]=(pt){CX+out[i][0]*(18+v->h/14)*k/100,CY+20+out[i][1]*16*k/100+(out[i][1]>10?v->m:0)};}
     for(int32_t s=0;s<3;++s){const pt b={CX+(s*110-90)*beat/100,CY-300};const int32_t a=49152+(s-1)*4200+v->t*8;limb(v,(pt){b.x-34,b.y},a,240,(s-1)*3000,300,0,3,0);limb(v,(pt){b.x+34,b.y},a,240,(s-1)*3000,300,0,3,0);}
     body(v,p,22,0);
@@ -470,7 +473,7 @@ static void tortoise(const view *v){ /* Tom: plates of a tortoise shell */
     }
 }
 static void eye(const view *v){ /* Tabla: an eye, heavy pupil */
-    const pt c={CX+rs(90,(int32_t)v->a)+v->b/2,CY};const int32_t R=330+v->h/3,pu=120+v->e+v->hit-v->t/2;
+    const pt c={CX+rs(90,(int32_t)v->a)+v->b/2,CY};const int32_t R=330+v->h/3,wide=120+v->e/3+v->hit/3-v->t/2+v->g*3/2,pu=wide<44?44:wide>R-70?R-70:wide;
     pt lid[26];for(int32_t i=0;i<13;++i){const int32_t x=-880+i*147,y=rs(430+v->m/2,i*32768/12);lid[i]=(pt){CX+x,CY+30-y};lid[25-i]=(pt){CX+x,CY+30+y*8/10};}
     for(int32_t i=0;i<34;++i){ /* fibres of the iris bend with the skin */
         const int32_t a=i*TURN/34,h=rim(v,a,300),in=pu+18+(i%3)*18;
@@ -555,7 +558,7 @@ static void manta(const view *v){ /* Steel Sheet: a manta ray on the wing */
     }
 }
 static void beetle(const view *v){ /* Anvil: a beetle in its armour */
-    const int32_t open=(v->hit*3/2+v->e/2)*12+v->m*16+1600,h=height(v,4,4)*3;const pt c={CX-40,CY};
+    const int32_t open=(v->hit*3/2+v->e/2)*12+v->m*16+1600+(v->g>0?v->g*14:v->g*6),h=height(v,4,4)*3;const pt c={CX-40,CY};
     for(int32_t s=-1;s<2;s+=2)for(int32_t i=0;i<3;++i){ /* legs, jointed */
         const int32_t w=rs(900+v->e*14,(int32_t)v->a*8+i*22000+s*9000),a=s*(9000+i*7000+v->t*10)+w;const pt b={c.x+230-i*190,c.y+s*150};
         const pt k=limb(v,b,a,240,0,0,0,1,0),e=limb(v,k,a+s*(i==0?-5200:5200),220+v->t/2,0,0,0,1,0);limb(v,e,a+s*(i==0?-1000:9000),80,0,0,0,1,0);line(v,(pt){b.x+24,b.y},(pt){k.x+16,k.y},0);
@@ -662,6 +665,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
     const int32_t strained=(in->shift?0:in->effort)-u->effort;
     u->effort+=strained/3?strained/3:strained;
+    const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
     u->time+=ms;
     /* Louder playing turns the scene faster. */
@@ -678,7 +682,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
     int32_t k4[4];for(unsigned i=0;i<4u;++i)k4[i]=in->shift?(2*in->space[i]-32767)*100/32767:u->knob[i]*100/32767;
     const view v={u,k4[0],k4[1],k4[2],k4[3],
-        u->energy*100/16384,u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time};
+        u->energy*100/16384,u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time,in->shift?0:u->gill*100/32767};
     if(in->shift)lung(&v);else scenes[u->model](&v);
     u->scene=u->count;
     if(!u->label_ms)return;

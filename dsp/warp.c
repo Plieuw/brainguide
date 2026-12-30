@@ -12,7 +12,7 @@ static int32_t pow2(int32_t x){ /* Q12, |x| < 7 */
     return whole>=0?y<<whole:y>>-whole;
 }
 void bg_warp_clear(bg_warp *w){
-    bg_word *p=(bg_word *)(void *)w;for(unsigned long i=0;i<sizeof *w/4u;++i)p[i]=0;
+    bg_word *p=(bg_word *)(void *)w;for(unsigned long i=0;i<(sizeof *w-sizeof w->late_line)/4u;++i)p[i]=0;
     w->length[0]=w->length[1]=w->goal[0]=w->goal[1]=w->next[0]=w->next[1]=200<<12;w->stretch=1;w->lift=w->raise=4096;w->stay=32767;
 }
 /* The nearest place to rest, once it is well past the middle between two. A loop
@@ -28,11 +28,12 @@ static int32_t fit(uint64_t q12){ /* octaves that do not fit fold back */
     while(q12<12u<<12)q12*=2u;
     return (int32_t)q12;
 }
-void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT]){
+void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT],const bg_gill *gill,int32_t turn){
     const int32_t feed=amount[BG_W_FEED],x=mag(feed);
     const int32_t wet=lim(x*3/2,0,29500);
     if(!wet&&!w->running)return;
-    if(!w->running){bg_warp_clear(w);w->running=1;}
+    if(!w->running){bg_warp_clear(w);w->running=1;w->open=gill->rest;if(gill->kind==BG_GILL_ECHO)bg_silence(w->late_line,w->late_line+BG_WARP_ECHO);}
+    w->gill=gill;w->note=step;w->turn=turn;
     w->wet_goal=wet;
     w->kind=(uint8_t)kind;w->stretch=(uint8_t)lim((int32_t)stretch,1,15);
     const int32_t left=32767-x,g=32560-mq(mq(mq(left,left),left),32560); /* quickly strong, never quite one */
@@ -45,7 +46,10 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     w->rung=rest_on(mq(amount[BG_W_SPAN],8192),w->rung,spans,9u);
     const uint64_t period=(UINT64_C(1)<<44)/(step?step:1u);
     const uint64_t span=(period*(uint32_t)pow2(w->rung))>>12;
-    w->goal[0]=fit(span);w->goal[1]=fit((span*ratio)>>12);
+    /* A low-pass holds the sound up a little; the line is that much shorter. */
+    const int32_t held=gill->kind==BG_GILL_LOW?(int32_t)((period*(uint32_t)pow2(-16*(gill->low+(gill->high-gill->low)*gill->rest/32767)))>>12)*2/9:0;
+    w->goal[0]=fit(span);if(w->goal[0]>held*2)w->goal[0]-=held;
+    w->goal[1]=fit((span*ratio)>>12);
 }
 static int32_t tap(const int16_t *line,unsigned at,int32_t q12){
     const unsigned d=(unsigned)q12>>12;const int32_t f=q12&4095;
@@ -68,6 +72,47 @@ static int32_t stage(bg_warp *w,unsigned n,int32_t x,int32_t c){
     const int32_t old=w->ring[n][(w->at-w->stretch-(n&1u))&15u],v=lim(x-fast(old,c),-900000,900000);
     *cell=v;return old+fast(v,c);
 }
+/* Once in 16 steps: how far the organ is open now. */
+__attribute__((noinline)) static void breathe(bg_warp *w){
+    const bg_gill *const g=w->gill;
+    w->swing+=(uint32_t)g->rate*1432u;       /* 2^32 / 3000 Hz / 1000 */
+    const int32_t goal=lim(g->rest+fast(lim(w->size*2,0,32767),g->follow)+fast(bg_sine_q15(w->swing),g->sway)+fast(w->turn,g->turn),0,32767);
+    w->open+=(goal-w->open)/64;
+    int32_t shown=(w->open-g->rest)*2;
+    if(g->kind<=BG_GILL_HIGH){
+        /* Twice the sine of half the angle, which a straight line will do for. */
+        const uint64_t at=((uint64_t)w->note*(uint32_t)pow2(16*(g->low+(g->high-g->low)*w->open/32767)))>>12;
+        const uint64_t cut=(at*25736u)>>28;     /* 2 pi, Q12, of a turn in 2^32 to Q15 */
+        w->cut=cut>27000u?27000:(int32_t)cut;
+    }else if(g->kind==BG_GILL_ECHO){
+        w->echo_goal=fast(g->high,w->open);shown=w->heard_echo*4;
+        w->heard_echo-=w->heard_echo/256+(w->heard_echo>0);
+    }else w->apart=g->kind==BG_GILL_SPLIT?fast(g->high,w->open):fast(g->high,lim(shown,-32767,32767));
+    w->shown=fast(lim(shown,-32767,32767),lim(w->wet*2,0,32767));
+}
+/* A state variable filter: low and band are kept 64 times as large. */
+__attribute__((noinline)) static int32_t sieve(bg_warp *w,int32_t x){
+    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:32767+13500;
+    w->near+=fast(w->band,w->cut);
+    const int32_t damp=(int32_t)(((int64_t)w->band*q)>>15),high=x*64-w->near-damp;
+    w->band=lim(w->band+fast(high,w->cut),-8000000,8000000);w->near=lim(w->near,-4000000,4000000);
+    return kind==BG_GILL_LOW?w->near/64:kind==BG_GILL_HIGH?high/64:(x+3*(damp/64))/4;
+}
+/* The first line, read where the organ wants it. */
+__attribute__((noinline)) static int32_t elsewhere(bg_warp *w,int32_t length){
+    const int32_t top=(int32_t)(BG_WARP_LINE-2u)<<12,d=fast(length,w->apart);
+    if(w->gill->kind==BG_GILL_WOW)return heads(w,w->a,lim(length+d,4<<12,top));
+    return (heads(w,w->a,length-d)+heads(w,w->a,lim(length+d,4<<12,top)))/2;
+}
+__attribute__((noinline)) static int32_t again(bg_warp *w){
+    const uint32_t ms=(uint32_t)w->gill->low;const unsigned at=w->at>>2;
+    const uint32_t back=lim((int32_t)(ms*12u),4,(int32_t)BG_WARP_ECHO-4);
+    const int32_t x=w->late_line[(at-back)&(BG_WARP_ECHO-1u)],y=w->late_line[(at-back+1u)&(BG_WARP_ECHO-1u)];
+    const int32_t now=x+(y-x)*(int32_t)(w->at&3u)/4,far=mag(now);
+    if(far>w->heard_echo)w->heard_echo=far;
+    w->echo+=(w->echo_goal-w->echo)/512;
+    return now;
+}
 static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no standing offset */
     w->low[i]+=fast(x-w->low[i],27500);
     w->dc[i]+=(w->low[i]*64-w->dc[i])/1024;
@@ -86,7 +131,8 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         w->feed+=(w->feed_goal-w->feed)/16;w->bend+=(w->bend_goal-w->bend)/16;
         w->fold+=(w->fold_goal-w->fold)/16;w->back+=(w->back_goal-w->back)/16;
         w->wet+=(w->wet_goal-w->wet)/16+(w->wet_goal>w->wet)-(w->wet_goal<w->wet);
-        if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;return;}
+        if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;w->shown=0;return;}
+        if(w->gill->kind)breathe(w);
         w->stay=32767-w->wet*7/8;w->raise=4096+fast(w->lift-4096,w->wet);
     }
     /* A small change glides. For a larger one the new length fades in, or the loops
@@ -101,13 +147,18 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     }
     w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
     dry=lim(dry,-32767,32767);
-    int32_t a=heads(w,w->a,w->length[0]),b=tap(w->b,w->at,w->length[1]);
-    if(w->cross){a+=fast(heads(w,w->a,w->next[0])-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
+    const unsigned organ=w->gill->kind,moved=organ==BG_GILL_SPLIT||organ==BG_GILL_WOW;
+    int32_t a=moved?elsewhere(w,w->length[0]):heads(w,w->a,w->length[0]),b=tap(w->b,w->at,w->length[1]);
+    if(w->cross){a+=fast((moved?elsewhere(w,w->next[0]):heads(w,w->a,w->next[0]))-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
+    if(organ&&organ<=BG_GILL_HIGH)a=sieve(w,a);
     /* The louder it gets, the less comes back: it can sing, but not run away. */
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
-    const int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
-    const int32_t in=fast(dry,32767-mag(w->feed)*3/5);
+    int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
+    int32_t in=fast(dry,32767-mag(w->feed)*3/5);
+    if(organ==BG_GILL_ECHO){ /* the echo takes its share of what comes back, so the sum is the same */
+        const int32_t old=again(w),part=fast(g,w->echo);g-=part;in+=fast(old,part);
+    }
     const int32_t turn=fast(a,w->fold);
     int32_t left,right;
     switch(w->kind){
@@ -133,6 +184,10 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         const int32_t x=fast(a,c)-fast(b,s),y=fast(a,s)+fast(b,c);
         w->a[w->at&MASK]=kept(w,0,in+fast(x,g));w->b[w->at&MASK]=kept(w,1,in/2+fast(y,g));
         left=a;right=b;}
+    }
+    if(organ==BG_GILL_ECHO){
+        w->quarter+=w->a[w->at&MASK];
+        if((w->at&3u)==3u){w->late_line[(w->at>>2)&(BG_WARP_ECHO-1u)]=(int16_t)(w->quarter/4);w->quarter=0;}
     }
     ++w->at;
     left=lim(left,-60000,60000);right=lim(right,-60000,60000);

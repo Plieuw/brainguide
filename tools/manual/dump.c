@@ -6,7 +6,7 @@
 #include <stdio.h>
 static bg_ui ui;static bg_wind wind;
 static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space,unsigned energy){
-    bg_ui_input in={{0},{0},(uint16_t)energy,(uint8_t)m,2,0,{0},0,0};int8_t surface[81];
+    bg_ui_input in={{0},{0},(uint16_t)energy,(uint8_t)m,2,0,{0},0,0,0};int8_t surface[81];
     for(unsigned k=0;k<4u;++k)in.knob[k]=in.dial[k]=knob[k];
     if(space){in.shift=1;for(unsigned k=0;k<4u;++k)in.space[k]=space[k];}
     if(m>=BG_MODEL_COUNT){
@@ -19,7 +19,7 @@ static void screen(FILE *f,unsigned m,const int16_t knob[4],const int16_t *space
 }
 /* 0 asleep, 1 awake, 2 just hit far too hard. */
 static void mood(FILE *f,unsigned m,int how){
-    bg_ui_input in={{0},{0},0,(uint8_t)m,2,0,{0},0,0};static const int8_t still[81];static int8_t bent[81];in.surface=still;bg_ui_init(&ui);
+    bg_ui_input in={{0},{0},0,(uint8_t)m,2,0,{0},0,0,0};static const int8_t still[81];static int8_t bent[81];in.surface=still;bg_ui_init(&ui);
     for(unsigned i=0;i<73u;++i){
         if(i==71u&&how==2){in.energy=65535;in.effort=32767;for(unsigned k=0;k<81u;++k)bent[k]=40;in.surface=bent;}
         if(i>=20u&&how==1)in.energy=9000;

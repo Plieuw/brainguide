@@ -236,6 +236,32 @@ that it may go anywhere. Each knob has its own destination: HARMONICS bends the
 partials and the geometry, TIMBRE adds very short loops, MORPH the longest loops
 that climb or sink, FM drives the instrument from inside.
 
+### Gills
+
+Fourteen creatures that leave the processor time for it have one organ in the way
+back of this network. Every round trip passes it. It moves with loudness, by itself
+and with one knob, and gives nothing extra, so the loop stays as safe as it was. The
+drawing of eight of them shows how far it is open.
+
+| Model | Organ | Knob | In the drawing |
+| --- | --- | --- | --- |
+| Stentor | Low-pass that opens as it calls | HARMONICS | the funnel widens |
+| Earthworm | Comb that creeps over the partials | MORPH | a swelling along the body |
+| Jellyfish | Loop length sways, as under water | TIMBRE | the bell pumps |
+| Anemone | Low-pass on a slow swell | MORPH | |
+| Diatom | Band-pass, two to four octaves up | TIMBRE | |
+| Xylem | Echo, 310 ms | MORPH | small drops follow each drop |
+| Stoma | Low-pass | TIMBRE | the pore |
+| Euglena | Quick, thin comb | TIMBRE | |
+| Heart | Echo, 235 ms | MORPH | the second beat |
+| Fishbone | Comb, wider when loud | HARMONICS | |
+| Tortoise | Hollow band-pass | HARMONICS | |
+| Iris | Low-pass that closes when loud | TIMBRE | the pupil |
+| Beetle | High-pass that lifts | MORPH | the wing cases |
+| Tendril | Echo, 142 ms | HARMONICS | |
+
+At noon the network is silent, and so is the gill. `make gill-test` measures each.
+
 ## One organism
 
 The knobs have the same roles in every model: HARMONICS is the body, TIMBRE the

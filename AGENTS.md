@@ -84,7 +84,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `dsp/string_tail.c` | Karplus-Strong tails: four old notes ring under the new one |
 | `dsp/resonator.c` | Body formants, bowl modes, feedback partial |
 | `dsp/solid.c` | FDTD grids: skins, plates, bar, coil |
-| `dsp/warp.c` | All-pass and delay network, four wirings |
+| `dsp/warp.c` | All-pass and delay network, four wirings, and an organ (gill) in its way back |
 | `dsp/twist.c` | Partners tuned to the note |
 | `dsp/knots.c` | Three all-pass feedback points that turn each other |
 | `dsp/cross.c` | Cross modulation between a struck object and a sine |
@@ -107,6 +107,9 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
   the square of the knob.
 - `tempers[model]`: how much network, climbing echo, own will and noise suits the
   creature. The owner found that many models turned to noise too soon.
+- `gills[model]`: one filter or delay in the way back of the network, only for the
+  creatures that leave the time for it, chosen by how each is built. The drawing
+  follows it through `bg_wind_gill`.
 - `meetings[family]`: what each pair of knobs does together.
 - `sources[model]`: what each attenuverter lets in without a cable.
 - `bonds[model]`: per feedback point the pair of knobs, from, to, filter.
@@ -167,7 +170,7 @@ make sine-page         one HTML file that installs it over USB
 make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
+     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test gill-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
@@ -256,6 +259,8 @@ come back when it has been easy for a while, or with the next model. Hold BANK t
   Fishbone and Tortoise took 92 to 95 percent all the time and up to 102 in one
   block (emulated), because their grid ran at 24 kHz. It stops at 16 kHz now and a
   skin sounds up to 430 Hz; higher notes play an octave lower.
+- The echo line of the gills is only cleared for who has an echo; clearing it for
+  everyone cost every model a peak when the network starts.
 - What was let go must die: the network gives nothing back to a string or skin
   after the gate, or a loop in tune keeps it ringing louder and louder.
 - A partner on an exact multiple of the note makes a push of DC in the attack.

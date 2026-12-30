@@ -151,7 +151,7 @@ static const temper tempers[BG_ALL_MODELS]={
  /* anemone: a deep, slow sway */ {45,0,40,0},
  /* diatom: glass, clean */ {35,0,25,0},
  /* xylem: bubbles that rise */ {50,100,35,35},
- /* stoma: opens and closes, no more */ {40,0,30,0},
+ /* stoma: opens and closes, no more */ {58,0,30,0},
  /* euglena: light and quick */ {40,0,35,0},
  /* lamprey: may bite */ {45,0,60,0},
  /* vocal folds: a voice to be understood */ {35,0,30,0},
@@ -167,13 +167,13 @@ static const temper tempers[BG_ALL_MODELS]={
  /* mycelium: all of it is network */ {60,60,70,0},
  /* heart: a beat needs no cloud */ {20,0,25,0},
  /* fishbone: dry bones */ {25,0,20,60},
- /* tortoise: a solid shell */ {25,0,20,0},
- /* iris: quick and precise */ {30,0,20,0},
+ /* tortoise: a solid shell */ {42,0,20,0},
+ /* iris: quick and precise */ {48,0,20,0},
  /* dandelion: gone with the wind */ {50,100,50,0},
  /* liberty caps: a little out of this world */ {50,0,50,0},
  /* sunflower: one golden glow */ {45,0,35,0},
  /* manta: glides through deep water */ {50,100,45,60},
- /* beetle: hard armour */ {20,0,15,0},
+ /* beetle: hard armour */ {38,0,15,0},
  /* tendril: springs back */ {40,0,35,0}
 };
 /* What two knobs do together and neither does alone. HARMONICS is the body,
@@ -235,15 +235,15 @@ static const uint16_t beyond[BG_MODEL_COUNT][2]={
 /* Loudness correction halfway past natural and at the end, 1/8 dB. */
 static const int8_t strain_level[BG_ALL_MODELS][2]={
     {  60,  41},
-    { -16,  16},
+    { -10,  29},
     {  -4, -12},
-    {  16,  60},
-    {   6,  14},
-    { -14,  11},
-    { -13,  -9},
-    {  21,  35},
+    {  13,  60},
+    {   9,  17},
+    { -15,  13},
+    { -21, -38},
+    {  20,  31},
     { -53, -73},
-    {   9, -82},
+    {   9, -84},
     {  14,  29},
     {  20, -81},
     {  38, -22},
@@ -255,15 +255,15 @@ static const int8_t strain_level[BG_ALL_MODELS][2]={
     {   2,  -4},
     {  14,  17},
     { -44, -81},
-    { -12, -32},
-    { -35, -70},
-    {  15,-103},
+    { -11, -30},
+    { -31, -65},
+    {  18,-112},
     { -28, -48},
-    {   1,  -9},
+    {   1,  -6},
     { -25, -61},
     {  -7, -30},
     {-120,-120},
-    { -13, -18},
+    { -13, -19},
 };
 const char *bg_wind_knob_name(unsigned model,unsigned knob){
     return model<BG_ALL_MODELS&&knob<BG_KNOBS?macros[model][knob].name:0;
@@ -673,6 +673,32 @@ static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
         goal[m->target]=clip(goal[m->target]+bg_critter_moves(&w->critter,w->model,i),-32767,32767);
     }
 }
+/* Gills: one organ in the way back of the feedback network, for creatures that leave
+ * the processor time for it. Chosen by how each is built: what opens and closes is a
+ * filter, what has rings or ribs a comb, what drifts sways, what pumps or drips echoes.
+ * The drawing of most follows it (bg_wind_gill). */
+#define V(x) ((x)*32767/100)
+static const bg_gill gills[BG_ALL_MODELS]={
+ /* stentor: the funnel widens with the call */ {BG_GILL_LOW,BG_KNOB_HARMONICS,300,1150,V(35),V(45),V(12),V(30),700},
+ /* earthworm: a swelling creeps from ring to ring */ {BG_GILL_SPLIT,BG_KNOB_MORPH,0,V(14),V(50),0,V(45),V(15),310},
+ /* jellyfish: sways as it pumps */ {BG_GILL_WOW,BG_KNOB_TIMBRE,0,560,V(50),0,V(34),V(12),830},
+ /* anemone: a deep swell */ {BG_GILL_LOW,BG_KNOB_MORPH,260,1000,V(45),V(10),V(35),V(-20),170},
+ /* diatom: a glass slit, one high region */ {BG_GILL_BAND,BG_KNOB_TIMBRE,512,1024,V(50),V(20),V(8),V(40),230},
+ /* xylem: drops that climb after each other */ {BG_GILL_ECHO,BG_KNOB_MORPH,310,V(60),V(70),0,V(10),V(30),190},
+ /* stoma: the pore itself */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1150,V(45),V(20),V(20),V(45),420},
+ /* euglena: a whip, quick and thin */ {BG_GILL_SPLIT,BG_KNOB_TIMBRE,0,V(9),V(40),V(20),V(35),V(20),2300},
+ /* lamprey to mycelium: no time to spare */ {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},
+ {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},
+ /* heart: the second beat */ {BG_GILL_ECHO,BG_KNOB_MORPH,235,V(70),V(75),0,0,V(25),0},
+ /* fishbone: ribs, evenly spaced */ {BG_GILL_SPLIT,BG_KNOB_HARMONICS,0,V(16),V(45),V(25),0,V(45),0},
+ /* tortoise: a hollow shell */ {BG_GILL_BAND,BG_KNOB_HARMONICS,0,720,V(45),V(-25),V(20),V(-45),140},
+ /* iris: the brighter, the smaller the pupil */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1100,V(65),V(-85),V(12),V(-30),260},
+ /* dandelion, liberty caps, sunflower, manta: enough to do */ {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},
+ /* beetle: thin plates that lift */ {BG_GILL_HIGH,BG_KNOB_MORPH,-128,820,V(35),V(65),V(12),V(35),510},
+ /* tendril: springs back, a while later */ {BG_GILL_ECHO,BG_KNOB_HARMONICS,142,V(55),V(65),0,V(20),V(-30),370}
+};
+#undef V
+int32_t bg_wind_gill(const bg_wind *w){return gills[w->model].kind&&w->warp.running?w->warp.shown:0;}
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned k){
     if(k==BG_KNOB_BITE&&w->panel.sync&&bg_wind_synced(w->model))return clip(w->panel.sync*4,-32767,32767); /* the drawing goes along */
     return k<BG_KNOBS?clip(bg_wind_knob_value(w,k)+(bg_organism_organ(&w->life,k)+bg_organism_organ(&w->life,k+4u))/3,-32767,32767):0;
@@ -777,6 +803,7 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static void fresh(bg_wind *w){
+    w->hum_phase=0;for(unsigned i=0;i<8u;++i)w->correction[i]=0;
     sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
     w->split=w->split_goal=w->hit=w->effort=0;w->partial=w->partial_goal=w->step_up=w->cycle=0;
     w->howl_step=0;w->howl_level=0;bg_resonator_clear(&w->howl);bg_warp_clear(&w->warp);
@@ -1727,7 +1754,7 @@ static void panel_tick(bg_wind *w){
     int16_t amounts[BG_W_COUNT];for(unsigned i=0;i<BG_W_COUNT;++i)amounts[i]=w->thrift>2u?0:w->mod[W_FEED+i];
     /* What was let go must die: nothing goes back into a string or a skin then. */
     if(!w->gate&&bg_wind_struck(w->model))amounts[BG_W_BACK]=0;
-    bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts);
+    bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts,&gills[w->model],bg_wind_knob_value(w,gills[w->model].knob));
     if(crosses[w->model].ratio){ /* FM opens it to the right and closes it to the left */
         const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
         w->cross_depth=rest+mul(x,rest);

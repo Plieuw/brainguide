@@ -39,6 +39,29 @@ static void art(uint8_t *f,int32_t x,int32_t y,picture *rows,int32_t h,int turne
         else if(c=='#')for(int32_t k=0;k<9;++k)dot(f,x+i+k%3-1,y+j+k/3-1,0);
     }
 }
+/* Now and then somebody turns round once, about an upright axis: a soft start, a
+ * soft end, and the feet stay where they are. 0 while it looks where it goes. */
+static int32_t pirouette(int32_t t,int32_t every,int32_t takes){
+    const int32_t in=t%every;return t<0||in>=takes?0:ease(in,0,takes)*256;
+}
+static void spun(uint8_t *f,int32_t x,int32_t y,picture *rows,int32_t h,int turned,int32_t a){
+    if(!(a&65535)){art(f,x,y,rows,h,turned);return;}
+    int32_t w=0;while(rows[0][w])++w;
+    int32_t c=rc(1024,a);const int32_t s=rs(1024,a);if(mag(c)<110)c=c<0?-110:110; /* never thinner than a leaf */
+    const int32_t half=w*mag(c)/2048+1;
+    for(int32_t pass=0;pass<2;++pass)for(int32_t i=-half;i<=half;++i){
+        const int32_t from=i*2048/c+w,col=from>>1;if(from<0||col>=w)continue;
+        const int32_t near=256+(from-w)*s/80;              /* what comes forward grows */
+        for(int32_t j=0;j<h*near/256;++j){
+            const int32_t row=h-1-j*256/near;if(row<0)break;
+            const char p=rows[turned&2?h-1-row:row][turned&1?w-1-col:col];
+            const int32_t to=turned&2?y+j:y+h-1-j,px=x+w/2+i;
+            if(pass){if(p=='#')dot(f,px,to,1);else if(p=='o')dot(f,px,to,0);}
+            else if(p=='#')for(int32_t k=0;k<9;++k)dot(f,px+k%3-1,to+k/3-1,0);
+        }
+    }
+}
+#define SPUN(f,x,y,p,turned,a) spun(f,x,y,p,(int32_t)(sizeof(p)/sizeof((p)[0])),turned,a)
 #define ART(f,x,y,p,turned) art(f,x,y,p,(int32_t)(sizeof(p)/sizeof((p)[0])),turned)
 static void disc(uint8_t *f,int32_t x,int32_t y,int32_t r,int fill){
     for(int32_t j=-r;j<=r;++j)for(int32_t i=-r;i<=r;++i){
@@ -187,9 +210,8 @@ static void name(uint8_t *f,int32_t t){
         }
         const int32_t gone=t-LEAVE-((i*7)%10)*55;
         const unsigned who=word[i];
-        if(home&&gone<0){ /* feelers and feet */
-            const int32_t w=rs(2,t*40+i*13000),k=((t/160+i)&1);
-            line(f,x+3,y,x+1+w/2,y-4);line(f,x+6,y,x+8+w/2,y-4);dot(f,x+w/2,y-5,1);dot(f,x+9+w/2,y-5,1);
+        if(home&&gone<0){ /* feet */
+            const int32_t k=((t/160+i)&1);
             for(int32_t s=0;s<2;++s){line(f,x+2+s*5,y+14,x+2+s*5,y+16);dot(f,x+1+s*5+(s?2:0),y+16-(k==s),1);}
         }
         if(gone>0){ /* wings, and off */
@@ -227,13 +249,13 @@ static void banner(uint8_t *f,int32_t t){
         }
     }
     line(f,x+14,y+7,x+19,37+rs(2,t*26)+1);line(f,x+14,y+7,x+19,37+rs(2,t*26)+9);
-    ART(f,x,y-1,bee[(t/40)&1],0);
+    SPUN(f,x,y-1,bee[(t/40)&1],0,pirouette(t-BEE-2300,3900,900)); /* so pleased with itself */
 }
 static void flutter(uint8_t *f,int32_t t,int32_t from,int32_t seed,int left){
     if(t<from)return;
     const int32_t s=t-from,far=s/(left?26:22),lap=far/ROUND,x=left?132-far%ROUND:-16+far%ROUND,y=rs(5,s*13+seed)+rs(3,s*37+seed*3)+(left?1:3);
     static const uint8_t beat[4]={0,1,2,1};
-    ART(f,x,y,butterfly[beat[(s/75)&3]],lap&1?2:0);
+    SPUN(f,x,y,butterfly[beat[(s/75)&3]],lap&1?2:0,pirouette(s-900,2900,1100));
 }
 /* How far round somebody is, or out of sight: nobody comes back in once the
  * letters have left. *over: this round is upside down, along the ceiling. */
@@ -250,7 +272,7 @@ static void garden(uint8_t *f,int32_t t){
     flutter(f,t,PARTY+900,40000,1);
     { /* a dragonfly goes in darts, and thinks in between */
         const int32_t leg=s/700,in=s%700;static const uint8_t px[10]={140,84,30,60,-24,96,40,70,8,-24},py[10]={2,3,1,5,3,0,4,2,1,0};
-        if(leg<9){const int32_t e=ease(in,0,260),a=leg==4?140:px[leg],b=px[leg+1];ART(f,a+(b-a)*e/256,py[leg]+(py[leg+1]-py[leg])*e/256+rs(1,s*60),dragonfly[(s/35)&1],b>a);}
+        if(leg<9){const int32_t e=ease(in,0,260),a=leg==4?140:px[leg],b=px[leg+1];SPUN(f,a+(b-a)*e/256,py[leg]+(py[leg+1]-py[leg])*e/256+rs(1,s*60),dragonfly[(s/35)&1],b>a,leg%3==2&&in>260?ease(in,270,690)*256:0);}
     }
     { /* a caterpillar: the hump runs through it */
         const int32_t at=round_(w,-300,34,&over),x=132-at;
@@ -272,10 +294,10 @@ static void garden(uint8_t *f,int32_t t){
     }
     if(s>1000&&t<LEAVE+900){ /* hops */
         const int32_t u=s-1000,leg=u/620,in=u%620,air=in>220,e=air?(in-220)*256/400:0;
-        ART(f,132-(leg*256+e)*41/256%ROUND,54-e*(256-e)*22/16384,hopper[air],0);
+        SPUN(f,132-(leg*256+e)*41/256%ROUND,54-e*(256-e)*22/16384,hopper[air],0,air&&leg%2?e*256:0);
     }
-    {const int32_t at=round_(w,300,18,&over);if(at>=0)ART(f,over?132-at:-14+at,over?0:58,ladybird[(w/90)&1],over?2:1);}
-    {const int32_t at=round_(w,1300,16,&over);if(at>=0)ART(f,over?-16+at:132-at,over?0:56,stag[(w/80)&1],over?3:0);}
+    {const int32_t at=round_(w,300,18,&over);if(at>=0)SPUN(f,over?132-at:-14+at,over?0:58,ladybird[(w/90)&1],over?2:1,pirouette(s-1500,2600,1000));}
+    {const int32_t at=round_(w,1300,16,&over);if(at>=0)SPUN(f,over?-16+at:132-at,over?0:56,stag[(w/80)&1],over?3:0,pirouette(s-2400,3100,1200));}
     for(int32_t i=0;i<9;++i){ /* gnats that stayed behind */
         const uint32_t d=dice((uint32_t)i+77u);
         const int32_t x=(int32_t)(d%128u)+rs(9,s*(15+i)+i*9000)+rs(4,s*61+i*5000),y=35+(int32_t)(d>>9&15u)+rs(5,s*(23-i)+i*7000)-(s<500?(500-s)/12:0);
