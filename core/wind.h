@@ -122,7 +122,9 @@ typedef struct {
      * late holds their last four values, from which the ones between are made. */
     int32_t late[2][4];
     /* What the parameters come to, worked out when they move: see settle(). */
-    struct {int32_t rough,chiff,comb,point,buzz,gain[2],pd,attack;} now;
+    struct {int32_t rough,chiff,comb,point,buzz,gain[2],pd,attack,index;} now;
+    uint32_t second,bent;     /* the second oscillator, and the phase it bent last time */
+    int32_t second_out;
     uint8_t odd;
     uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;

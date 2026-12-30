@@ -14,7 +14,8 @@ WEIGHT = biquad([1.53512485958697, -2.69169618940638, 1.19839281085285], [-1.690
     * biquad([1, -2, 1], [-1.99004745483398, 0.99007225036621])
 def loudness(x):
     y = np.fft.irfft(np.fft.rfft(x) * WEIGHT, 48000)
-    return 10 * math.log10(np.convolve(y * y, np.ones(9600) / 9600, "valid").max() + 1)
+    sums = np.cumsum(np.concatenate(([0.0], y * y)))
+    return 10 * math.log10((sums[9600:] - sums[:-9600]).max() / 9600 + 1)
 def render(*what):                     # models in parallel, a few at a time
     part = lambda m: subprocess.run(["build/level_models", str(m), str(m + 1), *what], capture_output=True, check=True).stdout
     with ThreadPoolExecutor(os.cpu_count()) as pool:
