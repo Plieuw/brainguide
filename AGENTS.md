@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.13-96K`.
+the owner says so. Version string `GUIDE-0.14-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -261,6 +261,9 @@ come back when it has been easy for a while, or with the next model. Hold BANK t
   skin sounds up to 430 Hz; higher notes play an octave lower.
 - The echo line of the gills is only cleared for who has an echo; clearing it for
   everyone cost every model a peak when the network starts.
+- The film used to end when the reverb was switched off. A heavy saved model made the
+  start busy, and the owner lost the film and its closing circle in 0.13. Only a
+  button or a turned knob may end it.
 - What was let go must die: the network gives nothing back to a string or skin
   after the gate, or a loop in tune keeps it ringing louder and louder.
 - A partner on an exact multiple of the note makes a push of DC in the attack.

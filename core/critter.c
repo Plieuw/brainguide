@@ -29,7 +29,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* heart: lub, dub */ {{{BG_S_BRIGHT,BG_FLINCH,0,-16},{BG_S_ROOM,BG_WAVE,4,24},{BG_STILL,BG_STILL,0,0}},1,52},
  /* fishbone: ribs rattle one after the other */ {{{BG_S_WIRES,BG_WAVE,19,34},{BG_S_BRIGHT,BG_WAVE,19,14},{L,BG_WAVE,19,16}},0,0},
  /* tortoise: slow, heavy, and in no hurry to stop */ {{{BG_S_SHELL,BG_CURLED,0,-26},{BG_S_RING,BG_GROW,0,22},{BG_S_ROOM,BG_WAVE,5,20}},0,0},
- /* iris: the pupil shoots open and closes again */ {{{BG_S_SHELL,BG_FLINCH,0,-34},{BG_S_AIR,BG_FLINCH,0,30},{BG_S_BRIGHT,BG_CURLED,0,20}},0,0},
+ /* flytrap: snap, a smaller mouth, and then it slowly opens again */ {{{BG_S_SHELL,BG_FLINCH,0,-34},{BG_S_AIR,BG_FLINCH,0,30},{BG_S_BRIGHT,BG_CURLED,0,20}},0,0},
  /* dandelion: seeds leave in gusts */ {{{L,BG_FLOW,8,24},{BG_S_AIR,BG_FLOW,5,26},{BG_S_BRIGHT,BG_CURLED,0,18}},0,0},
  /* toadstool: spores drift down */ {{{BG_S_WIRES,BG_RISE,3,30},{L,BG_RISE,3,-16},{BG_S_AIR,BG_WAVE,3,18}},0,0},
  /* sunflower: opens towards the light */ {{{BG_S_BRIGHT,BG_CURLED,0,-34},{L,BG_WAVE,2,16},{BG_S_AIR,BG_GROW,0,24}},0,0},

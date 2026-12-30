@@ -273,7 +273,7 @@ int main(void){
     /* Both buttons for ten seconds: the same screen, on purpose. */
     used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(40);
     {   /* A button ends the film. */
-        static uint8_t film[1024];blocks(1500);pixels=0;(void)bg_display_service();
+        static uint8_t film[1024];for(unsigned i=0;i<25;++i){blocks(60);pixels=0;(void)bg_display_service();}
         uint32_t at=1000;while(at<1060&&bg_splash_draw(film,at)&&memcmp(film,screen,1024))++at;
         assert(at<1060);
         PRESS(1u<<10,60);*cell(GPIOD+0x10u)=1u<<9;blocks(60);pixels=0;(void)bg_display_service();*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);pixels=0;(void)bg_display_service();
@@ -306,11 +306,22 @@ int main(void){
         ee_dead=1;POWER(both);WAIT(12000);assert(!ee_writes&&bg_wind_selected()==0&&!bg_target_calibrated());ee_dead=0;
         puts("Model and space survive the power; calibration untouched, and spared.");
     }
+    /* A busy start, with buttons still held, does not cost the film. */
+    {
+        for(unsigned hands=0;hands<2u;++hands){
+        static uint8_t film[1024];used=0;*cell(GPIOD+0x10u)=hands?0:(1u<<9)|(1u<<10);main_loop(1);
+        cost=2u*255000u;blocks(300);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);unsigned seen=0;
+        for(unsigned i=0;i<60;++i){
+            blocks(50);pixels=0;(void)bg_display_service();
+            for(uint32_t at=1;at<18000u&&pixels==1024;++at)if(bg_splash_draw(film,at)&&!memcmp(film,screen,1024)){++seen;break;}
+        }
+        cost=0;printf("Opening film after a busy start%s: %u of 60 frames.\n",hands?", buttons held":"",seen);assert(seen>=59);}
+    }
     /* Too much to do: one thing after the other is put aside, and comes back. */
     {
         used=0;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);main_loop(1);blocks(200);
         assert(bg_target_lighter()==0);
-        cost=2u*255000u;blocks(4);assert(bg_target_lighter()==1);blocks(400);assert(bg_target_lighter()==2);
+        cost=2u*255000u;blocks(6);assert(bg_target_lighter()==1);blocks(400);assert(bg_target_lighter()==2);
         cost=2u*200000u;blocks(2000);assert(bg_target_lighter()==2);blocks(4000);for(unsigned i=0;i<4;++i)(void)bg_display_service();
         blocks(8000);assert(bg_target_lighter()==0);
         cost=2u*255000u;blocks(3000);assert(bg_target_lighter()==4&&!(*cell(GPIOE+0x14u)&(1u<<11))); /* and it still plays */

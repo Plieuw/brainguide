@@ -38,7 +38,7 @@ static pt bent(const bg_ui *u,pt p){
  * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
 #define FLOOR (59*PX)
 static unsigned fixed(unsigned model){
-    return model==3u||model==5u||model==10u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+    return model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
 }
 static pt pulled(const bg_ui *u,pt p){
     const unsigned at=u->shift?0u:fixed(u->model);const pt q=bent(u,p);
@@ -63,7 +63,7 @@ static void curve(const view *v,const pt *p,int32_t n,int closed,unsigned gap){
 #define ACROSS 150     /* pixels to come round: the widest of them and some air */
 #define DOWN 92
 #define SLANT 64       /* down, for who goes across at the same time */
-#define STRIDE 8000u
+#define STRIDE 24000u  /* the owner wants them slow: about half a minute to come round */
 #define REST 6000u     /* ms between turns, and how long one takes */
 #define SPIN 2600u
 typedef struct {uint8_t pace;int8_t across,down;uint8_t axis;} gait;
@@ -472,19 +472,41 @@ static void tortoise(const view *v){ /* Tom: plates of a tortoise shell */
         for(int32_t s=0;s<2;++s){const int32_t j=s?1:4;if(c&&c<4){line(v,x[j],(pt){x[j].x+(c-2)*30,CY+(s?1:-1)*(ry*80/100-(c==2?0:40))},0);line(v,x[j+1],(pt){x[j+1].x+(c-2)*30,CY+(s?1:-1)*(ry*80/100-(c==2?0:40))},0);}}
     }
 }
-static void eye(const view *v){ /* Tabla: an eye, heavy pupil */
-    const pt c={CX+rs(90,(int32_t)v->a)+v->b/2,CY};const int32_t R=330+v->h/3,wide=120+v->e/3+v->hit/3-v->t/2+v->g*3/2,pu=wide<44?44:wide>R-70?R-70:wide;
-    pt lid[26];for(int32_t i=0;i<13;++i){const int32_t x=-880+i*147,y=rs(430+v->m/2,i*32768/12);lid[i]=(pt){CX+x,CY+30-y};lid[25-i]=(pt){CX+x,CY+30+y*8/10};}
-    for(int32_t i=0;i<34;++i){ /* fibres of the iris bend with the skin */
-        const int32_t a=i*TURN/34,h=rim(v,a,300),in=pu+18+(i%3)*18;
-        const pt p={c.x+rc(in,a),c.y+rs(in,a)},q={c.x+rc(in+(R-in)/2,a+h*60+v->t*12),c.y+rs(in+(R-in)/2,a+h*60+v->t*12)},r={c.x+rc(R-20,a),c.y+rs(R-20,a)};
-        line(v,p,q,i&1?1:0);line(v,q,r,i&1?0:1);
+/* One trap: two lobes on a hinge, teeth along their edges. up: the way it points. */
+static void trap(const view *v,pt at,int32_t up,int32_t len,int32_t open,int fine){
+    for(int32_t s=-1;s<2;s+=2){
+        const int32_t a=up+s*open;pt p[18];
+        for(int32_t i=0;i<18;++i){ /* outside bulging, inside nearly flat */
+            const int32_t k=i<9?i:17-i,x=len*k/8,y=s*rs(i<9?len*(33+height(v,k,2)/12)/100:-len/14,k*4096);
+            p[i]=(pt){at.x+(x*C(a)-y*S(a))/16384,at.y+(y*C(a)+x*S(a))/16384};
+        }
+        body(v,p,18,0);
+        const int32_t tooth=len*(fine?40+v->b/7:48)/100;
+        for(int32_t k=fine?2:4;k<9;k+=fine?1:2){ /* they cross like fingers when it shuts */
+            const int32_t b=a-s*(15500-k*1150)+rs(500+v->e*8,(int32_t)v->a*4+k*8000);const pt r=p[17-k],m={r.x+rc(tooth/2,b),r.y+rs(tooth/2,b)};
+            line(v,r,m,0);line(v,m,(pt){m.x+rc(tooth/2,b-s*1900),m.y+rs(tooth/2,b-s*1900)},0);
+        }
+        if(fine)for(int32_t k=2;k<7;++k)line(v,mid(p[17-k],p[k],15),mid(p[17-k],p[k],80),k&1?1:2);
     }
-    round_(v,c,R,R,30,0,0);round_(v,c,pu,pu,22,1,0);
-    for(int32_t i=1;i<pu/22;++i)round_(v,c,pu-i*22,pu-i*22,16,0,1);
-    const pt g={c.x-pu/3,c.y-pu/3};round_(v,g,34,28,8,1,0);
-    curve(v,lid,26,1,0);
-    for(int32_t i=1;i<12;++i)line(v,lid[i],(pt){lid[i].x+(i-6)*18,lid[i].y-70-v->b/3-v->hit/3},0);
+}
+static void flytrap(const view *v){ /* Tabla: a Venus flytrap, quick fingers */
+    ground(v,17,1);
+    const int32_t open=lim(8900-v->t*14+v->g*46-v->e*14-v->hit*45+rs(350,(int32_t)v->a*3),500,12600);
+    static const int16_t to[3][5]={{CX-600,600,210,-3400,75},{CX+610,660,185,3600,95},{CX+20,600,430,900,100}}; /* where, how large, leaning, how open */
+    for(int32_t i=0;i<3;++i){
+        const pt foot={CX+(i-1)*(i<2?90:0)+(i==1?90:0),FLOOR};const pt h={to[i][0]+rs(26,(int32_t)v->a*2+i*20000),to[i][1]-v->m*(i==2?1:0)-(i==2?v->hit/3:0)};
+        pt l=foot;for(int32_t k=1;k<=8;++k){ /* the stalk is a leaf: it widens, and arches over */
+            const int32_t f=k*100/8;const pt q={foot.x+(h.x-foot.x)*f/100,foot.y-(foot.y-h.y)*f*(200-f)/10000};
+            const int32_t w=i==2?rs(46,k*4096)+7:rs(26,k*4096)+4;
+            line(v,(pt){l.x-w,l.y},(pt){q.x-w,q.y},0);line(v,(pt){l.x+w,l.y},(pt){q.x+w,q.y},0);l=q;
+        }
+        trap(v,h,49152+to[i][3]+rs(500,(int32_t)v->a*2+i*9000),to[i][2]+v->h*to[i][2]/330,open*to[i][4]/100,i==2);
+    }
+    /* Somebody comes to look, and is gone when it snaps. */
+    const int32_t away=v->hit*9+v->e*2,t=(int32_t)v->time*11;
+    const pt f={CX+rs(330+away,t)+rs(60,t*5),150-away-v->h/3+rs(70,t*2)+rs(20,t*7)};
+    const int32_t flap=v->time/60u&1u?70:20;round_(v,f,34,24,8,1,0);bead(v,f);
+    for(int32_t s=-1;s<2;s+=2){line(v,f,(pt){f.x+s*70,f.y-flap},0);line(v,(pt){f.x+s*70,f.y-flap},(pt){f.x+s*24,f.y-flap/2-20},0);}
 }
 static void dandelion(const view *v){ /* Crash: a seed head that lets go */
     const int32_t sway=rs(34+v->e/3,(int32_t)v->a*2);const pt c={CX+sway,CY-100};
@@ -607,7 +629,7 @@ static void lung(const view *v){
 static void (*const scenes[BG_ALL_MODELS])(const view *)={
     stentor,worm,medusa,anemone,diatom,xylem,stoma,euglenas,lamprey,glottis,
     fern,neuron,rings_of_age,roots,cochlea,feather,moth,amoeba,mitosis,mycelium,
-    heart,fishbone,tortoise,eye,dandelion,toadstool,sunflower,manta,beetle,tendril
+    heart,fishbone,tortoise,flytrap,dandelion,toadstool,sunflower,manta,beetle,tendril
 };
 /* ------------------------------------------------------------ lettering --- */
 /* Strokes on a 5 x 7 grid, digits are x and y, a space lifts the pen. */

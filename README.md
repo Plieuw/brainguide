@@ -2,7 +2,7 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Development milestone: **GUIDE-0.13-96K — acoustic voices on modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
+Development milestone: **GUIDE-0.14-96K — acoustic voices on modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
 community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine uses one shared fixed-point vector-feedback mesh (3–5 internal resonators) for exactly one of twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
@@ -33,11 +33,11 @@ Fern (guitar), Neuron (violin), Tree Rings (cello), Roots (contrabass), Cochlea 
 
 Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and attack-latched pluck position. See [expressive design and measurements](docs/expressive-waveguides.md). `make expressive-demos` renders twenty original control-trajectory auditions; no panel CV changes or public deployment.
 
-## Acoustic voices (GUIDE-0.13-96K)
+## Acoustic voices (GUIDE-0.14-96K)
 
 All wind and string models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
 
-Three banks of ten: winds, strings and struck solids (FDTD): Heart (kick), Fishbone (snare), Tortoise (tom), Iris (tabla), Dandelion (crash), Toadstool (ride), Sunflower (tam tam), Manta (steel sheet), Beetle (anvil) and Tendril (coil). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
+Three banks of ten: winds, strings and struck solids (FDTD): Heart (kick), Fishbone (snare), Tortoise (tom), Flytrap (tabla), Dandelion (crash), Toadstool (ride), Sunflower (tam tam), Manta (steel sheet), Beetle (anvil) and Tendril (coil). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
 
 ## Modular vector waveguide integration
 
@@ -62,7 +62,7 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of the GUIDE-0.13-96K experimental pair
+make firmware        # ARM cross-build of the GUIDE-0.14-96K experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 make sine-page       # one HTML file that installs SINE-0.1 from Chrome or Edge
 make guide-page      # the same for the full firmware

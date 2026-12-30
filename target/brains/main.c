@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.13-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.14-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -196,13 +196,14 @@ static bg_space space __attribute__((section(".bss.axi.space")));
 static volatile uint32_t busy;
 static volatile unsigned eased;          /* 1: reverb off, 2: and said so */
 #define BLOCK_CYCLES 266722u
-#define BUILD "0.13"                     /* also in build.sh and release.json */
+#define BUILD "0.14"                     /* also in build.sh and release.json */
 static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
 static unsigned late;
 static unsigned lighter;                 /* how much was put aside to be in time, 0 to 4 */
 static uint32_t lighter_at,patience=3000;
+static unsigned heavy;                   /* how often lately a block came close to the limit */
 static volatile uint32_t turns;          /* of the foreground, for the monitor */
 static volatile unsigned rinse,crash_test;
 static uint32_t film;                    /* milliseconds into the opening film; zero once it is over */
@@ -327,7 +328,7 @@ static void wind_half(uint32_t *to){
         bg_controls_selected(&controls,&wind);
         fade=32767u;  /* the new model starts from silence */
         if(eased)rinse=1;  /* and may have everything back */
-        lighter=0;wind.thrift=0;patience=3000;late=0;
+        lighter=0;wind.thrift=0;patience=3000;late=0;heavy=0;
         indicator(wind.model);
     }
     for(unsigned n=0;n<HALF_FRAMES;++n){   /* the model runs at the converter's own rate */
@@ -345,7 +346,7 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;late=0;lighter=0;patience=3000;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
+    pending=0;fade=0;wind_fault=0;late=0;heavy=0;lighter=0;patience=3000;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;
@@ -510,11 +511,13 @@ static void oled_send(void){
 /* The film plays while the module already sounds. A button or a turned knob ends
  * it, and so does whatever the display has to say. */
 static int opening(uint32_t ms){
-    static int16_t from[7];
-    if(film<400u)for(unsigned i=0;i<7u;++i)from[i]=controls.dial[i]; /* the knobs settle first */
-    int touched=stable_keys!=0u||show_load||eased==1u;
-    for(unsigned i=0;i<7u;++i){const int32_t d=controls.dial[i]-from[i];if(d>2500||d<-2500)touched=1;}
-    film+=ms;
+    static int16_t from[7];static unsigned held;
+    if(film<=1u)held=1u;                    /* whoever installs holds the buttons while it starts */
+    if(!stable_keys)held=0;
+    if(film<1500u)for(unsigned i=0;i<7u;++i)from[i]=controls.dial[i]; /* the knobs settle first */
+    int touched=stable_keys!=0u&&!held;     /* only a hand ends it, never a busy start */
+    for(unsigned i=0;i<7u;++i){const int32_t d=controls.dial[i]-from[i];if(d>6000||d<-6000)touched=1;}
+    film+=ms>250u?250u:ms;                  /* a slow start does not skip any of it */
     if(touched||!bg_splash_draw(ui.frame,film)){film=0;return 0;}
     oled_send();
     return 1;
@@ -616,7 +619,7 @@ static int stop_audio(int code){
  * Old notes, the reverb, the feedback points and the partner, the network. */
 static void lighten(uint32_t apart){
     if(lighter>=4u||(lighter&&halves-lighter_at<apart))return;
-    ++lighter;lighter_at=halves;busy=0;late=0;
+    ++lighter;lighter_at=halves;busy=0;late=0;heavy=0;
     if(lighter==2u&&!eased){eased=1;wind.space=0;}
     wind.thrift=(uint8_t)(lighter>2u?lighter-1u:1u);
 }
@@ -656,7 +659,8 @@ int bg_wind_service(void){
         if(late)--late;
         busy=took>busy?took:busy-(busy>>9);
         /* Too close to the limit: something gives way before the sound breaks. */
-        if(busy>BLOCK_CYCLES/100u*94u)lighten(300u);else fuller();
+        if(took>BLOCK_CYCLES/100u*94u)heavy=heavy<192u?heavy+64u:192u;else if(heavy)--heavy; /* one peak at a start is no load */
+        if(heavy>=192u)lighten(300u);else fuller();
         return 1;
     }
     return 0;

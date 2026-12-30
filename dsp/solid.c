@@ -28,7 +28,7 @@ static const bg_solid_info about[BG_SOLID_MODELS]={
     {"Heart",          52000,"felt on skin","poplar"},
     {"Fishbone",      185000,"coated skin","steel"},
     {"Tortoise",      110000,"skin","maple"},
-    {"Iris",          146832,"loaded skin","copper"},
+    {"Flytrap",       146832,"loaded skin","copper"},
     {"Dandelion",      98000,"thin bronze","air"},
     {"Toadstool",     103826,"thick bronze","air"},
     {"Sunflower",      62000,"hammered bronze","air"},

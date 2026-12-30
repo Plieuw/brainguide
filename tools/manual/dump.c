@@ -31,7 +31,7 @@ static void mood(FILE *f,unsigned m,int how){
 /* Out for a walk: so many pixels from the middle, so many ms into a turn. */
 static void walk(FILE *f,unsigned m,unsigned pixels,unsigned spin,int gill){
     bg_ui_input in={{0},{0},7000,(uint8_t)m,2,0,{0},0,0,(int16_t)gill};bg_ui_init(&ui);
-    for(unsigned i=0;i<62u;++i){ui.path=pixels*8000u;ui.spin=spin;bg_ui_begin(&ui,&in,i?33u:1u);while(bg_ui_raster(&ui,64)){}}
+    for(unsigned i=0;i<62u;++i){ui.path=pixels*24000u;ui.spin=spin;bg_ui_begin(&ui,&in,i?33u:1u);while(bg_ui_raster(&ui,64)){}}
     fwrite(ui.frame,1,1024,f);
 }
 int main(int argc,char **argv){

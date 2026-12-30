@@ -168,7 +168,7 @@ static const temper tempers[BG_ALL_MODELS]={
  /* heart: a beat needs no cloud */ {20,0,25,0},
  /* fishbone: dry bones */ {25,0,20,60},
  /* tortoise: a solid shell */ {42,0,20,0},
- /* iris: quick and precise */ {48,0,20,0},
+ /* flytrap: quick and precise */ {48,0,20,0},
  /* dandelion: gone with the wind */ {50,100,50,0},
  /* liberty caps: a little out of this world */ {50,0,50,0},
  /* sunflower: one golden glow */ {45,0,35,0},
@@ -289,7 +289,7 @@ static int32_t spread_of(const bg_wind *w){
 /* Solids only have a name and a pitch here; their physics is in dsp/solid.c. */
 #define SOLID_INFO(n,p) {n,p,PLUCK,0,0,0,0,0,0,0,0,0,4096,7,10,32767}
 static const bg_wind_preset solid_info[BG_SOLID_MODELS]={
-    SOLID_INFO("Heart",52000),SOLID_INFO("Fishbone",185000),SOLID_INFO("Tortoise",110000),SOLID_INFO("Iris",146832),SOLID_INFO("Dandelion",98000),
+    SOLID_INFO("Heart",52000),SOLID_INFO("Fishbone",185000),SOLID_INFO("Tortoise",110000),SOLID_INFO("Flytrap",146832),SOLID_INFO("Dandelion",98000),
     SOLID_INFO("Toadstool",103826),SOLID_INFO("Sunflower",62000),SOLID_INFO("Manta",123000),SOLID_INFO("Beetle",392000),SOLID_INFO("Tendril",98000)
 };
 static int is_solid(const bg_wind *w){return w->model>=BG_MODEL_COUNT;}
@@ -692,7 +692,7 @@ static const bg_gill gills[BG_ALL_MODELS]={
  /* heart: the second beat */ {BG_GILL_ECHO,BG_KNOB_MORPH,235,V(70),V(75),0,0,V(25),0},
  /* fishbone: ribs, evenly spaced */ {BG_GILL_SPLIT,BG_KNOB_HARMONICS,0,V(16),V(45),V(25),0,V(45),0},
  /* tortoise: a hollow shell */ {BG_GILL_BAND,BG_KNOB_HARMONICS,0,720,V(45),V(-25),V(20),V(-45),140},
- /* iris: the brighter, the smaller the pupil */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1100,V(65),V(-85),V(12),V(-30),260},
+ /* flytrap: the harder, the tighter it shuts */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1100,V(65),V(-85),V(12),V(-30),260},
  /* dandelion, liberty caps, sunflower, manta: enough to do */ {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},
  /* beetle: thin plates that lift */ {BG_GILL_HIGH,BG_KNOB_MORPH,-128,820,V(35),V(65),V(12),V(35),510},
  /* tendril: springs back, a while later */ {BG_GILL_ECHO,BG_KNOB_HARMONICS,142,V(55),V(65),0,V(20),V(-30),370}

@@ -48,7 +48,7 @@ instrument its physics comes from.
 | Heart | kick | Depth | Beater | Decay | Punch | felt on skin | poplar |
 | Fishbone | snare | Drum | Stick | Ring | Wires | coated skin | steel |
 | Tortoise | tom | Shell | Mallet | Ring | Bend | skin | maple |
-| Iris | tabla | Paste | Finger | Ring | Palm | loaded skin | copper |
+| Flytrap | tabla | Paste | Finger | Ring | Palm | loaded skin | copper |
 | Dandelion | crash | Alloy | Stick | Swell | Sizzle | thin bronze | air |
 | Toadstool | ride | Bell | Stick | Ring | Rivets | thick bronze | air |
 | Sunflower | tam tam | Bronze | Mallet | Swell | Crawl | hammered bronze | air |
@@ -92,7 +92,7 @@ without a cable half. The display shows the turn of the knob itself.
 | Heart | Dice | Phase |
 | Fishbone | Dice | Noise |
 | Tortoise | Dice | Shift |
-| Iris | Dice | Env |
+| Flytrap | Dice | Env |
 | Dandelion | Dice | Ring mod |
 | Toadstool | Dice | Shift |
 | Sunflower | Dice | LFO |
@@ -166,7 +166,7 @@ or no note would ever end.
 | Heart | HARM + MORPH: body to main | TIMBRE + BITE: side to far | HARM + BITE: main to side |
 | Fishbone | HARM + BITE: main to side | HARM + TIMBRE: body to far | TIMBRE + MORPH: far to main |
 | Tortoise | HARM + TIMBRE: side to main | MORPH + BITE: body to side | HARM + MORPH: main to far |
-| Iris | TIMBRE + BITE: main to far | HARM + MORPH: side to main | HARM + TIMBRE: body to side |
+| Flytrap | TIMBRE + BITE: main to far | HARM + MORPH: side to main | HARM + TIMBRE: body to side |
 | Dandelion | HARM + BITE: body to main | TIMBRE + MORPH: main to side | HARM + TIMBRE: far to main |
 | Toadstool | HARM + MORPH: main to far | TIMBRE + BITE: body to main | MORPH + BITE: side to far |
 | Sunflower | MORPH + BITE: body to main | HARM + TIMBRE: main to side | HARM + MORPH: far to main |
@@ -256,7 +256,7 @@ drawing of eight of them shows how far it is open.
 | Heart | Echo, 235 ms | MORPH | the second beat |
 | Fishbone | Comb, wider when loud | HARMONICS | |
 | Tortoise | Hollow band-pass | HARMONICS | |
-| Iris | Low-pass that closes when loud | TIMBRE | the pupil |
+| Flytrap | Low-pass that closes when loud | TIMBRE | the trap |
 | Beetle | High-pass that lifts | MORPH | the wing cases |
 | Tendril | Echo, 142 ms | HARMONICS | |
 
@@ -368,7 +368,7 @@ the latest. The same holds for the space when MODEL is pressed again.
 
 Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
 Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
-Beetle go straight across, head first. Louder playing hurries them. Every ten
+Beetle go straight across, head first, slowly: half a minute or so to come round. Louder playing hurries them. Every ten
 seconds or so the flat ones turn right round on their axis. They start in the middle
 when chosen. Euglena always swam. What has roots, or is part of somebody, stays.
 
