@@ -156,7 +156,7 @@ real overflows in the grids.
 | What | Result |
 |---|---|
 | Image | 125 KB, 176 KB RAM |
-| Heaviest block with reverb | 236,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
+| Heaviest block with reverb | 236,880 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |

@@ -6,11 +6,11 @@ static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
  * the same rate runs a quarter turn behind the first, which makes it circle. */
 #define L BG_LOUD
 const bg_critter_kind bg_critters[BG_ALL_MODELS]={
- /* stentor: cilia beat; touched, the bell shrinks back */ {{{BG_P_COLOR,BG_WAVE,14,16},{BG_P_NOISE,BG_WAVE,14,14},{BG_P_SIZE,BG_FLINCH,0,-30}},0,0},
+ /* stentor: cilia beat; touched, the bell shrinks back */ {{{L,BG_WAVE,14,36},{BG_P_NOISE,BG_WAVE,14,44},{BG_P_SIZE,BG_FLINCH,0,-45}},0,0},
  /* earthworm: a squeeze travels along it */ {{{BG_P_SIZE,BG_WAVE,6,26},{BG_P_FOCUS,BG_WAVE,6,18},{L,BG_WAVE,6,12}},0,0},
  /* jellyfish: pulses */ {{{L,BG_GULP,4,56},{BG_P_COLOR,BG_GULP,4,40},{BG_P_SIZE,BG_GULP,4,-22}},0,0},
  /* anemone: arms sway; touched, it hides them */ {{{BG_P_COMB,BG_WAVE,4,24},{BG_P_COLOR,BG_FLOW,3,18},{BG_P_FOCUS,BG_FLINCH,0,-40}},0,0},
- /* diatom: glass ribs shimmer */ {{{BG_P_COMB,BG_WAVE,8,22},{BG_P_COLOR,BG_FLOW,8,12},{BG_P_FOCUS,BG_FLINCH,0,35}},0,0},
+ /* diatom: glass ribs shimmer */ {{{BG_P_COMB,BG_WAVE,8,60},{BG_P_NOISE,BG_WAVE,8,36},{L,BG_FLOW,8,34}},0,0},
  /* xylem: bubbles rise */ {{{BG_P_SIZE,BG_RISE,5,-34},{BG_P_NOISE,BG_RISE,3,24},{L,BG_RISE,5,12}},0,0},
  /* stoma: opens and closes */ {{{BG_P_FOCUS,BG_WAVE,5,-30},{L,BG_WAVE,5,14},{BG_P_COLOR,BG_CURLED,0,-24}},0,0},
  /* euglena: the whip in front, and it rolls */ {{{L,BG_WAVE,18,18},{BG_P_NOISE,BG_WAVE,18,16},{BG_P_POINT,BG_WAVE,6,20}},0,0},
@@ -25,7 +25,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* moth: wings */ {{{L,BG_WAVE,6,30},{BG_P_NOISE,BG_WAVE,6,24},{BG_P_COLOR,BG_WAVE,6,18}},0,0},
  /* amoeba: flows */ {{{BG_P_SIZE,BG_FLOW,2,40},{BG_P_FOCUS,BG_FLOW,3,26},{L,BG_GULP,3,14}},0,0},
  /* mitosis: one becomes two, back and forth */ {{{BG_P_SPLIT,BG_WAVE,2,46},{L,BG_WAVE,2,16},{BG_P_COLOR,BG_CURLED,0,20}},0,0},
- /* mycelium: messages run through the threads */ {{{BG_P_COLOR,BG_SPARK,5,80},{BG_P_COMB,BG_SPARK,6,80},{L,BG_SPARK,7,90}},0,0},
+ /* mycelium: messages run through the threads */ {{{BG_P_BUZZ,BG_SPARK,5,70},{BG_P_FOCUS,BG_SPARK,6,-90},{L,BG_SPARK,7,120}},0,0},
  /* heart: lub, dub */ {{{BG_S_BRIGHT,BG_FLINCH,0,-16},{BG_S_ROOM,BG_WAVE,4,24},{BG_STILL,BG_STILL,0,0}},1,52},
  /* fishbone: ribs rattle one after the other */ {{{BG_S_WIRES,BG_WAVE,19,34},{BG_S_BRIGHT,BG_WAVE,19,14},{L,BG_WAVE,19,16}},0,0},
  /* tortoise: slow, heavy, and in no hurry to stop */ {{{BG_S_SHELL,BG_CURLED,0,-26},{BG_S_RING,BG_GROW,0,22},{BG_S_ROOM,BG_WAVE,5,20}},0,0},
