@@ -14,13 +14,13 @@ enum { BG_T_NOISE,   /* the sound times noise; the ratio is how many samples eac
        BG_T_OSC };   /* a band-limited saw, or square, that follows the loudness */
 #define BG_T_SQUARE 0x8000u /* added to the ratio of an oscillator */
 typedef struct {
-    int16_t line[BG_TWIST_LINE];
     int32_t depth,goal;       /* 0..32767 */
     uint32_t phase,step,seed;
     int32_t half,inverse,place,glide,swing;
     int32_t noise,heard;
     uint16_t at,every,count;
     uint8_t kind,square,running;
+    int16_t line[BG_TWIST_LINE];
 } bg_twist;
 void bg_twist_clear(bg_twist *t);
 /* note: 32-bit phase increment per sample. */

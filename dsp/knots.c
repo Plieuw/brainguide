@@ -27,6 +27,7 @@ void bg_knots_tick(bg_knots *k,const int32_t in[BG_KNOTS],int32_t out[BG_KNOTS])
         if(!any){k->running=0;return;}
     }
     int32_t turn=k->made[BG_KNOTS-1u];
+#pragma GCC unroll 3
     for(unsigned i=0;i<BG_KNOTS;++i){
         const int32_t u=bg_sat(in[i]);
         k->dc[i]+=(u*64-k->dc[i])>>10;       /* a constant push would carry a loose object away */

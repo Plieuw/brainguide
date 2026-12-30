@@ -13,7 +13,7 @@ overlap)
     cat build/overlap_146832_* > build/overlap_a; cat build/overlap_293665_* > build/overlap_b; rm build/overlap_[12]*_*
     python3 tools/bench/overlap.py build/overlap_;;
 load)
-    arm-none-eabi-gcc -O2 -funroll-loops -fpeel-loops -flto -fwhole-program -std=c99 -mcpu=cortex-m7 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \
+    arm-none-eabi-gcc -O2 -funroll-loops -fpeel-loops -fno-tree-pre -flto -fwhole-program -std=c99 -mcpu=cortex-m7 -mthumb -mfloat-abi=soft -ffreestanding -fno-builtin \
         -fno-tree-loop-distribute-patterns -nostdlib -I. -T tools/bench/load.ld tools/bench/load.c \
         ui/controls.c core/*.c dsp/*.c -lgcc -o build/load.elf
     qemu-system-arm -M mps2-an500 -nographic -icount shift=0 -semihosting-config enable=on,target=native -kernel build/load.elf;;

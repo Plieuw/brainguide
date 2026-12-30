@@ -16,6 +16,7 @@ int bg_tail_capture(bg_string_tail *t,const bg_vector_mesh *m,unsigned c){
     const bg_vector_port *p=&m->port[c];
     bg_tail_course *d=&t->course[c];
     d->offset=c?(uint16_t)(t->course[c-1u].offset+t->course[c-1u].capacity):0u;
+    t->used=t->ready=0;for(unsigned i=0;i<BG_TAIL_RUN;++i)t->ahead[i].wave[1]=0;
     d->capacity=p->capacity/2u;
     if((uint32_t)d->offset+d->capacity>BG_TAIL_SAMPLES)return 0;
     d->write=0;d->delay=p->delay/2u;d->damping=p->damping;
@@ -32,50 +33,78 @@ int bg_tail_capture(bg_string_tail *t,const bg_vector_mesh *m,unsigned c){
         }
         unsigned n=at/2u;if(n>(unsigned)(to-end))n=(unsigned)(to-end);
         for(const int16_t *from=line+at;n--;at-=2u){
-            from-=2;const int32_t two=from[0];
-            *--to=(int16_t)((newer+2*from[1]+two)>>2);newer=two;
+            from-=2;*--to=(int16_t)(bg_pair(from,1u|(2u<<16),newer)>>2);newer=from[0];
         }
     }
     return 1;
 }
-static int32_t read_line(const bg_string_tail *t,const bg_tail_course *d,uint32_t delay){
-    const unsigned n=delay>>16;
-    unsigned a=d->write+d->capacity-n;
-    if(a>=d->capacity)a-=d->capacity;
-    const unsigned b=a?a-1u:d->capacity-1u;
-    const int32_t x=t->line[d->offset+a],y=t->line[d->offset+b];
-    return x+(((y-x)*(int32_t)((delay&65535u)>>1)+Q/2)>>15);
+/* Where a read lands: the newer of its two samples. */
+static int32_t place(const bg_tail_course *d,uint32_t delay){
+    const int32_t at=(int32_t)d->write-(int32_t)(delay>>16);return at<0?at+d->capacity:at;
 }
-void bg_tail_tick(bg_string_tail *t,int32_t out[BG_TAIL_COURSES],int32_t *pickup){
-    int32_t loudest=0;
-    out[1]=0;
-    /* Before this sample is written, hence one place nearer. */
-    *pickup=read_line(t,&t->course[0],t->pickup>(2u<<16)?t->pickup-(1u<<16):1u<<16);
-    for(unsigned c=0;c<t->courses;++c){
-        bg_tail_course *const d=&t->course[c];
-        int16_t *const line=t->line+d->offset;
-        const int32_t size=d->capacity,at=d->write,f=(int32_t)((d->delay&65535u)>>1);
-        int32_t a=at-(int32_t)(d->delay>>16);if(a<0)a+=size;
-        const int32_t x=line[a],y=line[a?a-1:size-1];
-        int32_t v=x+(((y-x)*f+Q/2)>>15);
-        /* Always: at zero stiffness each section is still one sample of delay. */
-        if(d->dispersive){
-            const int32_t s=d->stiff,in=v*256,one=d->x[0]+bg_scale(in-d->y[0],s),two=d->x[1]+bg_scale(one-d->y[1],s);
-            d->x[0]=in;d->y[0]=one;d->x[1]=one;d->y[1]=two;
-            v=(two+128)>>8;if(v>32767)v=32767;if(v<-32767)v=-32767;
-        }
-        out[c]=v;
-        const int32_t back=bg_scale(v*256+(((d->previous-v)*(int32_t)d->damping)>>7),d->gain);
-        d->previous=(int16_t)v;
-        int32_t stored=0,carry=0;
-        if(back<=-256||back>=256){const int32_t sum=back+d->carry-(back>0?128:-128);stored=sum>>8;carry=sum&255;}
-        d->carry=(int16_t)carry;d->write=(uint16_t)(at+1==size?0:at+1);
-        line[at]=(int16_t)(stored>32767?32767:stored<-32767?-32767:stored);
-        if(v<0)v=-v;
-        if(v>loudest)loudest=v;
+static int32_t least(int32_t a,int32_t b){return a<b?a:b;}
+/* A stretch of the line, a fraction of a sample late. */
+static void between(const int16_t *line,int32_t a,int32_t size,uint32_t delay,int32_t *v,const int32_t *end){
+    const uint32_t share=(delay&65535u)>>2,weights=bg_weights(share,16384u);
+    if(!a){ /* across the seam */
+        *v=(line[size-1]*(int32_t)share+line[0]*(16384-(int32_t)share)+8192)>>14;v+=3;a=1;
     }
-    /* About 0.17 s time constant: longer than any period in range. */
-    t->peak-=(t->peak>>13)+1;
-    if(loudest*256>t->peak)t->peak=loudest*256;
-    if(t->peak<6*256)t->courses=0;
+    for(const int16_t *older=line+a-1;v<end;v+=3)*v=bg_pair(older++,weights,8192)>>14;
+}
+/* One course for a whole run, in short passes that each fit the registers;
+ * course 0 also gives the wave at the pickup. */
+static void course(bg_string_tail *t,unsigned c){
+    bg_tail_course *const d=&t->course[c];
+    int16_t *const line=t->line+d->offset;
+    const int32_t size=d->capacity,whole=(int32_t)(d->delay>>16);
+    /* Read before this sample is written, hence one place nearer. */
+    const uint32_t near=t->pickup>(2u<<16)?t->pickup-(1u<<16):1u<<16;
+    for(int32_t done=0,n;done<(int32_t)BG_TAIL_RUN;done+=n){
+        /* No further than a pass may run ahead of the next, and no wrap. */
+        const int32_t at=d->write,a=place(d,d->delay),b=place(d,near);
+        n=least(least((int32_t)BG_TAIL_RUN-done,size-at),least(size-a,whole-1));
+        if(!c)n=least(n,least(size-b,size-2-(int32_t)(near>>16)));
+        if(n<1)n=1;
+        int32_t *const from=&t->ahead[done].wave[c],*const end=from+n*3;
+        between(line,a,size,d->delay,from,end);
+        /* Always: at zero stiffness each section is still one sample of delay.
+         * Twice the stored history, which saves the doubling in every product. */
+        if(d->dispersive){
+            const int32_t stiff=d->stiff;int32_t x0=d->x[0]*2,y0=d->y[0]*2,y1=d->y[1]*2;
+            for(int32_t *v=from;v<end;v+=3){
+                const int32_t in=*v*512,one=x0+2*bg_wide(in-y0,stiff),two=y0+2*bg_wide(one-y1,stiff);
+                x0=in;y0=one;y1=two;*v=bg_sat((two+256)>>9);
+            }
+            d->x[0]=x0/2;d->x[1]=d->y[0]=y0/2;d->y[1]=y1/2;
+        }
+        {   const int32_t damping=d->damping,gain=d->gain;int32_t previous=d->previous,carry=d->carry,loudest=t->loudest;int16_t *write=line+at;
+            for(const int32_t *w=from;w<end;w+=3){
+                const int32_t v=*w,back=bg_scale(v*256+(((previous-v)*damping)>>7),gain);
+                previous=v;
+                const int32_t m=v^(v>>31);if(m>loudest)loudest=m;
+                /* Never louder than v, so it always fits. */
+                int32_t stored=0;
+                if(back<=-256){stored=back+carry+128;carry=stored&255;stored>>=8;}
+                else if(back>=256){stored=back+carry-128;carry=stored&255;stored>>=8;}
+                else carry=0;
+                *write++=(int16_t)stored;
+            }
+            d->previous=(int16_t)previous;d->carry=(int16_t)carry;t->loudest=loudest;
+        }
+        if(!c){int32_t *const v=&t->ahead[done].pickup;between(line,b,size,near,v,v+n*3);}
+        d->write=(uint16_t)(at+n==size?0:at+n);
+    }
+}
+const bg_tail_wave *bg_tail_next(bg_string_tail *t){
+    if(t->used==t->ready){
+        if(!t->courses)return 0;
+        t->loudest=0;
+        for(unsigned c=0;c<t->courses;++c)course(t,c);
+        t->used=0;t->ready=BG_TAIL_RUN;
+        /* About 0.17 s time constant: longer than any period in range. */
+        t->peak-=(t->peak>>10)+8;
+        if(t->loudest*256>t->peak)t->peak=t->loudest*256;
+        if(t->peak<6*256)t->courses=0;
+    }
+    return &t->ahead[t->used++];
 }

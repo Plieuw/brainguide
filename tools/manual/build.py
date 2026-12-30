@@ -184,7 +184,7 @@ out = []
 
 # cover
 cells = "".join(screen(m * 9, "") for m in range(30))
-out.append(page(f'<div class="covergrid">{cells}</div><h1>BrainGuide</h1><p class="sub">A field guide to thirty small noisy creatures and how to tickle them</p>', "cover"))
+out.append(page(f'<div class="covergrid">{cells}</div><h1>BrainGuide</h1><p class="sub">A field guide to thirty small noisy creatures and how to tickle them</p><p class="by">by Plieuwski</p>', "cover"))
 
 # everyone
 b = '<h2>Everybody who lives here</h2><p>There are three families. BANK takes you to the next family. MODEL takes you to the next door.</p>'
@@ -266,7 +266,7 @@ h1,h2{font-family:Caladea,serif;font-weight:700;letter-spacing:-.01em;margin:0}h
 h3{font-size:14pt;margin:4.5mm 0 1.8mm}p{margin:0 0 2.6mm}.screen{display:block;width:100%;image-rendering:pixelated;background:#000;border-radius:1mm}
 .foot{position:absolute;bottom:6mm;right:11mm;font-size:9pt}
 .cover{padding:0;background:#000;color:#fff}.covergrid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:9mm 6mm 0}.covergrid .screen{border-radius:0;padding:.8mm}
-.cover h1{font-size:50pt;line-height:1;margin:15mm 11mm 0}.cover .sub{font:18pt/1.3 Caladea,serif;margin:5mm 11mm 0;max-width:112mm}.cover .ver{position:absolute;bottom:10mm;left:11mm;font-size:8.5pt;margin:0}
+.cover h1{font-size:50pt;line-height:1;margin:15mm 11mm 0}.cover .sub{font:18pt/1.3 Caladea,serif;margin:5mm 11mm 0;max-width:112mm}.cover .by{font:italic 18pt/1.3 Caladea,serif;margin:9mm 11mm 0}.cover .ver{position:absolute;bottom:10mm;left:11mm;font-size:8.5pt;margin:0}
 .ten{display:grid;grid-template-columns:repeat(5,1fr);gap:2.2mm 2.4mm}.ten a{color:inherit;text-decoration:none;line-height:1.25;font-size:9.5pt}.ten b,.ten span{display:block}.ten b{margin-top:.8mm;font-size:9.5pt}
 h3{color:var(--ink)}h3 em{font-weight:400;font-size:11pt}
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:4mm 0 4.5mm}.ctl{text-align:center;font-size:9.6pt;line-height:1.3}.ctl b,.ctl em,.ctl span{display:block}.ctl em{font:700 13pt/1.25 Caladea,serif;margin-top:1mm}.ctl b{font:600 6.8pt/1.6 Inter,sans-serif}

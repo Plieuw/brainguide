@@ -50,7 +50,7 @@ static int32_t heads(bg_warp *w,const int16_t *line,int32_t length){
     const int32_t fade=p<32768u?(int32_t)p:(int32_t)(65535u-p);                   /* 0..32767 */
     const int32_t one=tap(line,w->at,lim(length+(int32_t)(p*(uint32_t)window>>4),4<<12,(int32_t)(BG_WARP_LINE-2u)<<12));
     const int32_t two=tap(line,w->at,lim(length+(int32_t)(q*(uint32_t)window>>4),4<<12,(int32_t)(BG_WARP_LINE-2u)<<12));
-    return two+mq(one-two,fade);
+    return two+fast(one-two,fade);
 }
 /* All-pass over several samples; the coefficient may follow the signal. */
 static int32_t stage(bg_warp *w,unsigned n,int32_t x,int32_t c){
@@ -77,7 +77,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         w->fold+=(w->fold_goal-w->fold)/16;w->back+=(w->back_goal-w->back)/16;
         w->wet+=(w->wet_goal-w->wet)/16+(w->wet_goal>w->wet)-(w->wet_goal<w->wet);
         if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;return;}
-        w->stay=32767-w->wet*7/8;w->raise=4096+mq(w->lift-4096,w->wet);
+        w->stay=32767-w->wet*7/8;w->raise=4096+fast(w->lift-4096,w->wet);
     }
     for(unsigned i=0;i<2u;++i)w->length[i]+=(w->goal[i]-w->length[i])/256;
     w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
@@ -86,20 +86,20 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     /* The louder it gets, the less comes back: it can sing, but not run away. */
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
-    const int32_t g=mq(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
-    const int32_t in=mq(dry,32767-mag(w->feed)*3/5);
-    const int32_t turn=mq(a,w->fold);
+    const int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
+    const int32_t in=fast(dry,32767-mag(w->feed)*3/5);
+    const int32_t turn=fast(a,w->fold);
     int32_t left,right;
     switch(w->kind){
     case BG_WARP_SPRING:{
         const int32_t c=lim(w->bend+turn,-30500,30500);
-        for(unsigned n=0;n<BG_WARP_STAGES;++n)a=stage(w,n,a,n&1u?c:mq(c,27000));
-        w->a[w->at&MASK]=kept(w,0,in+mq(a,g));w->b[w->at&MASK]=(int16_t)lim(a,-32767,32767);
+        for(unsigned n=0;n<BG_WARP_STAGES;++n)a=stage(w,n,a,n&1u?c:fast(c,27000));
+        w->a[w->at&MASK]=kept(w,0,in+fast(a,g));w->b[w->at&MASK]=(int16_t)lim(a,-32767,32767);
         left=a;right=b;break;}
     case BG_WARP_NEST:{
-        const int32_t c=lim(20000+mq(w->bend,12000)+turn/2,-30000,30000);
-        const int32_t v=lim(a-mq(c,b),-32767,32767),out=b+mq(c,v);
-        w->b[w->at&MASK]=(int16_t)v;w->a[w->at&MASK]=kept(w,0,in+mq(out,g));
+        const int32_t c=lim(20000+fast(w->bend,12000)+turn/2,-30000,30000);
+        const int32_t v=lim(a-fast(c,b),-32767,32767),out=b+fast(c,v);
+        w->b[w->at&MASK]=(int16_t)v;w->a[w->at&MASK]=kept(w,0,in+fast(out,g));
         left=out;right=a;break;}
     default:{
         /* The angle may follow the sound: energy moves between the lines, but
@@ -110,16 +110,16 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
             const int32_t k=lim(w->bend+turn/2,-29000,29000);
             a=stage(w,1,stage(w,0,a,k),-k);b=stage(w,3,stage(w,2,b,-k),k);
         }
-        const int32_t x=mq(a,c)-mq(b,s),y=mq(a,s)+mq(b,c);
-        w->a[w->at&MASK]=kept(w,0,in+mq(x,g));w->b[w->at&MASK]=kept(w,1,in/2+mq(y,g));
+        const int32_t x=fast(a,c)-fast(b,s),y=fast(a,s)+fast(b,c);
+        w->a[w->at&MASK]=kept(w,0,in+fast(x,g));w->b[w->at&MASK]=kept(w,1,in/2+fast(y,g));
         left=a;right=b;}
     }
     ++w->at;
     left=lim(left,-60000,60000);right=lim(right,-60000,60000);
     for(unsigned k=0;k<3u;++k){w->late[0][k]=w->late[0][k+1u];w->late[1][k]=w->late[1][k+1u];}
     w->late[0][3]=left;w->late[1][3]=right;
-    const int32_t room=lim(18000-w->size,0,16384)*2;
-    w->returned=lim(mq(mq(left,w->back),room),-32767,32767);
+    const int32_t room=lim(36000-w->size*2,0,32767);
+    w->returned=lim(fast(fast(left,w->back),room),-32767,32767);
 }
 void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
     if(!w->running)return;
@@ -140,5 +140,5 @@ void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
         const int32_t after=mag(io[0]);
         w->made+=after>w->made?(after-w->made)/8:-(w->made/4096+(w->made>0));
     }
-    for(unsigned i=0;i<2u;++i)io[i]=(int32_t)(((int64_t)io[i]*w->raise)>>12);
+    for(unsigned i=0;i<2u;++i)io[i]=bg_hi(io[i]*128,w->raise*8192);
 }

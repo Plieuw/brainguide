@@ -9,19 +9,24 @@
 #include "vector_waveguide.h"
 #define BG_TAIL_COURSES 2u
 #define BG_TAIL_SAMPLES 4096u
+#define BG_TAIL_RUN 8u
+typedef struct {int32_t wave[BG_TAIL_COURSES],pickup;} bg_tail_wave;
 typedef struct {
     uint32_t delay;                       /* Q16 */
     uint16_t offset,capacity,write,damping;
     int16_t gain,previous,carry,stiff;    /* gains Q15 */
     uint8_t dispersive;
-    int32_t x[2],y[2];                    /* all-pass history, Q8 */
+    int32_t x[2],y[2];                    /* all-pass history, Q8; x[1] is y[0] */
 } bg_tail_course;
 typedef struct {
     bg_tail_course course[BG_TAIL_COURSES];
     uint32_t pickup;                      /* second pickup position, Q16 */
     int32_t scale;                        /* Q12, set by the caller */
+    int32_t loudest;                      /* of the run at hand */
     int32_t peak;                         /* slowly falling level, Q8 */
     uint8_t courses;                      /* zero: free */
+    uint8_t used,ready;                   /* of ahead */
+    bg_tail_wave ahead[BG_TAIL_RUN];
     int16_t line[BG_TAIL_SAMPLES];
 } bg_string_tail;
 /* One dispersive section pair, shared with the driven string. */
@@ -29,7 +34,8 @@ int32_t bg_string_disperse(int32_t *x,int32_t *y,int16_t stiff,int32_t input);
 /* Copies every other sample of mesh port c into course c. Returns zero if it won't fit;
  * the caller then sets gain, stiffness and the all-pass history. */
 int bg_tail_capture(bg_string_tail *t,const bg_vector_mesh *m,unsigned c);
-/* One sample: out[0], out[1] are the returned waves of the courses, pickup is
- * the wave at the second position of course 0. Frees itself when silent. */
-void bg_tail_tick(bg_string_tail *t,int32_t out[BG_TAIL_COURSES],int32_t *pickup);
+/* The next sample: the returned waves of the courses and the wave at the second
+ * position of course 0. Nothing feeds a tail, so it works eight ahead, which
+ * costs far less. Frees itself when silent; zero when it has nothing left. */
+const bg_tail_wave *bg_tail_next(bg_string_tail *t);
 #endif

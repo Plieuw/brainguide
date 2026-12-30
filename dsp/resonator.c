@@ -46,7 +46,7 @@ static int32_t step(bg_resonator *r,int64_t drive){
 static int32_t follow(bg_resonator *r,int64_t drive){
     const int64_t y=(drive+(int64_t)r->a1*r->y1-(int64_t)r->a2*r->y2)>>29;
     int32_t v=(int32_t)y;
-    if(v!=y)v=y<0?-INT32_C(2147483647):INT32_C(2147483647);
+    if(__builtin_expect(v!=y,0))v=y<0?-INT32_C(2147483647):INT32_C(2147483647);
     r->y2=r->y1;r->y1=v;
     return (v+(1<<(FRAC-1)))>>FRAC;
 }

@@ -69,7 +69,6 @@ typedef struct {
 #define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
 #define BG_NATURAL 23500
 typedef struct {
-    int16_t arena[BG_VECTOR_POOL_DEFAULT];
     bg_vector_mesh mesh;
     bg_allpass spatial;
     uint32_t phase, step, rng, rate, pitch_millihz;
@@ -82,6 +81,7 @@ typedef struct {
     int32_t body_low, body_mid, bridge_previous;
     uint32_t string_tap_delay_q16;
     uint16_t pluck_total[2], pluck_remaining[2], pluck_position[2];
+    int32_t pluck_rise[2], pluck_fall[2], pluck_fade[2]; /* slopes of the triangle and its scrape, Q15 */
     int16_t pluck_level, string_gain[2];
     /* Optional acoustic voice: fixed body resonances, struck-bowl modes and a
      * decaying onset. Unused (and free of cost) for models without a voice. */
@@ -90,9 +90,7 @@ typedef struct {
     /* Material state: loop damping, released gain and string stiffness. */
     int32_t stiff_x[2][2], stiff_y[2][2];
     int16_t loss, ring_gain[2], stiff[2];
-    /* Earlier notes. declick absorbs the step when the quietest is replaced. */
-    bg_string_tail tail[BG_STRING_NOTES-1u];
-    bg_solid solid;
+    /* tail: earlier notes. declick absorbs the step when the quietest is replaced. */
     int32_t declick;
     uint8_t bank;
     /* Panel macros: smoothed signed amounts, zero is the plain instrument. */
@@ -103,8 +101,6 @@ typedef struct {
     bg_organism life;         /* ties all parameters and the sound together */
     int32_t sum_level,sum_edge,last_out;
     uint32_t todo;            /* parameters that moved, still to be applied */
-    bg_warp warp;             /* the other world: see dsp/warp.h */
-    bg_twist twist;           /* noise, ring, shift or phase partner: see sources[] */
     struct {int32_t value,from,to,age;uint32_t phase;} source[2]; /* what moves TIMBRE and MORPH without a cable */
     uint32_t dice;
     bg_knots knots;           /* feedback points inside, see bonds[] */
@@ -125,9 +121,17 @@ typedef struct {
     struct {int32_t rough,chiff,comb,point,buzz,gain[2],pd,attack,index;} now;
     uint32_t second,bent;     /* the second oscillator, and the phase it bent last time */
     int32_t second_out;
+    int32_t correction[BG_VECTOR_PORTS]; /* of each delay, for the loss filter and a hard pluck */
     uint8_t odd;
     uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;
+    /* What holds long lines comes last: everything above is then within reach of
+     * one instruction. */
+    bg_twist twist;           /* noise, ring, shift or phase partner: see sources[] */
+    bg_warp warp;             /* the other world: see dsp/warp.h */
+    bg_solid solid;
+    bg_string_tail tail[BG_STRING_NOTES-1u];
+    int16_t arena[BG_VECTOR_POOL_DEFAULT];
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
 /* Name of the string or bore material (body = 0) or of the body (body = 1). */

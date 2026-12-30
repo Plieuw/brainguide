@@ -52,7 +52,8 @@ static void glide(unsigned m,uint32_t rate){
         dry+=(double)f.out1*f.out1;wet+=(double)f.out2*f.out2;
     }
     assert(w.glide.total==0&&w.pitch_millihz==440000&&running_pitch(&w)==440000);
-    assert(max_pitch_error<=5&&max_delay_error<32768&&max_second_error<32768);
+    /* It moves every other sample: one step of 330000/total behind at most. */
+    assert(max_pitch_error<=5+330000u/total+1u&&max_delay_error<32768&&max_second_error<32768);
     assert(dry>0&&fabs(sqrt(wet/dry)-1)<.06);
     /* Retarget partway through a control block with no phase or ring reset. */
     assert(bg_wind_glide(&w,220000,150));run(17);

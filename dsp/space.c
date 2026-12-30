@@ -110,14 +110,16 @@ static void tank(bg_space *s,int32_t in,int32_t out[2]){
             const int32_t sway=bg_sine_q15(s->wander*(1u+i/5u)+(i<<28));
             s->way[i].reach+=(uint32_t)(((32767+sway)*(s->size/32+60))>>15);
         }
+        for(unsigned i=0;i<BG_SPACE_LINES;++i){s->way[i].weights=bg_weights(s->way[i].reach&255u,256u);s->way[i].reach>>=8;}
     }
     const int32_t damp=s->damp*65536;
+#pragma GCC unroll 4
     for(unsigned i=0;i<BG_SPACE_LINES;++i){
         bg_space_way *const w=&s->way[i];
-        const int whole=(int)(w->reach>>8);const int32_t f=(int32_t)(w->reach&255u);
-        const int size=w->capacity;const int16_t *const line=&s->line[w->start];
-        int a=(int)w->write-whole;if(a<0)a+=size;
-        const int32_t p=line[a],q=line[a?a-1:size-1],r=p*256+(q-p)*f; /* Q8 */
+        const int16_t *const line=&s->line[w->start];
+        int a=(int)w->write-(int)w->reach;if(a<0)a+=w->capacity;
+        const int32_t r=a?bg_pair(line+a-1,w->weights,0)                    /* Q8 */
+            :line[w->capacity-1]*(int32_t)(w->weights&65535u)+line[0]*(int32_t)(w->weights>>16);
         const int32_t low=bg_hi_add(w->low,(r-w->low)*2,damp);
         w->low=low;
         v[i]=bg_hi(low*8,w->gain*16384);
@@ -130,14 +132,17 @@ static void tank(bg_space *s,int32_t in,int32_t out[2]){
         v[i]=a+c;v[i+1u]=b+d;v[i+2u]=a-c;v[i+3u]=b-d;
     }
     x*=256;
+#pragma GCC unroll 4
     for(unsigned k=0;k<4u;++k){
         const int32_t a=v[k]+v[k+4u],b=v[k]-v[k+4u],c=v[k+8u]+v[k+12u],d=v[k+8u]-v[k+12u];
         const int32_t mixed[4]={a+c,b+d,a-c,b-d};
+#pragma GCC unroll 4
         for(unsigned j=0;j<4u;++j){
             const unsigned i=k+4u*j;bg_space_way *const w=&s->way[i];
             int32_t y=(mixed[j]>>2)+((0x9a5cu>>i)&1u?-x:x)+w->carry;
-            y-=y>0?128:-128;              /* silence stays silent */
-            if(y>-256&&y<256)y=0;
+            if(y>=384)y-=128;             /* silence stays silent */
+            else if(y<=-384)y+=128;
+            else y=0;
             const int32_t stored=y>>8;w->carry=(int16_t)(y&255);
             const unsigned at=w->write;
             s->line[w->start+at]=stored<24000&&stored>-24000?(int16_t)stored:bend(stored);
@@ -152,12 +157,10 @@ void bg_space_tick(bg_space *s,int32_t io[2]){
     s->held+=lim((io[0]+io[1])/2,-60000,60000);
     s->quarter=(uint8_t)((s->quarter+1u)&3u);
     if(!s->quarter){
-        s->wet[0]=s->next[0];s->wet[1]=s->next[1];
+        const int32_t was[2]={s->next[0],s->next[1]},wet=lim(2*s->mix,0,32767);
         tank(s,s->held/4,s->next);s->held=0;
+        s->keep=lim(65534-2*s->mix,0,32767);
+        for(unsigned c=0;c<2u;++c){s->wet[c]=bg_scale(was[c]*3,wet);s->rise[c]=(bg_scale(s->next[c]*3,wet)-s->wet[c])>>2;}
     }
-    const int32_t dry=lim(65534-2*s->mix,0,32767),wet=lim(2*s->mix,0,32767),part=s->quarter;
-    for(unsigned c=0;c<2u;++c){
-        const int32_t w=(s->wet[c]*(4-part)+s->next[c]*part)>>2;
-        io[c]=bg_scale(io[c],dry)+bg_scale(w*3,wet);
-    }
+    for(unsigned c=0;c<2u;++c){io[c]=bg_scale(io[c],s->keep)+s->wet[c];s->wet[c]+=s->rise[c];}
 }

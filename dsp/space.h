@@ -9,17 +9,17 @@
 #define BG_SPACE_SAMPLES 35249u
 #define BG_SPACE_DIFFUSER 1400u
 #define BG_SPACE_EARLY 2048u
-typedef struct {uint32_t length,goal,reach;uint16_t start,capacity,write;int16_t carry;int32_t gain,low;} bg_space_way;
+typedef struct {uint32_t length,goal,reach,weights;uint16_t start,capacity,write;int16_t carry;int32_t gain,low;} bg_space_way;
 typedef struct {
-    int16_t line[BG_SPACE_SAMPLES],diffuser[BG_SPACE_DIFFUSER],early[BG_SPACE_EARLY];
     bg_space_way way[BG_SPACE_LINES];
     uint16_t diffuse_at[4],early_at;
     uint32_t near,smear;
     uint32_t wander;                      /* slow drift of four lines */
     int32_t size,decay,tone,mix;          /* smoothed, 0..32767 */
     int32_t to_size,to_decay,to_tone,to_mix;
-    int32_t feed,damp,held,wet[2],next[2],rumble;
+    int32_t feed,damp,held,wet[2],rise[2],next[2],keep,rumble;
     uint8_t quarter,turn,pace;
+    int16_t early[BG_SPACE_EARLY],diffuser[BG_SPACE_DIFFUSER],line[BG_SPACE_SAMPLES];
 } bg_space;
 void bg_space_init(bg_space *s);
 /* All 0..32767. size: a box of a few milliseconds to a vast hall. decay: a tenth

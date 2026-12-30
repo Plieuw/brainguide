@@ -22,8 +22,6 @@ enum { BG_W_FEED,        /* feedback; negative inverts it: hollow, an octave low
        BG_W_BACK,        /* return into the instrument */
        BG_W_COUNT };
 typedef struct {
-    int16_t a[BG_WARP_LINE],b[BG_WARP_LINE];
-    int32_t ring[BG_WARP_STAGES][16];
     int32_t length[2],goal[2];                /* samples, Q12 */
     int32_t feed,bend,fold,glide,wet,feed_goal,bend_goal,fold_goal,wet_goal,back,back_goal;
     int32_t low[2],dc[2],size,returned;
@@ -32,6 +30,8 @@ typedef struct {
     int32_t held,stay,raise,late[2][4];
     uint16_t at;
     uint8_t kind,stretch,running,half;
+    int32_t ring[BG_WARP_STAGES][16];
+    int16_t a[BG_WARP_LINE],b[BG_WARP_LINE];
 } bg_warp;
 void bg_warp_clear(bg_warp *w);
 /* kind and stretch (1..15) choose the wiring, ratio (Q12) the second line's
