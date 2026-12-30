@@ -5,8 +5,9 @@ State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 the owner says so. Version string `GUIDE-0.10-96K`.
 
 **SINE-0.1 and this firmware (commit 87a972c) run on the owner's module**, installed
-with our pages on 30 December 2026. The owner reports that it works, at about 80
-percent processor load; for which model was not said. Tuning, output level,
+with our pages on 30 December 2026. The owner reports that it works, with
+Mycelium, the heaviest model, at about 80 percent load and 90 when pushed hard
+with reverb. Tuning, output level,
 individual knobs and jacks, and notices were not reported on. Everything else
 below comes from host tests, emulation and reading: do not write otherwise until
 the owner reports it.
@@ -170,7 +171,7 @@ real overflows in the grids.
 |---|---|
 | Image | 129 KB, 177 KB RAM |
 | Heaviest block with reverb | 237,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
-| Load on the module, as the display shows it | about 80 percent, model not noted; the reverb switches off at 90 |
+| Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switches off above 90 |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |
