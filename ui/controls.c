@@ -14,6 +14,10 @@ void bg_controls_init(bg_controls *c){
     c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
     for(unsigned i=0;i<4u;++i)c->value[1][i]=c->space[i]*512;
 }
+void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[4]){
+    if(model<BG_ALL_MODELS)c->anchor=(uint8_t)model;
+    for(unsigned i=0;i<4u;++i){c->space[i]=space[i];c->value[1][i]=space[i]*512;}
+}
 /* The knobs of the space layer, in the order size, tone, decay, mix. */
 static const uint8_t layer[4]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT};
 #define FULL (65535*256)

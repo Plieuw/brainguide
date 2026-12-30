@@ -36,6 +36,8 @@ typedef struct {
     uint8_t shift,waiting,touched;
 } bg_controls;
 void bg_controls_init(bg_controls *c);
+/* Starts where it was switched off: the model and the four space values. */
+void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[4]);
 /* Eight records of two little-endian floats (offset, slope) in ten bytes each.
  * Returns zero and keeps the defaults if any value is not believable. */
 int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]);

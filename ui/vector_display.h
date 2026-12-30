@@ -25,7 +25,7 @@ typedef struct {
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
     uint16_t scene,count,drawn;
     uint32_t turn,time;
-    uint32_t path;       /* how far a creature that can move has gone round */
+    uint32_t path,spin;  /* how far a creature that can move has gone round, and since when it last turned */
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
     int16_t knob[4],shown[7],room[4];
     const char *notice;

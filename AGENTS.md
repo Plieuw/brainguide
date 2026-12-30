@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.11-96K`.
+the owner says so. Version string `GUIDE-0.12-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -90,6 +90,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per half buffer
 | `dsp/space.c` | Sixteen-line reverb |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
 | `ui/crash.c` | The error screen, for a photograph. Codes in `docs/front-panel.md` |
+| `ui/keep.c` | What survives switching off, and the spare calibration |
 | `ui/splash.c` | The opening film, a pure function of time; `ui/crash.c` goes before it |
 | `ui/vector_display.c` | Thirty organisms plus the lungs of the reverb. `hide` clears a body so it covers what is behind |
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |
@@ -145,7 +146,10 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
 - Keep the block budget: 266,722 cycles.
 - Update records are fingerprinted. Do not touch the first bytes or the layout in
   `tools/pack_sine0.py` without reading `docs/hardware-evidence.md`.
-- Never write the module's calibration EEPROM. It is read only.
+- The module's EEPROM holds its only calibration. Never write outside the last 256
+  bytes (0x7F00 up), which the owner allowed for the last model, the space and a
+  spare calibration. `settings_write` in `main.c` is the only writer and refuses the
+  rest; keep it so. Layout in `ui/keep.h`.
 - Do not commit vendor firmware. Binaries are ignored by git.
 - Reference: BRAINIAC by Nuno Zimas (MIT), https://github.com/nzimas/brainiac.
   Pin map, converter scaling, OLED start-up and clock sequence come from there.
@@ -159,7 +163,7 @@ make sine-page         one HTML file that installs it over USB
 make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test splash-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
+     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html

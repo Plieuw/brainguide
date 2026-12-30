@@ -44,12 +44,30 @@ static void curve(const view *v,const pt *p,int32_t n,int closed,unsigned gap){
     for(int32_t i=1;i<n;++i)line(v,p[i-1],p[i],gap);
     if(closed)line(v,p[n-1],p[0],gap);
 }
+/* Whoever can move goes round: out on one side and in on the other, heads first
+ * where there is a head. Pixels a second at rest, louder playing hurries them; then
+ * the way, right and down or below zero left and up, both for corner to corner.
+ * Flat ones turn right round now and then, on the axis they move along: 1 across,
+ * 2 up and down. */
+#define ACROSS 150     /* pixels to come round: the widest of them and some air */
+#define DOWN 92
+#define SLANT 64       /* down, for who goes across at the same time */
+#define STRIDE 8000u
+#define REST 6000u     /* ms between turns, and how long one takes */
+#define SPIN 2600u
+typedef struct {uint8_t pace;int8_t across,down;uint8_t axis;} gait;
+#define STAYS {0,0,0,0}
+static const gait gaits[BG_ALL_MODELS]={
+    {7,0,-1,0},{12,-1,0,0},{9,0,-1,0},STAYS,{11,1,1,1},STAYS,STAYS,STAYS,{8,0,1,2},STAYS,
+    STAYS,STAYS,STAYS,STAYS,STAYS,STAYS,{17,1,-1,2},{8,-1,1,2},STAYS,STAYS,
+    STAYS,{17,-1,0,1},{6,1,0,1},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{13,1,0,1},STAYS};
+static uint32_t round_of(const gait *g){return (g->across?ACROSS:DOWN)*STRIDE;}
 /* Clears the inside of an outline, row by row. */
 static void hide(const view *v,const pt *q,int32_t n){
-    pt p[48];int32_t top=1023,low=0;
+    pt p[48];int32_t top=1700,low=-600;const int32_t first=gaits[v->u->model].down?-600:0,last=gaits[v->u->model].down?1700:1024;
     if(n>48)n=48;
     for(int32_t i=0;i<n;++i){p[i]=pulled(v->u,q[i]);if(p[i].y<top)top=p[i].y;if(p[i].y>low)low=p[i].y;}
-    for(int32_t y=(lim(top,0,1023)/PX)*PX;y<=low&&y<1024;y+=PX){
+    for(int32_t y=lim(top,first,last)/PX*PX;y<=low&&y<last;y+=PX){
         int32_t x[6];int32_t k=0;
         for(int32_t i=0;i<n;++i){
             const pt a=p[i],b=p[(i+1)%n];
@@ -548,12 +566,6 @@ static const char *const letters[26]={
     "000516364540","002640","0016233640","0046 4006","002340 2326","00400646"};
 static const char *const digits[10]={"103041453616050110 0541","112026 1636","013040420646 0110","00402242453616 0516","3630034304","400003324345361605",
     "4010010516364543320304","004026","12011030414233130405163645443313","42311001021343 4335260616"};
-/* Whoever can move goes round: out on one side and in on the other, one round in
- * three upside down. Pixels a second at rest, to the right or, below zero, to the
- * left; heads first where a head points sideways. Playing louder hurries them. */
-#define ROUND 150      /* pixels to come round: the widest of them and some air */
-#define STRIDE 8000u
-static const int8_t pace[BG_ALL_MODELS]={7,-12,-9,0,10,0,0,0,-10,0, 0,0,0,0,0,0,20,6,0,0, 0,-17,5,0,0,0,0,-15,13,0};
 static void text(bg_ui *u,const char *s,int32_t x,int32_t y){
     for(;*s;++s,x+=6*PX){
         const char c=*s>='a'?(char)(*s-32):*s;
@@ -578,7 +590,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(ms>100u)ms=100u;
     if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<4u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
-        u->model=in->model;u->label=5;u->label_ms=1600;u->path=0; /* starts in the middle */
+        u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
         if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
@@ -605,7 +617,11 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->time+=ms;
     /* Louder playing turns the scene faster. */
     u->turn+=ms*(3u+(uint32_t)u->energy/1600u);
-    u->path=(u->path+ms*(uint32_t)(pace[u->model]<0?-pace[u->model]:pace[u->model])*(8u+(uint32_t)u->energy/1600u))%(3u*ROUND*STRIDE);
+    const gait *const g=&gaits[u->model];const uint32_t all_round=round_of(g);
+    u->path=(u->path+ms*g->pace*(8u+(uint32_t)u->energy/1600u))%all_round;
+    if(u->spin<=REST&&u->spin+ms>REST){ /* it waits until it is well in sight */
+        if(u->path<all_round/6u||u->path>all_round/6u*5u)u->spin+=ms;else u->spin=REST;
+    }else u->spin=u->spin+ms<REST+SPIN?u->spin+ms:0u;
     for(unsigned i=0;i<sizeof u->frame;++i)u->frame[i]=0;
     u->count=u->drawn=0;
     if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=in->surface[i];
@@ -636,17 +652,16 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         add(u,all,(pt){96*PX,58*PX},(pt){x,58*PX},0);
     }
 }
-static void stroke(uint8_t *frame,const bg_ui_segment *s,int32_t along,int over){
-    int32_t x=((s->x0+8)>>4)+along,y=(s->y0+8)>>4;
-    int32_t x1=((s->x1+8)>>4)+along,y1=(s->y1+8)>>4;
-    if(over){y=63-y;y1=63-y1;}
+static void stroke(uint8_t *frame,const bg_ui_segment *s,int32_t along,int32_t under){
+    int32_t x=((s->x0+8)>>4)+along,y=((s->y0+8)>>4)+under;
+    const int32_t x1=((s->x1+8)>>4)+along,y1=((s->y1+8)>>4)+under;
     if((x<0&&x1<0)||(y<0&&y1<0)||(x>127&&x1>127)||(y>63&&y1>63))return;
     const int32_t dx=x1>x?x1-x:x-x1,dy=y1>y?y-y1:y1-y,sx=x<x1?1:-1,sy=y<y1?1:-1;
     int32_t err=dx+dy;
     for(;;){
         /* Dots sit on a fixed grid, so they do not crawl along the line. */
-        const int32_t gx=x-along;
-        if((uint32_t)x<128u&&(uint32_t)y<64u&&(!s->gap||s->gap==ERASE||(s->gap==1?!((gx+y)&1):!((gx+2*y)&3)))){
+        const int32_t gx=x-along,gy=y-under;
+        if((uint32_t)x<128u&&(uint32_t)y<64u&&(!s->gap||s->gap==ERASE||(s->gap==1?!((gx+gy)&1):!((gx+2*gy)&3)))){
             uint8_t *const at=&frame[(y>>3)*128+x];const uint8_t bit=(uint8_t)(1u<<(y&7));
             *at=s->gap==ERASE?(uint8_t)(*at&~bit):(uint8_t)(*at|bit);
         }
@@ -656,8 +671,20 @@ static void stroke(uint8_t *frame,const bg_ui_segment *s,int32_t along,int over)
         if(e2<=dx){err+=dx;y+=sy;}
     }
 }
+/* Turned in space by an angle, seen from nearby: what comes forward grows. */
+static void turned(int16_t *x,int16_t *y,unsigned axis,int32_t c,int32_t s){
+    const int32_t far=4200,px=*x-CX,py=*y-CY,z=(axis==1u?py:px)*s/16384,f=far*1024/(far+lim(z,-2000,4000));
+    *x=(int16_t)lim(CX+(axis==1u?px:px*c/16384)*f/1024,-4000,6000);
+    *y=(int16_t)lim(CY+(axis==1u?py*c/16384:py)*f/1024,-4000,6000);
+}
 int bg_ui_raster(bg_ui *u,unsigned n){
-    const int32_t gone=u->shift?0:(int32_t)(u->path/STRIDE),lap=gone/ROUND,here=gone%ROUND,way=pace[u->model]<0?-1:1;
+    const gait *const g=&gaits[u->model];
+    const int32_t all_round=(int32_t)(round_of(g)/STRIDE),here=u->shift?0:(int32_t)(u->path/STRIDE);
+    int32_t c=16384,sn=0;const int spins=!u->shift&&g->axis&&u->spin>REST;
+    if(spins){ /* starts and stops softly */
+        const int32_t t=(int32_t)((u->spin-REST)*256u/SPIN),a=t*t*(768-2*t)/65536*256;
+        c=C(a);sn=S(a);
+    }
     while(n--&&u->drawn<u->count){
         if(u->drawn==u->scene)for(unsigned i=0;i<128u;++i){ /* clear a strip for the label */
             u->frame[6u*128u+i]&=0x1fu;u->frame[7u*128u+i]=0;
@@ -665,8 +692,14 @@ int bg_ui_raster(bg_ui *u,unsigned n){
         const bg_ui_segment *s=&u->line[u->drawn++];
         if(u->drawn>u->scene)stroke(u->frame,s,0,0);
         else{
-            stroke(u->frame,s,way*here,lap==1);
-            if(here)stroke(u->frame,s,way*(here-ROUND),lap==0); /* the next round comes in as this one leaves */
+            bg_ui_segment p=*s;
+            if(spins){turned(&p.x0,&p.y0,g->axis,c,sn);turned(&p.x1,&p.y1,g->axis,c,sn);}
+            /* It comes in on one side while it still goes out on the other. */
+            for(int32_t at=here;at>-all_round;at-=all_round){
+                const int32_t x=g->across*at,y=g->across?g->down*(at*SLANT/ACROSS):g->down*at;
+                stroke(u->frame,&p,x,y);
+                if(spins&&p.gap==ERASE)stroke(u->frame,&p,x,y+1); /* the rows may lie apart now */
+            }
         }
     }
     return u->drawn<u->count;

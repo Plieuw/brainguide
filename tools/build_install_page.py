@@ -43,6 +43,8 @@ PAGES = {
 <li>MODEL kiest het volgende model, BANK de volgende bank van tien. Allebei tegelijk speelt de noot opnieuw.</li>
 <li>FREQ en V/OCT maken de toonhoogte. De snaren en slagmodellen wachten op een trigger, of op een nieuwe noot als TRIG leeg is.</li>
 <li>Houd MODEL ingedrukt: dan regelen de knoppen de galm.</li>
+<li>Na uit- en aanzetten begint hij weer bij je laatste model, met dezelfde galm. Hij bewaart dat na vijf seconden. Wil je bij het eerste model beginnen, houd dan &eacute;&eacute;n knop ingedrukt bij het aanzetten.</li>
+<li>Dit wordt bewaard in het geheugenchipje van de module, in een leeg hoekje naast de kalibratie. BrainGuide zet daar eerst een reservekopie van de kalibratie neer.</li>
 <li>Meer staat in de <a href="{SITE}manual.pdf" target="_blank" rel="noopener">veldgids</a> (Engels).</li>
 </ul>
 <h2>Wat ik graag terug hoor</h2>
@@ -50,7 +52,7 @@ PAGES = {
 <li>Houd BANK een seconde ingedrukt. Welk getal staat er achter CPU bij Stentor, en bij Mycelium (bank 2, nummer 10)?</li>
 <li>Klopt de toonhoogte, en doen alle knoppen wat? FREQ blijft hangen op zuivere noten; dat hoort zo.</li>
 <li>Blijft het geluid stil staan als je nergens aan draait?</li>
-<li>Verschijnt er een melding? NO CAL: de stemming is bij benadering. NO KNOBS: de knoppen worden niet gelezen. REVERB OFF: dit model is te zwaar met galm; bij het volgende model komt de galm terug.</li>
+<li>Verschijnt er een melding? NO CAL: de stemming is bij benadering. NO KNOBS: de knoppen worden niet gelezen. NO SAVE: het laatste model wordt niet onthouden. REVERB OFF: dit model is te zwaar met galm; bij het volgende model komt de galm terug.</li>
 </ul>
 <h2>Loopt hij vast?</h2>
 <p>Dan stopt het geluid en staat er groot <strong>ERROR</strong> met een cijfer op het scherm. Maak er een scherpe foto van, met alle regels erop, en schrijf op wat je deed. Zet het rack daarna uit en aan. Het scherm blijft staan tot de stroom eraf gaat.</p>

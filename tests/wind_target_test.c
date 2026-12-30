@@ -37,7 +37,8 @@ static uint32_t *cell(uint32_t a){
 static uint16_t pin_value[3][20];
 static unsigned plugged,ee_bytes,ee_at,converted;
 static int dead_adc,dead_clock;
-static uint8_t settings[256];
+static uint8_t settings[0x8000];
+static unsigned ee_left,ee_writes,ee_dead;
 extern int32_t bg_target_knob(unsigned);
 extern int bg_target_calibrated(void);
 extern int bg_target_reverb(void);
@@ -61,8 +62,8 @@ volatile uint32_t *reg(uint32_t a){
         }
         return &temporary;
     }
-    if(a==I2C1+0x18u){temporary=0x66u;return &temporary;}
-    if(a==I2C1+0x24u){temporary=settings[ee_at++&255u];return &temporary;}
+    if(a==I2C1+0x18u){temporary=ee_dead?0u:0x66u;return &temporary;}
+    if(a==I2C1+0x24u){temporary=settings[ee_at++&0x7fffu];return &temporary;}
     return cell(a);
 }
 void sim_set(uint32_t a,uint32_t v){
@@ -72,9 +73,15 @@ void sim_set(uint32_t a,uint32_t v){
     if(a==0x58024818u)v|=1u<<13;
     if(adc_of(a)>=0&&(a&0xffu)==0x08u)v&=~((1u<<31)|4u);
     if(a==I2C1+0x04u&&(v&(1u<<13))){
-        if(!(v&(1u<<10))){assert(((v>>16)&255u)==2u);ee_bytes=0;} /* an address, never data */
+        if(!(v&(1u<<10))){ee_bytes=0;ee_left=(v>>16)&255u;assert(ee_left==2u||ee_left==34u);}
     }
-    if(a==I2C1+0x28u){assert(++ee_bytes<=2u);ee_at=(ee_at<<8|(v&255u))&0xffffu;}
+    if(a==I2C1+0x28u){
+        assert(++ee_bytes<=ee_left);
+        if(ee_bytes<=2u)ee_at=(ee_at<<8|(v&255u))&0xffffu;
+        else{ /* data: only ever in the last 256 bytes, and within one piece */
+            assert(ee_at>=0x7f00u&&ee_at<0x8000u&&(ee_at%32u)==ee_bytes-3u);settings[ee_at++]=(uint8_t)v;if(ee_bytes==34u)++ee_writes;
+        }
+    }
     if(a==GPIOD+0x18u){uint32_t *o=cell(GPIOD+0x14u);*o=(*o|(v&0xffffu))&~(v>>16);return;}
     /* Dividers and PLL factors only change while the PLLs are stopped. */
     if(a==RCC+0x28u||a==RCC+0x30u)assert(!(*cell(RCC)&(1u<<24)));
@@ -133,7 +140,7 @@ static void put(unsigned at,float f){memcpy(settings+at,&f,4);}
 int main(void){
     for(unsigned k=0;k<3;++k)for(unsigned i=0;i<20;++i)pin_value[k][i]=32768;
     pin_value[1][19]=46810;pin_value[0][5]=60000;     /* 0 V, no trigger */
-    settings[0x90]=0xBB;
+    memset(settings,0xff,sizeof settings);memset(settings,0,256);settings[0x90]=0xBB;
     static const float cal[8][2]={{.025f,-1.03f},{25.71f,-60.f},{0,-60.f},{0,-1.f},{0,-1.6f},{0,-1.6f},{.4f,-.6f},{.49f,-.6f}};
     for(unsigned i=0;i<8;++i){put(0x40+10*i,cal[i][0]);put(0x44+10*i,cal[i][1]);}
     *cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);
@@ -270,6 +277,31 @@ int main(void){
     }
     *cell(GPIOD+0x10u)=0;blocks(14000);while(bg_display_service()){}
     pixels=0;blocks(1200);assert(bg_display_service()==1&&pixels==1024);show("asked for");assert(says("ERROR 0",0,0,2)&&says("TEST",0,2,1));
+    /* Switched off and on: the model and the space are still there. */
+    {
+        #define POWER(keys) do{used=0;dead_adc=0;*cell(GPIOD+0x10u)=(keys);main_loop(1);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);for(unsigned i=0;i<80;++i){blocks(2);(void)bg_display_service();}}while(0)
+        #define WAIT(n) do{for(unsigned i=0;i<(n)/60u;++i){blocks(60);(void)bg_display_service();}}while(0)
+        static uint8_t before[256];const unsigned both=(1u<<9)|(1u<<10);
+        memset(settings+0x7f00,0xff,256);settings[0x90]=0xBB;for(unsigned i=0;i<20;++i)pin_value[0][i]=i==5u?60000:32768;
+        memcpy(before,settings,256);
+        POWER(both);assert(bg_wind_selected()==0&&bg_target_calibrated());ee_writes=0;
+        WAIT(6000);assert(!ee_writes);                          /* not at once */
+        WAIT(4000);assert(ee_writes==5);                        /* the spare calibration, then the state */
+        WAIT(20000);assert(ee_writes==5);                       /* and then nothing */
+        PRESS(1u<<10,60);PRESS(1u<<9,60);PRESS(1u<<9,60);WAIT(3000);const unsigned chosen=bg_wind_selected();assert(chosen==12&&ee_writes==5);
+        *cell(GPIOD+0x10u)=1u<<10;blocks(60);pin_value[2][0]=60000;blocks(80);*cell(GPIOD+0x10u)=both;blocks(110);pin_value[2][0]=32768;
+        const int32_t room=bg_target_space(0);WAIT(9000);assert(ee_writes==6);
+        POWER(both);assert(bg_wind_selected()==chosen&&bg_target_space(0)==room);WAIT(12000);assert(ee_writes==6);
+        POWER(1u<<9);assert(bg_wind_selected()==0);             /* a button held: from the start */
+        POWER(both);assert(bg_wind_selected()==chosen);
+        assert(!memcmp(before,settings,256));                   /* its own calibration is as it was */
+        settings[0x90]=0xff;POWER(both);assert(bg_target_calibrated()&&bg_wind_selected()==chosen);settings[0x90]=0xBB; /* from the spare */
+        /* Someone else lives there: hands off. */
+        memset(settings+0x7f00,0x5a,256);POWER(both);ee_writes=0;WAIT(12000);assert(!ee_writes&&bg_wind_selected()==0);
+        /* A memory that does not answer: it plays, from the start. */
+        ee_dead=1;POWER(both);WAIT(12000);assert(!ee_writes&&bg_wind_selected()==0&&!bg_target_calibrated());ee_dead=0;
+        puts("Model and space survive the power; calibration untouched, and spared.");
+    }
     /* A crystal that never starts. */
     used=0;dead_clock=1;*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);pixels=0;main_loop(1);
     show("no crystal");assert(pixels==1024&&says("ERROR 6",0,0,2)&&(*cell(GPIOE+0x14u)&(1u<<11)));

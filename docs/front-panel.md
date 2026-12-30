@@ -309,6 +309,18 @@ calibration is read from its settings memory and never written; implausible
 values are refused and stock defaults used, with NO CAL on the display. If the
 converters fail, NO KNOBS shows and everything stays at noon.
 
+### What it remembers
+
+The model and the four space values come back after the power was off. They are
+stored once they have been the same for five seconds, and only if they changed. Hold
+one button at power on to start at the first model instead. NO SAVE on the display
+means that the memory is in use by something else or does not take the data.
+
+They live in the module's settings memory, which also holds its calibration.
+BrainGuide writes to the last 256 bytes only (0x7F00), only if these are blank or
+its own, and reads back what it wrote. It first puts a spare copy of the calibration
+there, and uses that if the original can not be read. The layout is in `ui/keep.h`.
+
 ### How the knobs are read
 
 The converters measure one of six knobs, and HARMONICS, between the audio blocks: 64
@@ -325,10 +337,11 @@ the latest. The same holds for the space when MODEL is pressed again.
 
 ### Creatures that move
 
-Stentor, Earthworm, Jellyfish, Diatom, Lamprey, Moth, Amoeba, Fishbone, Tortoise,
-Manta and Beetle go round the display: out on one side, in on the other, and one
-round in three upside down. They start in the middle when chosen, and louder playing
-hurries them. Euglena always did. What has roots, or is part of somebody, stays.
+Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
+Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
+Beetle go straight across, head first. Louder playing hurries them. Every ten
+seconds or so the flat ones turn right round on their axis. They start in the middle
+when chosen. Euglena always swam. What has roots, or is part of somebody, stays.
 
 ### Opening film
 
