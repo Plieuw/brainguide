@@ -8,14 +8,16 @@ for tool in gcc objcopy size nm; do
 done
 mkdir -p build/brains
 OUT=build/brains
+OPT=-Os
+LINK=target/brains/link.ld
 case "${1:-wind}" in
-  wind) VERSION=GUIDE-0.3-96K; MODE=-DBRAIN_WIND; EXTRA=core/wind.c ;;
+  wind) VERSION=GUIDE-0.7-96K; MODE=-DBRAIN_WIND; OPT="-O2 -funroll-loops -fpeel-loops -flto"; LINK=target/brains/link_wind.ld; EXTRA="core/wind.c core/organism.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c ui/vector_display.c ui/controls.c" ;;
   sine) VERSION=SINE-0.1; MODE=; EXTRA= ;;
   *) echo "Unknown preview mode"; exit 1 ;;
 esac
-"$ARM-gcc" -Os -Wall -Wextra -Wpedantic -Werror -std=c99 -mcpu=cortex-m7 -mthumb -mfloat-abi=soft \
+"$ARM-gcc" $OPT -Wall -Wextra -Wpedantic -Werror -std=c99 -mcpu=cortex-m7 -mthumb -mfloat-abi=soft \
     $MODE -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -fno-unwind-tables -fno-asynchronous-unwind-tables \
-    -ffunction-sections -fdata-sections -nostdlib -T target/brains/link.ld \
+    -ffunction-sections -fdata-sections -nostdlib -T $LINK \
     -Wl,--gc-sections,--build-id=none,-Map,"$OUT/sine0.map" \
     target/brains/start.S target/brains/main.c core/sine.c core/allpass.c $EXTRA -lgcc -o "$OUT/sine0.elf"
 "$ARM-objcopy" -O binary -j .text "$OUT/sine0.elf" "$OUT/sine0.raw"

@@ -44,12 +44,12 @@ int16_t bg_allpass_tick(bg_allpass *ap, int16_t input)
      * clamp only on actual out-of-range feedback transients. */
     const int32_t x = (int32_t)((int64_t)input*SCALE);
     const int64_t product = (int64_t)ap->coefficient_q30*((int64_t)x-ap->y1_q16);
-    int64_t y = ap->x1_q16 + (product + (product >= 0 ? ONE/2 : -ONE/2))/ONE;
+    int64_t y = ap->x1_q16 + ((product + ONE/2) >> 30);
     if (y > INT32_MAX) y = INT32_MAX;
     if (y < INT32_MIN) y = INT32_MIN;
     ap->x1_q16 = x;
     ap->y1_q16 = (int32_t)y;
-    int64_t out = (y+(y>=0 ? SCALE/2 : -SCALE/2))/SCALE;
+    int64_t out = (y + SCALE/2) >> 16;
     if (out > INT16_MAX) out = INT16_MAX;
     if (out < INT16_MIN) out = INT16_MIN;
     return (int16_t)out;

@@ -1,0 +1,235 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "vector_waveguide.h"
+#include "../core/sine.h"
+#include "fixed.h"
+#define Q INT32_C(32768)
+static int valid_delay(uint16_t capacity,uint32_t q){
+    return capacity>=4u&&q>=UINT32_C(131072)&&q<=((uint32_t)(capacity-2u)<<16);
+}
+static int16_t sat(int32_t v){return (int16_t)(v>32767?32767:v<-32767?-32767:v);}
+int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
+                   const bg_vector_port_config *p,unsigned count){
+    if(!m||!pool||!p||!count||count>BG_VECTOR_PORTS||pool_samples>BG_VECTOR_POOL_MAX)return 0;
+    uint32_t used=0;
+    for(unsigned i=0;i<count;++i){
+        if(!valid_delay(p[i].capacity,p[i].delay_q16)||p[i].decay_q15>32767||p[i].damping_q15>32767)return 0;
+        used+=p[i].capacity;if(used>pool_samples)return 0;
+    }
+    m->pool=pool;m->used=(uint16_t)used;m->count=(uint8_t)count;m->edges=0;
+    m->shift_total=m->shift_left=0;
+    m->feedback_q15=32768u;m->feedback_total=m->feedback_left=0;
+    m->angle_total=m->angle_left=m->turned=0;
+    uint16_t offset=0;
+    for(unsigned i=0;i<count;++i){
+        bg_vector_port *d=&m->port[i];
+        d->offset=offset;d->capacity=p[i].capacity;d->write=0;
+        d->damping=p[i].damping_q15;d->contact=0;d->decay=(int16_t)p[i].decay_q15;
+        d->previous=d->older=0;d->carry=0;d->base=d->delay=d->target=p[i].delay_q16;
+        d->increment=d->remainder=d->error=0;
+        offset=(uint16_t)(offset+d->capacity);
+    }
+    for(unsigned i=0;i<used;++i)pool[i]=0;
+    return 1;
+}
+/* Shared exact integer ramp. Division only when a new movement is ordered. */
+static void ramp_setup(bg_vector_ramp *r,int32_t start,int32_t target,uint16_t n){
+    *r=(bg_vector_ramp){0,0,0};
+    if(n){int32_t delta=target-start;r->increment=delta/(int32_t)n;r->remainder=delta%(int32_t)n;}
+}
+static int32_t ramp_next(bg_vector_ramp *r,int32_t current,uint16_t n){
+    current+=r->increment;r->error+=r->remainder;
+    if(r->error>=(int32_t)n){++current;r->error-=n;}
+    else if(r->error<=-(int32_t)n){--current;r->error+=n;}
+    return current;
+}
+static void coefficients(bg_vector_edge *e,int16_t angle){
+    /* Signed Q15 quarter-turn; no division in angle morphs. Exact axes at
+     * the two endpoints, sub-0.003-degree difference elsewhere. */
+    const uint32_t phase=(uint32_t)(angle==32767?INT32_C(1073741824):
+        angle==-32767?-INT32_C(1073741824):(int32_t)angle*32768);
+    int32_t c=bg_sine_q15(phase+UINT32_C(1073741824)),s=bg_sine_q15(phase);
+    /* LUT and quantization may round a point slightly outside the unit circle.
+     * Correct whenever coefficients change; truncation cannot add energy. */
+    while((uint32_t)(c*c)+(uint32_t)(s*s)>(uint32_t)Q*Q){
+        if((c<0?-c:c)>=(s<0?-s:s))c+=c>0?-1:1;
+        else s+=s>0?-1:1;
+    }
+    e->cosine=(int16_t)c;e->sine=(int16_t)s;e->angle=angle;
+}
+int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigned count){
+    if(!m||!m->count||count>BG_VECTOR_EDGES||(count&&!e))return 0;
+    for(unsigned i=0;i<count;++i)
+        if(e[i].a>=m->count||e[i].b>=m->count||e[i].a==e[i].b||e[i].angle_q15==INT16_MIN)return 0;
+    for(unsigned i=0;i<count;++i){
+        m->edge[i].a=e[i].a;m->edge[i].b=e[i].b;
+        coefficients(&m->edge[i],e[i].angle_q15);
+    }
+    m->edges=(uint8_t)count;m->angle_total=m->angle_left=0;return 1;
+}
+int bg_vector_set_angle(bg_vector_mesh *m,unsigned edge,int16_t angle){
+    if(!m||edge>=m->edges||angle==INT16_MIN)return 0;
+    coefficients(&m->edge[edge],angle);
+    m->angle_ramp[edge]=(bg_vector_ramp){0,0,0};return 1;
+}
+int bg_vector_morph_angles(bg_vector_mesh *m,const int16_t *angle,uint16_t frames){
+    if(!m||!m->count||(m->edges&&!angle))return 0;
+    for(unsigned i=0;i<m->edges;++i)if(angle[i]==INT16_MIN)return 0;
+    for(unsigned i=0;i<m->edges;++i){
+        ramp_setup(&m->angle_ramp[i],m->edge[i].angle,angle[i],frames);
+        if(!frames)coefficients(&m->edge[i],angle[i]);
+    }
+    m->angle_total=m->angle_left=frames;if(!frames)m->turned=0;return 1;
+}
+int bg_vector_feedback(bg_vector_mesh *m,uint16_t master,const bg_vector_feedback_config *p,uint16_t frames){
+    if(!m||!m->count||!p||master>32768u)return 0;
+    for(unsigned i=0;i<m->count;++i)
+        if(p[i].return_q15==INT16_MIN||p[i].damping_q15>32767u)return 0;
+    ramp_setup(&m->master_ramp,m->feedback_q15,master,frames);
+    for(unsigned i=0;i<m->count;++i){
+        ramp_setup(&m->return_ramp[i],m->port[i].decay,p[i].return_q15,frames);
+        ramp_setup(&m->damping_ramp[i],m->port[i].damping,p[i].damping_q15,frames);
+        if(!frames){m->port[i].decay=p[i].return_q15;m->port[i].damping=p[i].damping_q15;}
+    }
+    if(!frames)m->feedback_q15=master;
+    /* Nothing to do for a ramp that goes nowhere. */
+    int moves=m->master_ramp.increment||m->master_ramp.remainder;
+    for(unsigned i=0;i<m->count;++i)moves|=m->return_ramp[i].increment||m->return_ramp[i].remainder||m->damping_ramp[i].increment||m->damping_ramp[i].remainder;
+    m->feedback_total=m->feedback_left=moves?frames:0;return 1;
+}
+static void advance_feedback(bg_vector_mesh *m){
+    if(m->feedback_left){
+        m->feedback_q15=(uint16_t)ramp_next(&m->master_ramp,m->feedback_q15,m->feedback_total);
+        for(unsigned i=0;i<m->count;++i){
+            bg_vector_ramp *const g=&m->return_ramp[i],*const d=&m->damping_ramp[i];
+            if(g->increment|g->remainder)m->port[i].decay=(int16_t)ramp_next(g,m->port[i].decay,m->feedback_total);
+            if(d->increment|d->remainder)m->port[i].damping=(uint16_t)ramp_next(d,m->port[i].damping,m->feedback_total);
+        }
+        --m->feedback_left;
+    }
+    if(m->angle_left){
+        for(unsigned i=0;i<m->edges;++i){
+            if(!(m->angle_ramp[i].increment|m->angle_ramp[i].remainder))continue;
+            const int16_t a=(int16_t)ramp_next(&m->angle_ramp[i],m->edge[i].angle,m->angle_total);
+            /* The rotation itself follows in steps of four samples. */
+            if(a!=m->edge[i].angle){m->edge[i].angle=a;m->turned|=(uint16_t)(1u<<i);}
+            if(((m->turned>>i)&1u)&&(!((m->angle_left+i)&3u)||m->angle_left==1u)){coefficients(&m->edge[i],a);m->turned&=(uint16_t)~(1u<<i);}
+        }
+        --m->angle_left;
+    }
+}
+int bg_vector_delays(bg_vector_mesh *m,const uint32_t *q,uint16_t frames){
+    if(!m||!m->count||!q)return 0;
+    for(unsigned i=0;i<m->count;++i)if(!valid_delay(m->port[i].capacity,q[i]))return 0;
+    for(unsigned i=0;i<m->count;++i){
+        bg_vector_port *p=&m->port[i];
+        p->target=q[i];p->error=0;
+        if(!frames){p->delay=q[i];p->increment=p->remainder=0;}
+        else {
+            const int32_t delta=(int32_t)q[i]-(int32_t)p->delay;
+            p->increment=delta/(int32_t)frames;p->remainder=delta%(int32_t)frames;
+        }
+    }
+    m->shift_total=m->shift_left=frames;return 1;
+}
+int bg_vector_shift(bg_vector_mesh *m,uint32_t ratio,uint16_t frames){
+    if(!m||!m->count||!ratio)return 0;
+    uint32_t q[BG_VECTOR_PORTS];
+    for(unsigned i=0;i<m->count;++i){
+        uint64_t v=(((uint64_t)m->port[i].base<<16)+ratio/2u)/ratio;
+        if(v>UINT32_MAX)return 0;
+        q[i]=(uint32_t)v;
+    }
+    return bg_vector_delays(m,q,frames);
+}
+static void advance(bg_vector_mesh *m){
+    if(!m->shift_left)return;
+    for(unsigned i=0;i<m->count;++i){
+        bg_vector_port *p=&m->port[i];
+        int32_t q=(int32_t)p->delay+p->increment;
+        p->error+=p->remainder;
+        if(p->error>=(int32_t)m->shift_total){++q;p->error-=m->shift_total;}
+        else if(p->error<=-(int32_t)m->shift_total){--q;p->error+=m->shift_total;}
+        p->delay=(uint32_t)q;
+    }
+    --m->shift_left;
+}
+/* In place; input components may use the full int16 range plus 8 extra bits. */
+static void rotate(const bg_vector_mesh *m,int32_t *v){
+    for(unsigned i=0;i<m->edges;++i){
+        const bg_vector_edge *e=&m->edge[i];
+        if(!e->angle)continue; /* exact identity at angle zero */
+        /* Up to sqrt(8)*full scale may concentrate in one component. */
+        const int32_t a=v[e->a]*2,b=v[e->b]*2,c=e->cosine*65536,s=e->sine*65536;
+        v[e->a]=bg_hi_sub(bg_hi(a,c),b,s);
+        v[e->b]=bg_hi_add(bg_hi(a,s),b,c);
+    }
+}
+void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out){
+    for(unsigned i=0;i<m->count;++i)out[i]=input[i];
+    rotate(m,out);
+}
+static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p,uint32_t delay){
+    const unsigned d=delay>>16,frac=(delay&65535u)>>1;
+    unsigned a=p->write+p->capacity-d;
+    if(a>=p->capacity)a-=p->capacity;
+    const unsigned b=a?a-1u:p->capacity-1u;
+    const int32_t x=m->pool[p->offset+a],y=m->pool[p->offset+b];
+    /* Round to nearest without a sign bias. */
+    return (int16_t)(x+(((y-x)*(int32_t)frac+Q/2)>>15));
+}
+int16_t bg_vector_tap(const bg_vector_mesh *m,unsigned port,uint32_t delay){
+    if(port>=m->count)return 0;
+    const bg_vector_port *p=&m->port[port];
+    if(delay<(1u<<16))delay=1u<<16;
+    const uint32_t max=(uint32_t)(p->capacity-2u)<<16;
+    if(delay>max)delay=max;
+    return read_port(m,p,delay);
+}
+void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps){
+    advance(m);advance_feedback(m);
+    for(unsigned i=0;i<m->count;++i){
+        const bg_vector_port *p=&m->port[i];
+        int32_t d=(int32_t)p->delay+(correction?correction[i]:0); /* both stay far below 2^30 */
+        const int32_t max=(int32_t)(p->capacity-2u)<<16;
+        if(d<(2<<16))d=2<<16;
+        if(d>max)d=max;
+        taps[i]=read_port(m,p,(uint32_t)d);
+    }
+}
+/* The return path keeps 8 extra bits and carries the final remainder to the next
+ * sample. Truncating every stage to 16 bits made all quiet tails end equally
+ * fast, whatever the loop gain. Half an LSB of pull toward zero per pass and
+ * silence below one LSB keep rounding noise from sustaining an idle tone. */
+void bg_vector_write(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation){
+    int32_t wave[BG_VECTOR_PORTS];
+    for(unsigned i=0;i<m->count;++i){
+        bg_vector_port *p=&m->port[i];const int32_t v=taps[i];
+        int32_t filtered=v*256+(((p->older-v)*(int32_t)p->damping)>>7);
+        p->older=p->previous;p->previous=(int16_t)v;
+        /* Optional unilateral string/bridge contact, inside the return. */
+        if(p->contact&&filtered>0){
+            const int64_t bent=((int64_t)filtered*filtered/(256*Q))*21000/Q;
+            filtered-=(int32_t)(bent*p->contact/Q);
+        }
+        wave[i]=bg_scale(filtered,p->decay);
+    }
+    const int32_t master=m->feedback_q15;
+    if(master)rotate(m,wave);
+    if(master!=32768)for(unsigned i=0;i<m->count;++i)wave[i]=(int32_t)(((int64_t)wave[i]*master)/Q);
+    for(unsigned i=0;i<m->count;++i){
+        bg_vector_port *const p=&m->port[i];
+        const int32_t feedback=wave[i];const unsigned at=p->write;
+        int32_t stored=excitation?excitation[i]:0,carry=0;
+        if(feedback<=-256||feedback>=256){
+            const int32_t sum=feedback+p->carry-(feedback>0?128:-128);
+            stored+=sum>>8;carry=sum&255;
+        }
+        p->carry=(int16_t)carry;p->write=(uint16_t)(at+1u==p->capacity?0u:at+1u);
+        m->pool[p->offset+at]=sat(stored);
+    }
+}
+void bg_vector_tick(bg_vector_mesh *m,const int16_t *excitation,int16_t *taps){
+    int16_t incoming[BG_VECTOR_PORTS];
+    bg_vector_read(m,0,incoming);bg_vector_write(m,incoming,excitation);
+    if(taps)for(unsigned i=0;i<m->count;++i)taps[i]=incoming[i];
+}

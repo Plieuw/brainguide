@@ -1,7 +1,7 @@
 # GUIDE-0.3 — string bank
 
 Ten new original reduced models follow the ten WIND-0.2 models. Shared
-96 kHz Q15 delay lines; no samples, heap, per-model delay allocation or
+Q15 delay lines (48 kHz then, 96 kHz since GUIDE-0.7); no samples, heap, per-model delay allocation or
 separate stereo oscillators. OUT 1 is the radiated sound; OUT 2 is the same
 sound passed through the frequency-dependent first-order all-pass (440 Hz
 corner). This is phase stereo, not a measured binaural HRTF.
@@ -16,7 +16,7 @@ corner). This is phase stereo, not a measured binaural HRTF.
 | 16 | Mandolin | 392.00 | Two nearly unison plucked courses (~6 cents) |
 | 17 | Viola | 261.63 | Bow friction, warmer midrange |
 | 18 | Hollywood Boombass | 55.00 | Original cinematic pluck, octave-lower coupled string |
-| 19 | Glass Bow | 329.63 | Experimental bowed string, buzzing bridge, higher fifth |
+| 19 | Singing Bowl | 196.00 | Struck bowl, inharmonic beating modes ([details](acoustic-voices.md)); replaced Glass Bow |
 | 20 | Gravity Harp | 146.83 | Experimental pluck, coupled lower fifth and body |
 
 Plucks use a finite displacement/noise burst with no ongoing oscillator drive.
@@ -36,24 +36,24 @@ notes use fixed defaults; CV and knobs are not wired.
 
 ## Host results
 
-At 96 kHz with pressure 23500, color 16384, gate held, first/last 0.5-second
+At 48 kHz with pressure 23500, color 16384, gate held, first/last 0.5-second
 direct RMS (Q15 units), peak and all-pass RMS ratio:
 
 | Model | First RMS | Last RMS | Peak | OUT 2/OUT 1 |
 |---|---:|---:|---:|---:|
-| Guitar | 3037 | 0 | 11286 | 0.9999 |
-| Violin | 5029 | 5241 | 11572 | 0.9992 |
-| Cello | 4496 | 5299 | 10827 | 1.0000 |
-| Contrabass | 3517 | 4637 | 8882 | 0.9968 |
-| Sitar | 1291 | 0 | 6846 | 1.0000 |
-| Mandolin | 1772 | 0 | 9912 | 1.0000 |
-| Viola | 4821 | 5218 | 10738 | 0.9995 |
-| Hollywood Boombass | 2379 | 264 | 5718 | 1.0000 |
-| Glass Bow | 5113 | 5497 | 13520 | 0.9998 |
-| Gravity Harp | 1672 | 12 | 7278 | 1.0000 |
+| Guitar | 3697 | 254 | 10142 | 0.9997 |
+| Violin | 3717 | 3878 | 10665 | 1.0000 |
+| Cello | 4091 | 4711 | 12319 | 0.9997 |
+| Contrabass | 3604 | 4732 | 10589 | 0.9959 |
+| Sitar | 1832 | 0 | 12503 | 1.0000 |
+| Mandolin | 1636 | 0 | 12413 | 1.0000 |
+| Viola | 4426 | 4762 | 11237 | 0.9998 |
+| Hollywood Boombass | 3003 | 65 | 8500 | 1.0000 |
+| Singing Bowl | 2939 | 717 | 10414 | 1.0000 |
+| Gravity Harp | 3006 | 15 | 11500 | 1.0000 |
 
 Plucks naturally have a lower time-averaged RMS than sustained bows. Tests
 check fundamental energy, sub and fifth components, release/retrigger, phase
 gain, bounds, pitch/control range and 20 model selections in register
-simulation. Shared model state is 16,508 bytes on the host. No physical panel,
+simulation. Shared model state is about 70 KB on the host, for all models together. No physical panel,
 analog level, subjective realism or real-time deadline has been verified.

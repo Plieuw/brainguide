@@ -26,7 +26,7 @@ int16_t bg_sine_q15(uint32_t phase)
     if (index < 64u) {
         const int32_t frac = (int32_t)((offset & UINT32_C(0xffffff)) >> 8);
         const int32_t diff = (int32_t)quarter[index + 1u] - y;
-        y += (diff * frac + 32768) / 65536;
+        y += (diff * frac + 32768) >> 16;
     }
     return (int16_t)(quadrant & 2u ? -y : y);
 }

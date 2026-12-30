@@ -1,0 +1,253 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Default scaling, thresholds and the calibration layout are from BRAINIAC
+ * (Nuno Zimas, MIT), which read them from the stock 1.0.3 program. */
+#include "controls.h"
+#define ONE 4096
+#define SEMI 4096
+static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+static int32_t mag(int32_t v){return v<0?-v:v;}
+static const int32_t offsets[BG_CALS]={102,105308,0,0,0,0,1638,2007};
+static const int32_t slopes[BG_CALS]={-4219,-245760,-245760,-4096,-6554,-6554,-2458,-2458};
+void bg_controls_init(bg_controls *c){
+    uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
+    for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
+    c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
+}
+/* The knobs of the space layer, in the order size, tone, decay, mix. */
+static const uint8_t layer[4]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT};
+int bg_controls_shift(bg_controls *c,int held){
+    if(held&&!c->shift){
+        c->shift=1;c->touched=0;
+        for(unsigned i=0;i<4u;++i){
+            c->pressed[i]=c->input[layer[i]];
+            if(!((c->waiting>>i)&1u))c->frozen[i]=c->input[layer[i]];
+        }
+    }else if(!held&&c->shift){c->shift=0;return c->touched!=0;}
+    return 0;
+}
+/* The value a knob should give its own function right now. */
+static int32_t own(bg_controls *c,unsigned i){
+    const int32_t now=c->input[layer[i]];
+    if(c->shift){
+        if(!((c->touched>>i)&1u)&&mag(now-c->pressed[i])>900*256)c->touched|=(uint8_t)(1u<<i);
+        if((c->touched>>i)&1u){c->space[i]=(int16_t)lim(now>>9,0,32767);c->waiting|=(uint8_t)(1u<<i);}
+        return c->frozen[i];
+    }
+    if((c->waiting>>i)&1u){
+        if(mag(now-c->frozen[i])>700*256)return c->frozen[i];
+        c->waiting&=(uint8_t)~(1u<<i);
+    }
+    return now;
+}
+/* IEEE single to Q12 without floating point. Out of range gives INT32_MAX. */
+static int32_t q12(const uint8_t *p){
+    const uint32_t b=(uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24;
+    const int32_t e=(int32_t)((b>>23)&255u)-127-23+12;
+    const uint32_t m=(b&0x7fffffu)|0x800000u;
+    int32_t v;
+    if(!(b&0x7fffffffu))return 0;
+    if(e>5)return INT32_MAX;
+    v=e>=0?(int32_t)(m<<e):e>-31?(int32_t)(m>>-e):0;
+    return b>>31?-v:v;
+}
+int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]){
+    int32_t o[BG_CALS],s[BG_CALS];
+    for(unsigned i=0;i<BG_CALS;++i){
+        o[i]=q12(raw+10u*i);s[i]=q12(raw+10u*i+4u);
+        const int32_t room=i==BG_CAL_VOCT||i==BG_CAL_FM?12*SEMI:ONE*3/10;
+        if(o[i]==INT32_MAX||s[i]==INT32_MAX||mag(o[i]-offsets[i])>=room)return 0;
+        if((s[i]<0)!=(slopes[i]<0)||mag(s[i])<=mag(slopes[i])/4*3||mag(s[i])>=mag(slopes[i])/4*5)return 0;
+    }
+    for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=o[i];c->slope[i]=s[i];}
+    c->calibrated=1;
+    return 1;
+}
+uint32_t bg_pitch_millihz(int32_t s){
+    /* C3 = 130.813 Hz in half semitones, Q4 millihertz: 0.2 cent at worst. */
+    static const uint32_t step[25]={2093005,2154334,2217461,2282438,2349318,2418158,2489016,2561950,2637020,2714291,2793826,2875691,2959955,
+        3046689,3135963,3227854,3322438,3419792,3520000,3623144,3729310,3838587,3951066,4066841,4186009};
+    s=lim(s,-36*SEMI,60*SEMI);
+    int32_t octave=0;
+    while(s<0){s+=12*SEMI;--octave;}
+    while(s>=12*SEMI){s-=12*SEMI;++octave;}
+    const uint32_t i=(uint32_t)s/2048u,f=(uint32_t)s%2048u;
+    uint32_t v=step[i]+(uint32_t)(((uint64_t)(step[i+1u]-step[i])*f)>>11);
+    v=octave>=0?v<<octave:v>>-octave;
+    return (v+8u)>>4;
+}
+void bg_controls_bank(bg_controls *c){c->anchor=(uint8_t)((c->anchor+BG_WIND_MODELS)%BG_ALL_MODELS);}
+void bg_controls_model(bg_controls *c){
+    c->anchor=(uint8_t)(c->anchor/BG_WIND_MODELS*BG_WIND_MODELS+(c->anchor%BG_WIND_MODELS+1u)%BG_WIND_MODELS);
+}
+void bg_controls_strike(bg_controls *c){c->queued=1;c->settle=0;}
+static int32_t centred(int32_t q8){return (q8>>7)-65535;}       /* -65535..65535 */
+static int32_t jack(const bg_controls *c,unsigned cal,unsigned in){
+    return c->offset[cal]+(int32_t)((int64_t)c->slope[cal]*centred(c->input[in])/65535);
+}
+static int16_t wide(int32_t q12v){return (int16_t)lim(q12v*8,-32767,32767);}
+/* Small knobs: nothing around noon, gentle near it. */
+static int16_t attenuverter(int32_t q8,int squared){
+    const int32_t x=centred(q8),edge=3277;
+    if(mag(x)<edge)return 0;
+    const int32_t v=(int32_t)((int64_t)(mag(x)-edge)*32767/(65535-edge));
+    const int32_t y=squared?(int32_t)((int64_t)v*v/32767):v;
+    return (int16_t)(x<0?-y:y);
+}
+/* 0 V is C3 for everything that plays notes. A drum or cymbal has its own size:
+ * there 0 V is its natural note, and the pitch CV moves from that. */
+static int32_t natural(const bg_wind *w){
+    static const int8_t note[BG_SOLID_MODELS]={-16,6,-3,2,-5,-4,-13,-1,19,-5};
+    return w->model<BG_MODEL_COUNT?0:note[w->model-BG_MODEL_COUNT]*SEMI;
+}
+static int32_t tune(const bg_controls *c){
+    const int32_t x=centred(c->input[BG_IN_FREQ]),edge=1300;
+    if(mag(x)<edge)return 0;
+    const int32_t v=(int32_t)((int64_t)(mag(x)-edge)*12*SEMI/(65535-edge));
+    return x<0?-v:v;
+}
+/* Too low for this model: play the nearest octave that fits its string. */
+static uint32_t fit(const bg_wind *w,int32_t semitones){
+    uint32_t f=bg_pitch_millihz(semitones);
+    while(f>4000000u)f/=2u;
+    for(unsigned i=0;i<4u&&!bg_wind_fits(w,f);++i)f*=2u;
+    return f;
+}
+static void smooth(bg_controls *c,const uint16_t *in){
+    for(unsigned i=0;i<BG_INPUTS;++i){
+        const int32_t x=(int32_t)in[i]*256,d=x-c->input[i];
+        if(!c->started||i==BG_IN_TRIG)c->input[i]=x;
+        /* Pitch: a step is taken at once, noise is averaged away. */
+        else if(i==BG_IN_VOCT)c->input[i]+=mag(d)>200*256?d:d/16;
+        else if(i==BG_IN_FREQ)c->input[i]+=mag(d)>130*256?d/4:d/32;
+        else if(i>=BG_IN_FM_CV&&i<=BG_IN_MODEL_CV)c->input[i]+=d/2;
+        else c->input[i]+=d/4;
+    }
+}
+static void models(bg_controls *c,unsigned trig,int rising){
+    /* About one model per 1/12 of the input's half range; a third of a step of
+     * hysteresis keeps a noisy CV from flipping between two models. */
+    const int32_t v=jack(c,BG_CAL_MODEL,BG_IN_MODEL_CV)*12,now=c->model_offset*ONE;
+    int32_t want=c->model_offset;
+    if(mag(v-now)>ONE*5/6)want=lim((v+(v<0?-ONE/2:ONE/2))/ONE,-12,12);
+    if(want!=c->model_seen){c->model_seen=(int8_t)want;c->model_wait=0;}
+    else if(c->model_wait<30u)++c->model_wait;
+    if(want!=c->model_offset&&(trig?rising:c->model_wait>=30u))c->model_offset=(int8_t)want;
+    c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_ALL_MODELS)%(int)BG_ALL_MODELS);
+}
+void bg_controls_selected(bg_controls *c,bg_wind *w){
+    const uint32_t f=fit(w,c->held+tune(c)+natural(w));
+    (void)bg_wind_pitch(w,f);
+    c->applied=c->held+tune(c);
+    /* Struck models speak when chosen, unless a trigger cable is in charge. The
+     * engine's own opening stroke is at a default pitch, so it is cancelled. */
+    if(bg_wind_struck(w->model)){
+        w->pluck_pending=0;w->string_gate=1;
+        if(!c->hold)c->queued=1;
+    }
+}
+/* Force, Q12: 0 silent, 4096 natural, 8192 as far past it as the engine goes.
+ * The input's full scale is taken to be about 8 V, so 5 V is near 0.62. */
+static int32_t bent(int32_t v,int32_t knee){
+    if(v<=0)return 0;
+    if(v<knee){const int32_t x=v*4096/knee;return (x+x*x/4096)/2;} /* finer control where it is soft */
+    return lim(4096+(v-knee)*4096/(ONE*96/100-knee),0,8192);
+}
+/* TRIG: an ordinary 5 V gate is an ordinary stroke, whatever its exact height. */
+static int32_t touched(int32_t v){
+    const int32_t knee=ONE*62/100,flat=ONE*3/100;
+    if(v>knee-flat&&v<knee+flat)return 4096;
+    const int32_t x=v<knee?bent(v+flat,knee):4096+(v-knee-flat)*4096/(ONE*96/100-knee-flat);
+    return lim(x,400,8192);
+}
+/* LEVEL: natural near 3.6 V, so a 5 V envelope already leans past it. */
+static int32_t leaned(int32_t v){return bent(v-ONE/100,ONE*45/100);}
+static int16_t force(int32_t x){
+    x=lim(x,0,8192);
+    return (int16_t)(x<=4096?BG_NATURAL*x/4096:BG_NATURAL+(32767-BG_NATURAL)*(x-4096)/4096);
+}
+unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUTS],unsigned jacks){
+    smooth(c,in);
+    const unsigned trig=jacks&BG_JACK_TRIG;
+    const int32_t pulse=jack(c,BG_CAL_TRIG,BG_IN_TRIG),pitch=jack(c,BG_CAL_VOCT,BG_IN_VOCT);
+    int rising=0;
+    if(!c->started){c->held=c->base=c->previous=pitch;c->started=1;c->gate=!trig;}
+    if(trig){
+        if(!c->hold){c->hold=1;c->gate=0;c->last=pulse;c->since=0;} /* hold: 1 idle, more while a short pulse is stretched */
+        const int32_t climb=pulse-c->last;c->last=pulse;
+        if(c->since<255u)++c->since;
+        if(pulse>ONE/10){
+            /* The rise from low, or a sudden step up on top of a held gate. */
+            if(!c->gate||(climb>ONE*15/100&&c->since>8u)){
+                rising=1;c->hold=120;c->peak=0;c->since=0;c->late=4;  /* 80 ms: a trigger still gives a breath */
+            }
+            c->gate=1;
+        }else if(pulse<ONE/20)c->gate=0;
+        if(c->hold>1u)--c->hold;
+        if(c->gate&&(c->settle||rising)&&pulse>c->peak)c->peak=pulse;
+        /* Still climbing: listen up to 2.7 ms longer. Slower than that is soft. */
+        if(!rising&&c->settle==1u&&climb>ONE/25&&c->late){--c->late;++c->settle;}
+        /* Blown and bowed models follow the voltage for as long as it is held; a
+         * struck one keeps the force of its stroke, unless it is pressed harder. */
+        const int32_t now=touched(pulse),hit=touched(c->peak);
+        if(rising)c->touch=now;
+        else if(c->settle)c->touch=hit>c->touch?hit:c->touch;
+        else if(c->gate){
+            if(!bg_wind_struck(w->model))c->touch+=(now-c->touch)/4;
+            else if(now>c->touch)c->touch+=(now-c->touch)/16;
+            else if(now<hit)c->touch=hit;
+        }
+    }else{c->hold=0;c->gate=1;c->touch=4096;}
+    if(rising){c->queued=1;c->settle=2;}           /* 1.3 ms for the pitch CV and the top of the edge */
+    else if(c->settle)--c->settle;
+    models(c,trig,rising);
+
+    int32_t set[4];for(unsigned i=0;i<4u;++i)set[i]=own(c,i);
+    if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
+    bg_panel p;bg_panel_center(&p);
+    p.knob[BG_KNOB_HARMONICS]=(int16_t)(set[0]>>9);
+    p.knob[BG_KNOB_TIMBRE]=(int16_t)(set[1]>>9);
+    p.knob[BG_KNOB_MORPH]=(int16_t)(set[2]>>9);
+    for(unsigned i=0;i<3u;++i)if(mag(p.knob[i]-16384)<330)p.knob[i]=16384; /* noon is noon */
+    p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0);
+    const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
+    p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);
+    p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
+    p.cv[BG_KNOB_MORPH]=wide(jack(c,BG_CAL_MORPH,BG_IN_MORPH_CV));
+    p.cv[BG_KNOB_BITE]=wide(jack(c,BG_CAL_FM,BG_IN_FM_CV)/38);
+    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1);
+    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1);
+    p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
+    /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
+    const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;
+    p.level=force((int32_t)((int64_t)lean*c->touch/4096));
+    for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
+    c->dial[BG_KNOB_BITE]=attenuverter(set[3],0);
+    if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=p.timbre_amount;
+    if(!(jacks&BG_JACK_MORPH))c->dial[6]=p.morph_amount;
+    c->dial[4]=(int16_t)lim(centred(c->input[BG_IN_FREQ])/2,-32767,32767);
+    bg_wind_panel(w,&p);
+    bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */
+
+    /* A string that waits for a trigger keeps its note when the pitch CV steps
+     * on early, but follows bends and vibrato. FREQ always retunes. */
+    const int struck=bg_wind_struck(w->model),waits=trig&&w->model>=BG_WIND_MODELS;
+    if(!waits||mag(pitch-c->base)<SEMI*4/5)c->held=pitch;
+    /* No trigger cable: a settled step of the pitch CV strikes. */
+    c->steady=mag(pitch-c->previous)<SEMI/8?(uint8_t)(c->steady<200u?c->steady+1u:200u):0u;
+    c->previous=pitch;
+    if(!trig&&struck&&c->steady>=3u&&mag(pitch-c->base)>SEMI/2)c->queued=1;
+    if(!struck&&!trig)c->base=pitch;
+    if(w->model!=c->wanted)return c->wanted;
+    if(c->queued&&!c->settle){
+        c->queued=0;c->held=c->base=pitch;
+        c->applied=c->held+tune(c);
+        (void)bg_wind_note(w,fit(w,c->applied+natural(w)));
+        return c->wanted;
+    }
+    const int32_t now=c->held+tune(c);
+    if(mag(now-c->applied)>10){                    /* a quarter of a cent */
+        c->applied=now;
+        (void)bg_wind_glide(w,fit(w,now+natural(w)),2);
+    }
+    return c->wanted;
+}

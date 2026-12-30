@@ -2,31 +2,44 @@
 
 **Behringer BRAINS as a digital-waveguide physical-modelling instrument.**
 
-Current milestone: **GUIDE-0.3-96K — twenty wind and string waveguide models**, targeting the
-community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine shares two fixed-point delay lines across twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
+Development milestone: **GUIDE-0.7-96K — acoustic voices on modular feedback waveguides** (separate development branch; main remains GUIDE-0.3), targeting the
+community-documented STM32H750 BRAINS Reloaded hardware (stock 1.0.3). The active engine uses one shared fixed-point vector-feedback mesh (3–5 internal resonators) for exactly one of twenty selectable models, preserving the direct/all-pass stereo concept. The minimal SINE-0.1 baseline remains separately buildable. An offline ARM update-record build is now defined; it is not device-tested
 and must not be installed until stock recovery is confirmed.
 
 ## Browser installer
 
 [Open BrainGuide installation](https://plieuw.github.io/brainguide/). The GitHub Pages
-workflow builds GUIDE-0.3-96K, fingerprints both update records, and publishes twenty original model auditions. The installer remains
+public main workflow builds GUIDE-0.3, fingerprints both update records, and publishes twenty original model auditions. The installer remains
 locked until the stock 1.0.3 recovery pair and board compatibility are verified.
 Official recovery is linked to SynthTribe; original files are never uploaded or
 redistributed. See [installer policy and protocol notes](docs/installer/README.md).
 
 ## Bank 1 — wind models (WIND-0.2 retained)
 
-Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: selected by the two buttons in the untested hardware preview. The DSP can set pitch, pressure, color and gate, but in this build panel CV and pitch control are not connected. See [model design and validation](docs/wind-models.md).
+Trumpet, trombone, flugelhorn, tuba, recorder flute, panflute, clarinet, transverse flute, Brass Reed and Breath Prism. The last two combine nonlinear exciters and coupled bores. One model runs at a time: BANK selects the group and MODEL advances among its ten slots in the untested hardware preview. Panel knobs, CV, V/OCT and TRIG are connected on the development branch. See [model design and validation](docs/wind-models.md).
 
 ## Bank 2 — string models
 
-Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Glass Bow and Gravity Harp. Separate plucked and bowed string excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
+Guitar, violin, cello, contrabass, sitar, mandolin, viola, Hollywood Boombass, Singing Bowl and Gravity Harp. Separate plucked, bowed and struck excitation, pitch-dependent loop loss, body radiation, optional coupled sympathetic courses and the same all-pass output. Both buttons together retrigger the active model; the second indicator bit denotes the string bank (physical colors unverified). See [string design and measurements](docs/string-models.md).
 
-- 16,508 B model state, 1024 B double-half DMA buffer.
-- Native 96 kHz model DSP without interpolation, all-pass on OUT 2.
-- 400 MHz CPU clock and data cache; heaviest model about 41,000 emulated instructions per 266,700-cycle block. Not measured on hardware.
+- About 94 kB in tightly coupled memory and 79 kB in AXI RAM, reverb included; 1024 B double-half DMA buffer.
+- 96 kHz nominal model DSP (95,982 Hz on the module) without interpolation at the output, all-pass on OUT 2. Slow or dark parts run at half or quarter rate inside.
 - Twenty standalone models with no external resources.
-- `make wind-test string-test wind-target-test wind-demos firmware` builds/tests the active version.
+- `make wind-test string-test voice-test expressive-test wind-target-test model-vector-test wind-demos firmware` builds/tests the active version.
+
+## Expressive development (GUIDE-0.4-dev)
+
+Phase-continuous pitch glide, coordinated waveguide tuning, smoothed tone and attack-latched pluck position. See [expressive design and measurements](docs/expressive-waveguides.md). `make expressive-demos` renders twenty original control-trajectory auditions; no panel CV changes or public deployment.
+
+## Acoustic voices (GUIDE-0.7-96K)
+
+All wind and string models have their own voice: phase-distorted excitation for winds, a feed-forward comb, fixed body resonances and an onset. Singing Bowl replaces Glass Bow. See [acoustic voices](docs/acoustic-voices.md); run `make voice-test`.
+
+Three banks of ten: winds, strings and struck solids (FDTD). Materials, up to five overlapping string notes, force-sensitive TRIG and LEVEL, an all-pass and delay feedback network inside each model, coupled parameters, a 16-line feedback reverb, per-model knobs and thirty animated display scenes are described in [front panel](docs/front-panel.md). `sh sim/build.sh` builds a playable browser simulator from the same code.
+
+## Modular vector waveguide integration
+
+The integrated 1–8 path vector coupler uses a caller-owned sample arena, sparse energy-contracting pair rotations, smoothly adjustable signed feedback/damping vectors, master return and independent fractional-delay morphs. The same 4096-sample pool can be distributed asymmetrically instead of dedicating 2048 samples per path. An offline FFT validates geometric frequency shifting. See [vector network design](docs/vector-waveguide-network.md); run `make vector-test vector-spectrum vector-feedback-demo`. All twenty models now use the same vector-feedback implementation; at most one model is active. The [Eurorack interface research](docs/eurorack-interface.md) specifies proposed CV and trigger mapping.
 
 ## Retained SINE-0.1 all-pass stereo
 
@@ -47,7 +60,7 @@ make test            # sine tests at 48 and 96 kHz
 make research-test   # independent earlier waveguide experiment
 make target-test     # host register simulation of BRAINS adapter
 make pack-test       # offline record format tests
-make firmware        # ARM cross-build of the GUIDE-0.3-96K experimental pair
+make firmware        # ARM cross-build of the GUIDE-0.7-96K experimental pair
 make firmware-sine   # separate SINE-0.1 baseline
 ```
 
@@ -68,7 +81,7 @@ The separate ARM build produces two experimental records; see
 | --- | --- |
 | Minimal sine engine | Host-tested at 48 and 96 kHz |
 | Portable core library | Host tests pass |
-| STM32H750 target adapter | Host register-model tests and ARM cross-build pass |
+| STM32H750 target adapter | Host register-model tests pass; ARM cross-build passes |
 | QSPI resource image 1.0.3 | Downloaded, fingerprinted and analyzed |
 | Original executable firmware | Not located |
 | MCU, RAM, flash | Community documentation identifies STM32H750VBTx; user's board not verified |
@@ -85,3 +98,7 @@ of [TD3Mod](https://github.com/Plieuw/td3mod). It is independent of Behringer an
 Music Tribe. Trademark names identify target hardware only. Repository license:
 GPLv3 (see [LICENSE](LICENSE)). Manufacturer firmware and extracted binaries
 are excluded.
+
+## Continuing this work
+
+[AGENTS.md](AGENTS.md) is the hand-over: state, architecture, rules, measurements and open points.

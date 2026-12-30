@@ -32,6 +32,17 @@ PD10/PD9 active-low buttons; PE4/PE6/PE12 indicator latch/data/clock; DMA2
 stream 1 half/full flags. BrainGuide independently implements a polling service
 and model switch fade, rather than copying the upstream synthesis or UI.
 
-GUIDE-0.3-96K: the 400 MHz PLL1/voltage/bus-divider sequence and the data-cache
+GUIDE-0.6: the 400 MHz PLL1/voltage/bus-divider sequence and the data-cache
 and memory-protection startup code come from `firmware/brains/main.c` and
 `firmware/brains/start.S` of the same project (MIT).
+
+The OLED pins, start-up bytes and column offset, and the use of interrupt 57 for
+audio, also come from `firmware/brains/main.c` and `start.S` (MIT).
+
+Converter set-up, input channels, jack selector, default scaling, trigger
+thresholds and the calibration layout come from `docs/wiring.md` and
+`firmware/brains/main.c` (MIT); the controls layer is our own.
+
+GUIDE-0.7: placing the working state in tightly coupled data memory and the large
+buffers in AXI RAM, and enabling and clearing that memory at start-up, follow the
+same project (MIT).

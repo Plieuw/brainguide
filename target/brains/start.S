@@ -5,11 +5,25 @@
 .cpu cortex-m7
 .thumb
 .section .vectors,"a",%progbits
+#ifdef BRAIN_WIND
+.word 0x24070000        /* what the loader sees; reset moves it to __stack_top */
+#else
 .word __stack_top
+#endif
 .word reset
+#ifdef BRAIN_WIND
+.rept 71
+.word fault
+.endr
+.word bg_audio_irq     /* interrupt 57: DMA2 stream 1 */
+.rept 92
+.word fault
+.endr
+#else
 .rept 164
 .word fault
 .endr
+#endif
 
 .text
 .global reset
@@ -17,6 +31,23 @@
 .type reset,%function
 reset:
     cpsid i
+#ifdef BRAIN_WIND
+    /* From BRAINIAC: fast data memory on, and all of it written once, a word at
+     * a time, before anything reads it. This also clears .bss there. */
+    ldr r0, =0xe000ef94
+    ldr r1, [r0]
+    orr r1, r1, #1
+    str r1, [r0]
+    dsb
+    isb
+    ldr r0, =0x20000000
+    ldr r1, =0x20020000
+    movs r2, #0
+9:  str r2, [r0], #4
+    cmp r0, r1
+    blo 9b
+    dsb
+#endif
     ldr r0, =__stack_top
     msr msp, r0
     movs r1, #0

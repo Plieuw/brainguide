@@ -144,10 +144,40 @@ delay lines. Host register tests cover twenty choices, both indicator banks,
 retrigger and overrun mute. See [string bank](string-models.md). The recovery
 blocker and physical testing requirements above remain unchanged.
 
-## GUIDE-0.3-96K
+## GUIDE-0.5-vector-dev (development branch)
 
-The models run at the nominal 96 kHz output rate; the 2x interpolation is gone.
-At the former 64 MHz a 64-frame block has 42,700 cycles, against about 41,000
-emulated instructions for the heaviest model, so the wind/string build now uses
-400 MHz and the data cache (266,700 cycles per block). The register model checks
-the clock settings; none of this has run on a module.
+See [the front-panel research and control contract](eurorack-interface.md).
+BANK and MODEL selection semantics now follow the stock controls. One model
+uses the shared vector-feedback engine and sample arena; no analog register
+initialization or calibration writes have been introduced. Recovery remains
+blocked.
+
+## GUIDE-0.6-acoustic-dev (development branch)
+
+- The 0.5 tree did not link for ARM: GCC emitted `memset` calls for zeroed
+  local arrays. The adapter now supplies `memset` and `memcpy`.
+- Earlier previews left the CPU on the 64 MHz internal clock with the data
+  cache off: 1333 cycles per 48 kHz model sample, while the heaviest models
+  need about 1500 instructions. The wind/string build now uses 400 MHz
+  (PLL1 M4 N400 P2, voltage scale 1) and enables the data cache, following
+  the pinned BRAINIAC `firmware/brains` sources. That leaves 8333 cycles.
+- The register model checks PLL order, bus dividers before the switch, 400 MHz
+  and an unchanged 95982.1 Hz audio rate. None of this has run on a module.
+- Knobs, jacks, plug detection and calibration are read as in the pinned BRAINIAC
+  sources. The settings memory is addressed for reading only.
+- Recovery: BRAINIAC states that the loader is never written and that SynthTribe
+  installs the original firmware. Our installer writes the same two regions with
+  the same commands. Not yet tried on the user's module.
+- SINE-0.1 deliberately keeps the 64 MHz tone-test sequence.
+
+## GUIDE-0.7-96K (development branch)
+
+- The models now run at the audio rate itself: 64 frames per block, no 2x
+  interpolation. The block budget is unchanged at 266,722 cycles.
+- At full rate: exciters, waveguide mesh, body resonances, partners. At half
+  rate: ringing old notes, bowl modes, feedback network, the three inner feedback
+  points, control. At quarter rate: the reverb tank. The FDTD grids keep the step
+  rate of their physics. The rest of the signal passes these parts at full rate.
+- The engine state is in DTCM, DMA buffer and reverb in AXI RAM.
+- Load in emulation is in AGENTS.md. Emulated instructions are not cycles, and
+  none of this has run on a module.

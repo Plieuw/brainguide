@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "warp.h"
+#include "../core/sine.h"
+#include "fixed.h"
+#define MASK (BG_WARP_LINE-1u)
+static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+static int32_t mag(int32_t v){return v<0?-v:v;}
+static int32_t mq(int32_t a,int32_t b){return (int32_t)(((int64_t)a*b)>>15);}
+static int32_t fast(int32_t a,int32_t q){return bg_scale(a,q);} /* q within +-32767 */
+static int32_t pow2(int32_t x){ /* Q12, |x| < 7 */
+    const int32_t whole=(x+32768)/4096-8,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);
+    return whole>=0?y<<whole:y>>-whole;
+}
+void bg_warp_clear(bg_warp *w){
+    bg_word *p=(bg_word *)(void *)w;for(unsigned long i=0;i<sizeof *w/4u;++i)p[i]=0;
+    w->length[0]=w->length[1]=w->goal[0]=w->goal[1]=200<<12;w->stretch=1;w->lift=w->raise=4096;w->stay=32767;
+}
+static int32_t fit(uint64_t q12){ /* octaves that do not fit fold back */
+    while(q12>(uint64_t)(BG_WARP_LINE-40u)<<12)q12/=2u;
+    while(q12<12u<<12)q12*=2u;
+    return (int32_t)q12;
+}
+void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT]){
+    const int32_t feed=amount[BG_W_FEED],x=mag(feed);
+    const int32_t wet=lim(x*3/2,0,29500);
+    if(!wet&&!w->running)return;
+    if(!w->running){bg_warp_clear(w);w->running=1;}
+    w->wet_goal=wet;
+    w->kind=(uint8_t)kind;w->stretch=(uint8_t)lim((int32_t)stretch,1,15);
+    const int32_t left=32767-x,g=32560-mq(mq(mq(left,left),left),32560); /* quickly strong, never quite one */
+    w->feed_goal=feed<0?-g:g;
+    w->bend_goal=mq(amount[BG_W_BEND],30000);
+    w->fold_goal=mag(amount[BG_W_FOLD]);
+    w->back_goal=amount[BG_W_BACK];
+    w->glide=(pow2(mq(amount[BG_W_SHIFT],4096))-4096); /* one octave either way */
+    const uint64_t period=(UINT64_C(1)<<44)/(step?step:1u);
+    const uint64_t span=(period*(uint32_t)pow2(mq(amount[BG_W_SPAN],8192)))>>12;
+    w->goal[0]=fit(span);w->goal[1]=fit((span*ratio)>>12);
+}
+static int32_t tap(const int16_t *line,unsigned at,int32_t q12){
+    const unsigned d=(unsigned)q12>>12;const int32_t f=q12&4095;
+    const int32_t x=line[(at-d)&MASK],y=line[(at-d-1u)&MASK];
+    return x+(((y-x)*f)>>12);
+}
+/* Two crossfaded read heads that run away from or toward the write head. */
+static int32_t heads(bg_warp *w,const int16_t *line,int32_t length){
+    if(!w->glide)return tap(line,w->at,length);
+    const int32_t window=1200;
+    const uint32_t p=w->grain>>16,q=(p+32768u)&65535u;
+    const int32_t fade=p<32768u?(int32_t)p:(int32_t)(65535u-p);                   /* 0..32767 */
+    const int32_t one=tap(line,w->at,lim(length+(int32_t)(p*(uint32_t)window>>4),4<<12,(int32_t)(BG_WARP_LINE-2u)<<12));
+    const int32_t two=tap(line,w->at,lim(length+(int32_t)(q*(uint32_t)window>>4),4<<12,(int32_t)(BG_WARP_LINE-2u)<<12));
+    return two+mq(one-two,fade);
+}
+/* All-pass over several samples; the coefficient may follow the signal. */
+static int32_t stage(bg_warp *w,unsigned n,int32_t x,int32_t c){
+    int32_t *cell=&w->ring[n][w->at&15u];
+    const int32_t old=w->ring[n][(w->at-w->stretch-(n&1u))&15u],v=lim(x-fast(old,c),-900000,900000);
+    *cell=v;return old+fast(v,c);
+}
+static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no standing offset */
+    w->low[i]+=fast(x-w->low[i],27500);
+    w->dc[i]+=(w->low[i]*64-w->dc[i])/1024;
+    return (int16_t)lim(w->low[i]-w->dc[i]/64,-32767,32767);
+}
+/* One step of the network. */
+static void net(bg_warp *w,int32_t dry,int32_t aim){
+    if(!(w->at&15u)){
+        /* Whatever the knobs do to the sound, it stays about as loud. Only while
+         * the instrument plays: what rings on afterwards may fade. */
+        const int32_t want=w->heard>aim?w->heard:aim;
+        if(want>1200&&w->made>50){
+            const int32_t goal=lim((int32_t)((int64_t)want*4096/w->made),1500,32000);
+            w->lift+=(goal-w->lift)/(goal>w->lift?256:32);
+        }
+        w->feed+=(w->feed_goal-w->feed)/16;w->bend+=(w->bend_goal-w->bend)/16;
+        w->fold+=(w->fold_goal-w->fold)/16;w->back+=(w->back_goal-w->back)/16;
+        w->wet+=(w->wet_goal-w->wet)/16+(w->wet_goal>w->wet)-(w->wet_goal<w->wet);
+        if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;return;}
+        w->stay=32767-w->wet*7/8;w->raise=4096+mq(w->lift-4096,w->wet);
+    }
+    for(unsigned i=0;i<2u;++i)w->length[i]+=(w->goal[i]-w->length[i])/256;
+    w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
+    dry=lim(dry,-32767,32767);
+    int32_t a=heads(w,w->a,w->length[0]),b=tap(w->b,w->at,w->length[1]);
+    /* The louder it gets, the less comes back: it can sing, but not run away. */
+    const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
+    w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
+    const int32_t g=mq(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
+    const int32_t in=mq(dry,32767-mag(w->feed)*3/5);
+    const int32_t turn=mq(a,w->fold);
+    int32_t left,right;
+    switch(w->kind){
+    case BG_WARP_SPRING:{
+        const int32_t c=lim(w->bend+turn,-30500,30500);
+        for(unsigned n=0;n<BG_WARP_STAGES;++n)a=stage(w,n,a,n&1u?c:mq(c,27000));
+        w->a[w->at&MASK]=kept(w,0,in+mq(a,g));w->b[w->at&MASK]=(int16_t)lim(a,-32767,32767);
+        left=a;right=b;break;}
+    case BG_WARP_NEST:{
+        const int32_t c=lim(20000+mq(w->bend,12000)+turn/2,-30000,30000);
+        const int32_t v=lim(a-mq(c,b),-32767,32767),out=b+mq(c,v);
+        w->b[w->at&MASK]=(int16_t)v;w->a[w->at&MASK]=kept(w,0,in+mq(out,g));
+        left=out;right=a;break;}
+    default:{
+        /* The angle may follow the sound: energy moves between the lines, but
+         * none is made, so this never distorts by clipping. */
+        const uint32_t angle=(uint32_t)(w->bend/2+turn/2+4096)<<16;
+        const int32_t s=bg_sine_q15(angle),c=bg_sine_q15(angle+(UINT32_C(1)<<30));
+        if(w->kind==BG_WARP_BRAID){
+            const int32_t k=lim(w->bend+turn/2,-29000,29000);
+            a=stage(w,1,stage(w,0,a,k),-k);b=stage(w,3,stage(w,2,b,-k),k);
+        }
+        const int32_t x=mq(a,c)-mq(b,s),y=mq(a,s)+mq(b,c);
+        w->a[w->at&MASK]=kept(w,0,in+mq(x,g));w->b[w->at&MASK]=kept(w,1,in/2+mq(y,g));
+        left=a;right=b;}
+    }
+    ++w->at;
+    left=lim(left,-60000,60000);right=lim(right,-60000,60000);
+    for(unsigned k=0;k<3u;++k){w->late[0][k]=w->late[0][k+1u];w->late[1][k]=w->late[1][k+1u];}
+    w->late[0][3]=left;w->late[1][3]=right;
+    const int32_t room=lim(18000-w->size,0,16384)*2;
+    w->returned=lim(mq(mq(left,w->back),room),-32767,32767);
+}
+void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
+    if(!w->running)return;
+    const int32_t before=mag(io[0]);
+    w->half^=1u;
+    if(w->half){
+        w->heard+=before>w->heard?(before-w->heard)/8:-(w->heard/4096+(w->heard>0));
+        w->held=io[0]+io[1];
+    }else{
+        net(w,(w->held+io[0]+io[1])/4,aim);
+        if(!w->running)return;
+    }
+    for(unsigned i=0;i<2u;++i){
+        const int32_t *y=w->late[i],wave=w->half?y[2]:(9*(y[1]+y[2])-y[0]-y[3])/16;
+        io[i]=fast(io[i],w->stay)+fast(wave,w->wet);
+    }
+    if(w->half){
+        const int32_t after=mag(io[0]);
+        w->made+=after>w->made?(after-w->made)/8:-(w->made/4096+(w->made>0));
+    }
+    for(unsigned i=0;i<2u;++i)io[i]=(int32_t)(((int64_t)io[i]*w->raise)>>12);
+}

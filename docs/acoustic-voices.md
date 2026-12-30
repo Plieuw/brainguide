@@ -1,0 +1,47 @@
+# Acoustic voices (GUIDE-0.7-96K)
+
+Goal: models that differ clearly yet sound acoustic. At 220 Hz the twenty
+GUIDE-0.5 models were measurably close: Violin and Glass Bow differed by only
+1.3 dB RMS over 16 harmonics, and open flutes had almost no even harmonics.
+
+Every model now has its own voice, one row in `voices[]` in `core/wind.c`.
+
+| Stage | Purpose |
+| --- | --- |
+| Phase distortion | Bends the phase of the wind exciter sine. Depth follows breath, so louder is brighter; the bore still filters it. The knee never gets shorter than three samples. |
+| Odd-only PD | Closed pipes (Panflute, Clarinet, Brass Reed) bend both half cycles alike, which leaves only odd harmonics. |
+| Feed-forward comb | Subtracts a second position on the same travelling wave: bow or pluck point, mouthpiece or tone hole. No extra memory. |
+| Body | Up to four fixed two-pole resonances that do not follow pitch. |
+| Onset | Decaying chiff, lip noise or bow scrape. Plucked models get a pick or finger knock on the body. |
+| Level | Make-up gain after the body with a soft ceiling, so a note that lands on a formant does not clip. |
+
+| Family | What separates the members |
+| --- | --- |
+| Brass | Bell formants move down from Trumpet to Tuba; Flugelhorn has shallow PD and a breathy, slower start |
+| Flutes | Recorder has a hard chiff; Transverse flute a stronger octave and air; Panflute is stopped and very breathy |
+| Reeds | Clarinet is hollow; Brass Reed has the nasal 1 and 2.9 kHz peaks of a shawm |
+| Breath Prism | Vowel-like formants (0.69, 1.18, 2.6, 3.4 kHz) instead of a second flute |
+| Bowed | Air and wood modes scale with body size: Violin, Viola, Cello, Contrabass |
+| Plucked | Guitar is brighter with a box thump; Sitar rings longer with high jawari formants; Mandolin, Boombass and Gravity Harp have their own bodies |
+
+`make voice-test` checks that closed pipes stay odd, open pipes keep their
+octave, normal playing does not clip, and no two models come within 3 dB RMS of
+each other over 16 harmonics at 200 Hz.
+
+## Singing Bowl
+
+A felt mallet pulse drives six decaying modes near 1 : 2.76 : 5.2 : 8.3. The
+two lowest are split pairs, so they beat slowly. They are resonators, not
+waveguides; a closed waveguide adds a little air cavity. PRESSURE sets the
+strike, tone and pressure the mallet hardness. The bowl keeps ringing after
+the gate closes. Rubbing the rim is not modelled.
+
+## Limits
+
+Values are hand-voiced starting points, not measurements of real instruments,
+and need listening. The heaviest
+audio block, reverb included, takes about 235,000 emulated instructions against
+266,700 cycles, which is close. Real cycles are unmeasured.
+
+Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
+[front-panel.md](front-panel.md).
