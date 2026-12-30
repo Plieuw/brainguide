@@ -72,7 +72,7 @@ fold alike, and it does not get higher than it was.
 | Jellyfish | the wave points out which part of its own cycle is heard | in front | FM |
 | Anemone | turns back at its own height | in the feedback | FM |
 | Diatom | turns back at its own height | in front | HARMONICS |
-| Stoma | turns back at its own height | in the feedback | MORPH |
+| Paramecium | turns back at its own height | in the feedback | MORPH |
 | Lamprey | turns back at its own height | in front | FM |
 | Fern | the cycle is read forward and back, three times | in front | FM |
 | Neuron | turns back at its own height | in front | HARMONICS |

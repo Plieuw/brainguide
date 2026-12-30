@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # How much of the sound is noise: the floor between the partials, against all of it. Usage: see run.sh
 import numpy as np,sys
-N="Stentor Worm Jelly Anemone Diatom Xylem Stoma Tadpoles Lamprey Folds Fern Neuron TreeRings Roots Cochlea Feather Moth Amoeba Mitosis Mycelium Heart Fishbone Tortoise Flytrap Dandelion Toadstool Sunflower Manta Beetle Tendril".split()
+N="Stentor Worm Jelly Anemone Diatom Xylem Paramecium Tadpoles Lamprey Folds Fern Neuron TreeRings Roots Cochlea Feather Moth Amoeba Mitosis Mycelium Heart Fishbone Tortoise Flytrap Dandelion Toadstool Sunflower Manta Beetle Tendril".split()
 G=("noon",0,1),("knob half",1,17,(0,1)),("knob end",1,17,(2,3)),("mixed",17,33),("hard",33,36),("atten",36,40),("all",40,51)
 def share(y):
     n=8192;hop=4096;w=np.hanning(n);num=den=0

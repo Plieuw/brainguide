@@ -31,7 +31,7 @@ instrument its physics comes from.
 | Anemone | tuba | Bore | Lip | Pedal | Blat | nickel silver | nickel silver |
 | Diatom | recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
 | Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
-| Stoma | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
+| Paramecium | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
 | Tadpoles | transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
 | Lamprey | lip and reed | Throat | Reed | Drone | Snarl | yellow brass | yellow brass |
 | Vocal Folds | jet and reed | Vowel | Whisper | Choir | Voice | glass | glass |
@@ -75,7 +75,7 @@ without a cable half. The display shows the turn of the knob itself.
 | Anemone | Env | Shift |
 | Diatom | LFO | Ring mod |
 | Xylem | Noise | Env |
-| Stoma | LFO | Phase |
+| Paramecium | LFO | Phase |
 | Tadpoles | Drift | Shift |
 | Lamprey | Env | Ring mod |
 | Vocal Folds | Drift | Shift |
@@ -149,7 +149,7 @@ or no note would ever end.
 | Anemone | HARM + BITE: body to breath | TIMBRE + MORPH: main to far | HARM + TIMBRE: side to main |
 | Diatom | HARM + TIMBRE: main to breath | MORPH + BITE: body to far | TIMBRE + MORPH: side to main |
 | Xylem | TIMBRE + BITE: body to main | HARM + MORPH: main to breath | HARM + TIMBRE: far to side |
-| Stoma | HARM + BITE: main to breath | HARM + TIMBRE: far to main | TIMBRE + MORPH: body to side |
+| Paramecium | HARM + BITE: main to breath | HARM + TIMBRE: far to main | TIMBRE + MORPH: body to side |
 | Tadpoles | HARM + MORPH: body to breath | TIMBRE + BITE: main to side | MORPH + BITE: far to main |
 | Lamprey | HARM + TIMBRE: main to breath | MORPH + BITE: side to main | HARM + MORPH: body to far |
 | Vocal Folds | TIMBRE + MORPH: body to main | HARM + BITE: far to breath | HARM + TIMBRE: main to side |
@@ -251,7 +251,7 @@ drawing of eight of them shows how far it is open.
 | Anemone | Low-pass on a slow swell | MORPH | |
 | Diatom | Band-pass, two to four octaves up | TIMBRE | |
 | Xylem | Echo, 310 ms | MORPH | small drops follow each drop |
-| Stoma | Low-pass | TIMBRE | the pore |
+| Paramecium | Low-pass | TIMBRE | the groove to its mouth |
 | Tadpoles | Quick, thin comb | TIMBRE | the tails |
 | Heart | Echo, 235 ms | MORPH | the second beat |
 | Fishbone | Comb, wider when loud | HARMONICS | |
@@ -372,7 +372,7 @@ Beetle go straight across, head first, slowly: half a minute or so to come round
 seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
 Lamprey, Tortoise and Beetle lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
-when chosen. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and a loud note scares them apart. What has roots, or is part of somebody, stays.
+when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and a loud note scares them apart. What has roots, or is part of somebody, stays.
 
 What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
 Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
@@ -385,7 +385,8 @@ Animals have depth and move in it the way their kind does (`deep()` in
 it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
 mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
-rock with every step, an arm of the amoeba lifts, the heart wrings itself out, and the
+rock with every step, an arm of the amoeba lifts, the heart wrings itself out,
+Paramecium goes in a corkscrew, and the
 tadpoles come up for air. Louder playing makes it wider and quicker, a stroke startles
 them, and MORPH and FM lean them over. Plants and cells keep to what they did.
 
@@ -408,7 +409,8 @@ Dandelion. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 
-At power on the display plays a film of 18 seconds: gnats gather into a brain that goes for a run, ants
+At power on the display plays a film of 18 seconds: gnats gather into a
+brain that swims off with its nerves, ants
 carry the name in, a bumblebee tows the maker's banner, and the garden looks on. The
 module makes sound from the start. Any button or turned knob ends the film (the
 button also does its own work), and an error screen goes before it.

@@ -176,14 +176,14 @@ build/keep_test: tests/keep_test.c ui/keep.c ui/keep.h ui/controls.h
 splash-test: build/splash_test
 	./build/splash_test
 
-build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h core/sine.c core/allpass.c
+build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h ui/raster.h core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 -I. ui/splash.c core/sine.c core/allpass.c tests/splash_test.c -o $@
 
 ui-test: build/ui_test
 	./build/ui_test
 
-build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/raster.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
 

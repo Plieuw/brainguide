@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Which models and knobs sound alike. Usage: see run.sh
 import numpy as np,sys
-N="Stentor Worm Jelly Anemone Diatom Xylem Stoma Tadpoles Lamprey Folds Fern Neuron TreeRings Roots Cochlea Feather Moth Amoeba Mitosis Mycelium Heart Fishbone Tortoise Flytrap Dandelion Toadstool Sunflower Manta Beetle Tendril".split()
+N="Stentor Worm Jelly Anemone Diatom Xylem Paramecium Tadpoles Lamprey Folds Fern Neuron TreeRings Roots Cochlea Feather Moth Amoeba Mitosis Mycelium Heart Fishbone Tortoise Flytrap Dandelion Toadstool Sunflower Manta Beetle Tendril".split()
 F=[]
 for fn,f0 in((sys.argv[1]+'a',146.8),(sys.argv[1]+'b',293.7)):
     d=np.fromfile(fn,'<i2').reshape(30,41,52800).astype(float)

@@ -3,6 +3,7 @@
 #pragma GCC optimize("Os")
 #endif
 #include "splash.h"
+#include "raster.h"
 #include "../core/sine.h"
 /* The programme, in milliseconds. */
 enum {BUG=1500,RUN=2500,BACK=4200,BURST=5000,MARCH=4900,HOME=7000,TOSS=7150,BEE=8100,PARTY=8500,LEAVE=14600,LATE=15100,IRIS=17300,DARK=18000,OVER=18200};
@@ -109,7 +110,6 @@ static picture letters[9][14]={
  {"########..","#########.","###...####","###....###","###....###","###....###","###....###","###....###","###....###","###....###","###....###","###...####","#########.","########.."},
  {"##########","##########","##########","###.......","###.......","#########.","#########.","#########.","###.......","###.......","###.......","##########","##########","##########"}};
 static const uint8_t word[10]={0,1,2,3,4,5,6,3,7,8};
-static const uint8_t eyes[9][2]={{3,6},{3,6},{3,6},{3,6},{1,8},{4,7},{1,8},{3,6},{3,6}};
 /* 48 across, bit 0 on the left. */
 static const uint8_t brain[31][6]={
  {0x00,0x00,0xC0,0x00,0x00,0x00},
@@ -148,11 +148,32 @@ static const char alphabet[]="byPLIEUWSK";
 static const uint8_t glyph[10][5]={{0x7F,0x48,0x44,0x44,0x38},{0x0C,0x50,0x50,0x50,0x3C},{0x7F,0x09,0x09,0x09,0x06},{0x7F,0x40,0x40,0x40,0x40},{0x00,0x41,0x7F,0x41,0x00},
  {0x7F,0x49,0x49,0x49,0x41},{0x3F,0x40,0x40,0x40,0x3F},{0x3F,0x40,0x38,0x40,0x3F},{0x46,0x49,0x49,0x49,0x31},{0x7F,0x08,0x14,0x22,0x41}};
 /* ----------------------------------------------------------- the scenes --- */
-/* One gnat for every pixel of the brain. They come in spirals, sit still long
- * enough to be somebody, and leave in all directions. */
+/* Print a dot in a shade, 0 dark to 64 white. */
+static void ink(uint8_t *f,int32_t x,int32_t y,int32_t shade){dot(f,x,y,shade>bg_raster(x,y));}
+/* One gnat for every pixel of the brain. They come in spirals and settle, and there it
+ * is, in the round: lit from the left above, turning a little, and swimming with its
+ * nerves the way a jellyfish does. Then they leave in all directions. */
 static void swarm(uint8_t *f,int32_t t,int32_t run,int32_t ox){
     if(t>=BURST+1100||ox<-70||ox>150)return;
-    const int32_t jump=t>BUG&&t<BURST&&(run||t<RUN)?mag(rs(5,(t-BUG)*60)):0,oy=13-jump;
+    const int32_t alive=ease(t,BUG,BUG+500)*(256-ease(t,BURST-250,BURST))/256;
+    const int32_t stroke=rs(3,t*(run?95:55)),oy=11+stroke*alive/256,turn_=(rs(3600,t*27)*alive)/256,c=rc(16384,turn_),sn=rs(16384,turn_);
+    if(alive>0){ /* nerves first, they hang behind it, and trail when it goes somewhere */
+        const int32_t trail=run&&t<BACK-300?9:0;
+        for(int32_t i=0;i<7;++i){
+            int32_t x=ox+12+i*5,y=oy+21+(i>4?3:0);
+            for(int32_t k=1;k<6;++k){
+                const int32_t x1=x+(trail*k/4+rs(3,t*80-k*9000+i*7000))*alive/256,y1=y+(5-trail/4+(i&1))*alive/256;
+                line(f,x,y,x1,y1);x=x1;y=y1;
+            }
+        }
+        for(int32_t y=0;y<31;++y){ /* the grey between the folds */
+            int32_t from=48,to=-1;for(int32_t x=0;x<48;++x)if((brain[y][x>>3]>>(x&7))&1u){if(x<from)from=x;to=x;}
+            for(int32_t x=from;x<=to;++x){
+                const int32_t u=(x-24)*256/25,w=(y-13)*256/17,near_=256-(u*u+w*w)/512;
+                ink(f,ox+x,oy+y,lim((near_*46-u*30-w*34)/256*alive/256,0,44));
+            }
+        }
+    }
     uint32_t k=0;
     for(int32_t y=0;y<31;++y)for(int32_t x=0;x<48;++x){
         if(!((brain[y][x>>3]>>(x&7))&1u))continue;
@@ -160,27 +181,17 @@ static void swarm(uint8_t *f,int32_t t,int32_t run,int32_t ox){
         int32_t away=256-ease(t,late,1000+late*4/5),turn=(int32_t)(d>>9&65535u)+t*22;
         if(t>BURST){const int32_t b=t-BURST-late/3;away=b>0?b*b/1100+b/8:0;turn=(int32_t)(d>>9&65535u)+b*9;}
         const int32_t r=away*(40+(int32_t)(d>>25))/256;
-        dot(f,ox+x+rc(r,turn),oy+y+rs(r*2/3,turn+(int32_t)(d>>20&4095u)),1);
+        const int32_t u=x-24,w=(y-13)*3/2,round=576-u*u-w*w,deep=round>0?round/26:0; /* the folds in front move, the edge stays */
+        const int32_t px=round>0?(u*c+deep*sn)/16384+24:x;
+        dot(f,ox+px+rc(r,turn),oy+y+rs(r*2/3,turn+(int32_t)(d>>20&4095u)),1);
+        if(alive>0&&!r)dot(f,ox+px+1,oy+y+1,0);             /* folds are deep */
     }
-    if(t<BUG||t>=BURST)return;
-    /* It turns out to be an insect as well. */
-    const int32_t grown=ease(t,BUG,BUG+300);
-    for(int32_t i=0;i<3;++i)for(int32_t s=0;s<2;++s){
-        const int32_t x=ox+13+i*7+s*3,y=oy+24+(i==0?-1:0),kick=rs(run?4:2,t*(run?320:90)+i*22000+s*32768);
-        line(f,x,y,x-3*grown/256,y+5*grown/256);line(f,x-3*grown/256,y+5*grown/256,x+(kick-4)*grown/256,y+(10-(kick>0)+jump)*grown/256);
-    }
-    for(int32_t i=0;i<2;++i){
-        const int32_t x=ox+9+i*7,y=oy+3,sway=rs(3,t*50+i*9000),tx=x-(5-i*3)*grown/256+sway,ty=y-11*grown/256;
-        line(f,x,y,(x+tx)/2-1,(y+ty)/2);line(f,(x+tx)/2-1,(y+ty)/2,tx,ty);disc(f,tx,ty,1,1);
-    }
-    const int32_t blink=(t>BUG+650&&t<BUG+760)||(t>BUG+880&&t<BUG+970);
-    for(int32_t i=0;i<2;++i){
-        const int32_t x=ox+7+i*9,y=oy+13;
-        for(int32_t j=-5;j<=5;++j)for(int32_t m=-5;m<=5;++m)if(j*j+m*m<27)dot(f,x+m,y+j,0);
-        if(blink)line(f,x-3,y,x+3,y);else{disc(f,x,y,4,0);disc(f,x+(t>BACK?0:-1),y+(t>BACK?-1:run?0:1),1,1);}
+    for(int32_t i=0;i<3&&alive>200;++i){ /* a thought or two */
+        const uint32_t n=(uint32_t)(t/90+i*37),q=dice(n);const int32_t x=8+(int32_t)(q%32u),y=5+(int32_t)(q>>8)%12;
+        if(q>>28<9u){dot(f,ox+x,oy+y,1);dot(f,ox+x+1,oy+y,1);dot(f,ox+x-1,oy+y,1);dot(f,ox+x,oy+y+1,1);dot(f,ox+x,oy+y-1,1);}
     }
 }
-/* It goes for a run: in on the right while still going out on the left. */
+/* It goes for a swim: in on the right while still going out on the left. */
 static void thinker(uint8_t *f,int32_t t){
     const int32_t run=t>RUN&&t<BACK?ease(t,RUN,BACK)*142/256:0;
     swarm(f,t,run,40-run);if(run)swarm(f,t,run,182-run);
@@ -221,11 +232,11 @@ static void name(uint8_t *f,int32_t t){
         }
         if(y<-16)continue;
         ART(f,x,y,letters[who],0);
-        if(home){
-            const uint32_t b=((uint32_t)t+dice((uint32_t)i)%2600u)%2600u;
-            if(b>130u){const int32_t look=who==4u||who==6u?0:((t/900+i)%3==0);dot(f,x+eyes[who][0]+look,y+1,0);dot(f,x+eyes[who][1]+look,y+1,0);
-                if(who==2u||who==5u)continue;
-                dot(f,x+eyes[who][0]+look,y+(who==4u||who==6u?2:1),0);dot(f,x+eyes[who][1]+look,y+(who==4u||who==6u?2:1),0);}
+        /* The light passes over them, and leaves their feet in the shade. */
+        const int32_t at=(t/9)%260-40;
+        for(int32_t j=5;j<14;++j)for(int32_t k=0;k<10;++k)if(letters[who][j][k]=='#'){
+            const int32_t far=mag(x+k+j/2-at);
+            if(bg_raster(x+k,y+j)>=lim(78-(j-4)*4+(far<22?(22-far)*2:0),0,64))dot(f,x+k,y+j,0);
         }
     }
 }
@@ -316,20 +327,21 @@ static void latecomer(uint8_t *f,int32_t t){
     ART(f,x+1,56,ant[stands?(s/260)&1&&s<walk+900:(s/55)&1],back);
     ART(f,x+4+(back?1:0),46+(stands?0:(s/55)&1),bang,0);
 }
-static void iris(uint8_t *f,int32_t t){
+/* It gets dark, from the outside in, through every shade there is; the one with the
+ * exclamation mark goes last. */
+static void dusk(uint8_t *f,int32_t t){
     if(t<IRIS)return;
-    const int32_t pause=t<IRIS+330?96-ease(t,IRIS,IRIS+330)*82/256:t<IRIS+520?14:14-(t-IRIS-520)*15/180,r=pause;
+    const int32_t left=256-ease(t,IRIS,DARK);
     for(int32_t y=0;y<64;++y)for(int32_t x=0;x<128;++x){
-        const int32_t dx=x-64,dy=y-54,d=dx*dx+dy*dy;
-        if(r<0||t>=DARK||d>r*r)dot(f,x,y,0);
-        else if(d>(r-1)*(r-1))dot(f,x,y,1);
+        const int32_t dx=mag(x-64),dy=mag(y-54),far=dx>dy?dx+dy*3/8:dy+dx*3/8;
+        if(t>=DARK||bg_raster(x,y)>=(t>DARK-120?(DARK-t)/2:64)+lim(24-far,-200,0)*(256-left)/90)dot(f,x,y,0);
     }
 }
 int bg_splash_draw(uint8_t frame[1024],uint32_t ms){
     for(unsigned i=0;i<1024u;++i)frame[i]=0;
     if(ms>=OVER)return 0;
     const int32_t t=(int32_t)ms;
-    grass(frame,t);thinker(frame,t);garden(frame,t);name(frame,t);banner(frame,t);latecomer(frame,t);iris(frame,t);
+    grass(frame,t);thinker(frame,t);garden(frame,t);name(frame,t);banner(frame,t);latecomer(frame,t);dusk(frame,t);
     return 1;
 }
 /* ------------------------------------------------------ in the models --- */

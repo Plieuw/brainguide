@@ -21,7 +21,7 @@ static const bg_wind_preset presets[BG_MODEL_COUNT] = {
  {"Anemone",            58270,LIP,  0,0,15100,28900, 9600, 8500,597, 3200,   0,4096,12,11,32767},
  {"Diatom",           523251,JET,  0,0, 6000,27600,10500,16500,1352, 3000,   0,4096,6,8,24000},
  {"Xylem",            392000,JET,  1,0,12500,28000, 9200, 9200,4836, 1800,   0,4096,9,10,32767},
- {"Stoma",            220000,REED, 1,0, 3600,28500, 9700,24000,256, 6500,   0,4096,8,9,32767},
+ {"Paramecium",            220000,REED, 1,0, 3600,28500, 9700,24000,256, 6500,   0,4096,8,9,32767},
  {"Tadpoles",         440000,JET,  0,0, 7600,28300, 8500, 6500,5160, 2100,   0,4096,10,10,32767},
  {"Lamprey",          164814,LIP_REED,1,1,8500,26900,9800,22000,960,11000,3200,6144,9,10,32767},
  {"Vocal Folds",      261626,JET_REED,0,1,5600,26600,9800,16000,2772,8000,4000,3072,11,12,32767},
@@ -151,7 +151,7 @@ static const temper tempers[BG_ALL_MODELS]={
  /* anemone: a deep, slow sway */ {45,0,40,0},
  /* diatom: glass, clean */ {35,0,25,0},
  /* xylem: bubbles that rise */ {50,100,35,35},
- /* stoma: opens and closes, no more */ {58,0,30,0},
+ /* paramecium: swallows, no more */ {58,0,30,0},
  /* tadpoles: light and quick */ {40,0,35,0},
  /* lamprey: may bite */ {45,0,60,0},
  /* vocal folds: a voice to be understood */ {35,0,30,0},
@@ -576,7 +576,7 @@ static const bg_crease creases[BG_ALL_MODELS]={
  [2]={BG_FOLD_SELF,0,BG_KNOB_BITE,0,V(60),V(80)},         /* jellyfish: a bell that turns in on itself */
  [3]={BG_FOLD_CREASE,1,BG_KNOB_BITE,0,V(60),V(80)},       /* anemone: a mouth in pleats */
  [4]={BG_FOLD_CREASE,0,BG_KNOB_HARMONICS,0,V(60),V(80)},  /* diatom: facets in glass */
- [6]={BG_FOLD_CREASE,1,BG_KNOB_MORPH,0,V(60),V(80)},      /* stoma: two lips that press on each other */
+ [6]={BG_FOLD_CREASE,1,BG_KNOB_MORPH,0,V(60),V(80)},      /* paramecium: the fold of its groove */
  [8]={BG_FOLD_CREASE,0,BG_KNOB_BITE,0,V(60),V(80)},       /* lamprey: rows of teeth */
  [10]={BG_FOLD_REWIND,0,BG_KNOB_BITE,3,V(60),V(80)},      /* fern: rolls up and out again */
  [11]={BG_FOLD_CREASE,0,BG_KNOB_HARMONICS,0,V(60),V(80)}, /* neuron: a cortex in folds */
@@ -710,7 +710,7 @@ static const bg_gill gills[BG_ALL_MODELS]={
  /* anemone: a deep swell */ {BG_GILL_LOW,BG_KNOB_MORPH,260,1000,V(45),V(10),V(35),V(-20),170},
  /* diatom: a glass slit, one high region */ {BG_GILL_BAND,BG_KNOB_TIMBRE,512,1024,V(50),V(20),V(8),V(40),230},
  /* xylem: drops that climb after each other */ {BG_GILL_ECHO,BG_KNOB_MORPH,310,V(60),V(70),0,V(10),V(30),190},
- /* stoma: the pore itself */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1150,V(45),V(20),V(20),V(45),420},
+ /* paramecium: the groove to its mouth */ {BG_GILL_LOW,BG_KNOB_TIMBRE,-100,1150,V(45),V(20),V(20),V(45),420},
  /* tadpoles: a wriggling tail, quick and thin */ {BG_GILL_SPLIT,BG_KNOB_TIMBRE,0,V(9),V(40),V(20),V(35),V(20),2300},
  /* lamprey to mycelium: no time to spare */ {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},
  {0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},{0,0,0,0,0,0,0,0,0},

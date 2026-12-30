@@ -255,7 +255,7 @@ out.append(page(b, "", 8))
 
 # what lives in the echo
 b = '<h2>Something lives in the echo</h2><p>When a creature listens to itself, the sound goes round and round inside. For fourteen of them there is something sitting on that road, and everything has to pass it. Every time.</p><div class="pairs">' + "".join(f'<div>{screen(r + 18 + 2 * i, "")}{screen(r + 19 + 2 * i, "")}<p><b>{t}</b> {u}</p></div>' for i, (t, u) in enumerate([
-    ("Stoma", "has a mouth in the way. Shut is dark, open is bright."), ("Flytrap", "has, well, a trap. Hit it hard and it shuts, and the bright bits are inside."), ("Earthworm", "has a lump that crawls along and rubs out colours."), ("Heart", "has another heart. That one is always a bit late.")])) + '</div><p>With all knobs straight up there is no echo, so nobody is home. Turn something and watch: what you see moving is what you hear.</p><p>Their own pages tell you who has what. The others need all their thoughts for singing.</p>'
+    ("Paramecium", "has a mouth in the way. Shut is dark, open is bright."), ("Flytrap", "has, well, a trap. Hit it hard and it shuts, and the bright bits are inside."), ("Earthworm", "has a lump that crawls along and rubs out colours."), ("Heart", "has another heart. That one is always a bit late.")])) + '</div><p>With all knobs straight up there is no echo, so nobody is home. Turn something and watch: what you see moving is what you hear.</p><p>Their own pages tell you who has what. The others need all their thoughts for singing.</p>'
 out.append(page(b, "", 9))
 
 # lungs
