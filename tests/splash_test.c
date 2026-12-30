@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "../ui/splash.h"
+#include "../ui/guests.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,14 +18,14 @@ int main(void){
         length=t+1;
     }
     assert(length==18200&&!lit()&&!bg_splash_draw(f,4000000000u)&&still<12&&most<4000);
-    /* Visitors: the beetle and the dandelion now and then, nobody else. */
+    /* One visitor for every model, now and then. */
     for(unsigned m=0;m<32u;++m){
         unsigned there=0;
         for(uint32_t t=0;t<240000u;t+=133u){
             memset(f,0,1024);bg_guests_draw(f,m,t);there+=lit()>0;
             memset(f,255,1024);bg_guests_draw(f,m,t*53687u);         /* any moment at all */
         }
-        assert(m==24u||m==28u?there>60u&&there<260u:!there);
+        assert(m<30u?there>60u&&there<260u:!there);
     }
     printf("Opening film: %u ms, at most %u pixels lit, %u still frames. Passed.\n",length,most,still);
 }

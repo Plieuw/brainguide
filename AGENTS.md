@@ -95,6 +95,8 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `ui/crash.c` | The error screen, for a photograph. Codes in `docs/front-panel.md` |
 | `ui/keep.c` | What survives switching off, and the spare calibration |
 | `ui/splash.c` | The opening film, a pure function of time; `ui/crash.c` goes before it |
+| `ui/guests.c` | Now and then one visitor in depth, who lives where the model lives; anatomy has to be right |
+| `ui/canvas.c` | Dots, lines, discs and the grey raster for all who draw on pixels |
 | `ui/vector_display.c` | Thirty organisms plus the lungs of the reverb. `hide` clears a body so it covers what is behind |
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |
 | `sim/` | The same engine and display as WebAssembly in one page |
@@ -208,8 +210,12 @@ real overflows in the grids.
 | Knob ends that move alike | 124 of 720 pairs (63 before the knobs reached twice as far) |
 
 Instructions are not cycles. If the load stays over 97 percent or a block comes
-late, `lighten` in `main.c` puts one thing aside at a time: old notes, the feedback
-points and the partner, the reverb (the display says REVERB OFF), the network. They
+late, `lighten` in `main.c` puts one thing aside at a time: most of the picture, old
+notes, the feedback points and the partner, the network, and last of all the reverb (the
+display says REVERB OFF). Drawing runs behind the sound but pushes its code out of the
+cache, so that every block takes longer; the emulation does not see that. The owner lost
+the reverb of 0.14 to a busy picture. So from 88 percent on the picture leaves out greys,
+the small companion and visitors and draws fewer frames. They
 come back when it has stayed under 94 for a while, or with the next model. In 0.13 the
 reverb went second, after one peak, and came back only under 78, which a heavy model
 never is: the owner heard it go too soon. Hold BANK to read the load.

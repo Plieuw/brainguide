@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "wind.h"
 #include "sine.h"
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+#include "../dsp/fixed.h"
 /* Rates are the ones the drawings in ui/vector_display.c use. A second movement at
  * the same rate runs a quarter turn behind the first, which makes it circle. */
 #define L BG_LOUD

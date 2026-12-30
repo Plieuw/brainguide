@@ -12,6 +12,7 @@
 #include "../../ui/crash.h"
 #include "../../ui/keep.h"
 #include "../../ui/splash.h"
+#include "../../ui/guests.h"
 #endif
 
 #ifdef HOST
@@ -201,7 +202,8 @@ static volatile int converters;          /* 0: knobs stay at noon */
 static unsigned pending,stable_keys,key_count,key_candidate;
 static volatile int wind_fault;          /* the error code once the sound has stopped */
 static unsigned late;
-static unsigned lighter;                 /* how much was put aside to be in time, 0 to 4 */
+static unsigned lighter;                 /* how much was put aside to be in time, 0 to 5 */
+static volatile unsigned plain;          /* the picture leaves out what it can do without */
 static uint32_t lighter_at,patience=3000;
 static unsigned heavy;                   /* how often lately a block came close to the limit */
 static volatile uint32_t turns;          /* of the foreground, for the monitor */
@@ -588,14 +590,19 @@ int bg_display_service(void){
     if(rinse){                              /* a model later the reverb gets another chance, empty */
         rinse=0;wind.space=0;bg_space_init(&space);eased=0;wind.space=&space;
     }
-    if(passed<50u)return 0;                 /* 2/3 ms each */
+    /* Whatever is drawn pushes the sound out of the cache, so the picture gives way
+     * long before the sound does: no guest, greys or small one, and fewer frames. */
+    static uint32_t since;
+    if(busy>BLOCK_CYCLES/100u*88u||lighter){plain=1;since=halves;}
+    else if(plain&&halves-since>4500u)plain=0;                      /* three easy seconds */
+    if(passed<(film?50u:lighter?150u:plain?75u:50u))return 0;        /* 2/3 ms each; the film goes on */
     before+=passed;
     keep_up();
     if(film&&opening(passed*2u/3u))return 1;
     bg_ui_input in;
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);
-    in.effort=wind.effort;in.shift=controls.shift;in.surface=0;in.gill=(int16_t)bg_wind_gill(&wind);
+    in.effort=wind.effort;in.shift=controls.shift;in.surface=0;in.plain=(uint8_t)plain;in.gill=(int16_t)bg_wind_gill(&wind);
     for(unsigned i=0;i<4u;++i)in.space[i]=controls.space[i];
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
@@ -608,7 +615,7 @@ int bg_display_service(void){
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     while(bg_ui_raster(&ui,32u)){}
-    if(!in.shift){                          /* a visitor now and then, but never on top of a word */
+    if(!in.shift&&!plain){                  /* a visitor now and then, but never on top of a word */
         static uint8_t words[256];
         for(unsigned i=0;i<256u;++i)words[i]=ui.frame[768u+i];
         bg_guests_draw(ui.frame,in.model,ui.time);
@@ -622,12 +629,14 @@ static int stop_audio(int code){
     wind_fault=code;return -1;
 }
 /* Too much to do: something goes, one thing at a time, what is missed least first.
- * Old notes, the feedback points and the partner, the reverb, the network. */
-static uint8_t thrift(void){return (uint8_t)(lighter>2u?lighter-1u:lighter);}
+ * Most of the picture, old notes, the feedback points and the partner, the network,
+ * and only then the reverb. */
+enum {ALL_PUT_ASIDE=5};
+static uint8_t thrift(void){return (uint8_t)(lighter<2u?0u:lighter>4u?3u:lighter-1u);}
 static void lighten(uint32_t apart){
-    if(lighter>=4u||(lighter&&halves-lighter_at<apart))return;
+    if(lighter>=ALL_PUT_ASIDE||(lighter&&halves-lighter_at<apart))return;
     ++lighter;lighter_at=halves;busy=0;late=0;heavy=0;
-    if(lighter==3u&&!eased){eased=1;wind.space=0;}
+    if(lighter==ALL_PUT_ASIDE&&!eased){eased=1;wind.space=0;}
     wind.thrift=thrift();
 }
 /* When it has been easy for a while it comes back, last one first. Each time it
@@ -635,7 +644,7 @@ static void lighten(uint32_t apart){
  * themselves: a lower limit than that would keep their reverb away for good. */
 static void fuller(void){
     if(!lighter||halves-lighter_at<patience||busy>BLOCK_CYCLES/100u*94u)return;
-    if(lighter==3u&&eased)rinse=1;
+    if(lighter==ALL_PUT_ASIDE&&eased)rinse=1;
     --lighter;lighter_at=halves;wind.thrift=thrift();
     if(patience<24000u)patience*=2u;
 }
@@ -644,7 +653,7 @@ static void fuller(void){
 static int missed(void){
     lighten(96u);
     late+=8u;
-    return lighter>=4u&&late>=480u?stop_audio(BG_CRASH_HEAVY):1;
+    return lighter>=ALL_PUT_ASIDE&&late>=480u?stop_audio(BG_CRASH_HEAVY):1;
 }
 int bg_wind_service(void){
     const uint32_t flags=RD(DMA2)&0xfc0u;

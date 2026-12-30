@@ -2,16 +2,11 @@
 #include "space.h"
 #include "../core/sine.h"
 #include "fixed.h"
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 /* 42 to 151 ms at 24 kHz, all prime: no two lines ever line up. */
 static const uint16_t longest[BG_SPACE_LINES]={1051,1187,1301,1447,1583,1733,1889,2039,2207,2383,2557,2749,2953,3163,3389,3617};
 static const uint16_t diffuse[4]={113,241,389,653};
 /* First reflections, ms/8 at full size, alternating between the outputs. */
 static const uint16_t tap[8]={97,173,269,401,563,787,1033,1429};
-static int32_t pow2(int32_t x){ /* Q12 */
-    const int32_t whole=(x+65536)/4096-16,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);
-    return whole>=0?y<<whole:y>>lim(-whole,0,30);
-}
 /* 2^-e for e in Q16, result Q15; exact enough for gains next to one. */
 static int32_t fall(int64_t e){
     if(e>=15<<16)return 0;

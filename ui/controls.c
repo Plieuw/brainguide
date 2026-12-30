@@ -2,10 +2,9 @@
  * Default scaling, thresholds and the calibration layout are from BRAINIAC
  * (Nuno Zimas, MIT), which read them from the stock 1.0.3 program. */
 #include "controls.h"
+#include "../dsp/fixed.h"
 #define ONE 4096
 #define SEMI 4096
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
-static int32_t mag(int32_t v){return v<0?-v:v;}
 static const int32_t offsets[BG_CALS]={102,105308,0,0,0,0,1638,2007};
 static const int32_t slopes[BG_CALS]={-4219,-245760,-245760,-4096,-6554,-6554,-2458,-2458};
 void bg_controls_init(bg_controls *c){

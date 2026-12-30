@@ -4,9 +4,8 @@
 #include "fixed.h"
 #include "blep.h"
 #define MASK (BG_TWIST_LINE-1u)
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 void bg_twist_clear(bg_twist *t){
-    bg_word *p=(bg_word *)(void *)t;for(unsigned long i=0;i<sizeof *t/4u;++i)p[i]=0;
+    bg_wipe(t,sizeof *t);
     t->seed=0x2f6b91d5u;t->every=1;t->half=1200<<12;t->inverse=(int32_t)((UINT64_C(1)<<35)/1200u);
 }
 void bg_twist_set(bg_twist *t,unsigned kind,int32_t depth,uint32_t ratio,uint32_t note){

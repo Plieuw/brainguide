@@ -9,6 +9,14 @@
 #define BG_FIXED_H
 #include <stdint.h>
 typedef uint32_t __attribute__((__may_alias__)) bg_word; /* clears any memory quickly */
+static inline int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+static inline int32_t mag(int32_t v){return v<0?-v:v;}
+/* 2^x, both Q12, -16 <= x < 15. */
+static inline int32_t pow2(int32_t x){
+    const int32_t whole=(x+65536)/4096-16,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);
+    return whole>=0?y<<whole:y>>-whole;
+}
+static inline void bg_wipe(void *p,unsigned long bytes){for(bg_word *at=p,*const end=at+bytes/4u;at<end;++at)*at=0;}
 static inline void bg_silence(int16_t *at,int16_t *end){
     if(((__UINTPTR_TYPE__)at&2u)&&at<end)*at++=0;
 #if defined(__ARM_FEATURE_DSP) && defined(__thumb2__)

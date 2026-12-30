@@ -176,14 +176,14 @@ build/keep_test: tests/keep_test.c ui/keep.c ui/keep.h ui/controls.h
 splash-test: build/splash_test
 	./build/splash_test
 
-build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h ui/raster.h core/sine.c core/allpass.c
+build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h ui/guests.c ui/guests.h ui/canvas.c ui/canvas.h dsp/fixed.h core/sine.c core/allpass.c
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -I. ui/splash.c core/sine.c core/allpass.c tests/splash_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -I. ui/splash.c ui/guests.c ui/canvas.c core/sine.c core/allpass.c tests/splash_test.c -o $@
 
 ui-test: build/ui_test
 	./build/ui_test
 
-build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/raster.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/canvas.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
 
@@ -197,9 +197,9 @@ build/overlap_test: tests/overlap_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c cor
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
-build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/splash.c ui/splash.h ui/keep.c ui/keep.h ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/splash.c ui/splash.h ui/guests.c ui/guests.h ui/canvas.c ui/canvas.h ui/keep.c ui/keep.h ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/crash.c ui/splash.c ui/keep.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/crash.c ui/splash.c ui/guests.c ui/canvas.c ui/keep.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
 
 # Offline preview only: no USB write or bootloader replacement.
 firmware:
@@ -248,7 +248,7 @@ critter-test:
 # Needs python3, node with playwright, and Chromium. Writes docs/manual.pdf.
 manual:
 	mkdir -p build
-	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/critter.c core/sine.c core/allpass.c ui/vector_display.c ui/splash.c dsp/*.c -o build/manual_dump
+	$(CC) -O2 -std=c99 -I. tools/manual/dump.c core/organism.c core/critter.c core/sine.c core/allpass.c ui/vector_display.c ui/splash.c ui/canvas.c dsp/*.c -o build/manual_dump
 	./build/manual_dump build/manual.raw > build/manual.json
 	python3 tools/manual/build.py
 	node tools/manual/print.cjs

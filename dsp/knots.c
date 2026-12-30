@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "knots.h"
 #include "fixed.h"
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 void bg_knots_clear(bg_knots *k){
-    bg_word *p=(bg_word *)(void *)k;for(unsigned long i=0;i<sizeof *k/4u;++i)p[i]=0;
+    bg_wipe(k,sizeof *k);
     for(unsigned i=0;i<BG_KNOTS;++i)k->stretch[i]=1;
 }
 void bg_knots_set(bg_knots *k,unsigned i,int32_t depth,int32_t angle,int32_t fold,unsigned stretch){

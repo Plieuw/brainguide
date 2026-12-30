@@ -5,14 +5,8 @@
 #define Q30 (INT32_C(1)<<30)
 #define V0 (INT32_C(1)<<20)            /* node speed of a full stroke */
 enum { SKIN, PLATE, BAR, COIL };
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 static int32_t mq(int32_t a,int32_t b){return (int32_t)(((int64_t)a*b)>>30);}
 static int32_t part(const int16_t *mod,unsigned i,int32_t scale){return mod[i]*scale/32767;} /* scale within +-65536 */
-/* 2^x, Q12, |x| < 7. */
-static int32_t pow2(int32_t x){
-    const int32_t whole=(x+32768)/4096-8,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);
-    return whole>=0?y<<whole:y>>-whole;
-}
 typedef struct {uint16_t hz,width;int16_t gain;} shell;
 typedef struct {
     uint8_t kind,rows,columns;

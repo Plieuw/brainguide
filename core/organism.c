@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "organism.h"
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+#include "../dsp/fixed.h"
 static int32_t mq(int32_t a,int32_t b){return (int32_t)(((int64_t)a*b)>>15);}
 /* Neighbours on a ring of eight: one ahead, one behind, one across. Ahead pushes
  * and behind pulls, which makes activity travel around instead of settling. */

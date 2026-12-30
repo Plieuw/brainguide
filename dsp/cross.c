@@ -4,7 +4,7 @@
 #include "fixed.h"
 #define MASK (BG_CROSS_LINE-1u)
 void bg_cross_clear(bg_cross *c){
-    bg_word *p=(bg_word *)(void *)c;for(unsigned long i=0;i<sizeof *c/4u;++i)p[i]=0;
+    bg_wipe(c,sizeof *c);
 }
 /* Out of line: only a few models come here, and the others should not pay. */
 __attribute__((noinline)) void bg_cross_tick(bg_cross *c,uint32_t note,uint32_t ratio,int32_t depth,int32_t io[2]){

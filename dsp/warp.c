@@ -3,16 +3,10 @@
 #include "../core/sine.h"
 #include "fixed.h"
 #define MASK (BG_WARP_LINE-1u)
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
-static int32_t mag(int32_t v){return v<0?-v:v;}
 static int32_t mq(int32_t a,int32_t b){return (int32_t)(((int64_t)a*b)>>15);}
 static int32_t fast(int32_t a,int32_t q){return bg_scale(a,q);} /* q within +-32767 */
-static int32_t pow2(int32_t x){ /* Q12, |x| < 7 */
-    const int32_t whole=(x+32768)/4096-8,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);
-    return whole>=0?y<<whole:y>>-whole;
-}
 void bg_warp_clear(bg_warp *w){
-    bg_word *p=(bg_word *)(void *)w;for(unsigned long i=0;i<(sizeof *w-sizeof w->late_line)/4u;++i)p[i]=0;
+    bg_wipe(w,sizeof *w-sizeof w->late_line);
     w->length[0]=w->length[1]=w->goal[0]=w->goal[1]=w->next[0]=w->next[1]=200<<12;w->stretch=1;w->lift=w->raise=4096;w->stay=32767;
 }
 /* The nearest place to rest, once it is well past the middle between two. A loop

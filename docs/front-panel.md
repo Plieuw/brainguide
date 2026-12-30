@@ -380,15 +380,22 @@ holds on to its stem. They bend more the further they are from there.
 
 ### How they move
 
-Animals have depth and move in it the way their kind does (`deep()` in
+Everything has depth and moves in it the way its kind does (`stance()` and `deep()` in
 `ui/vector_display.c`): the moth's wings hinge at its body, the manta's flap in a wave and
 it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
 mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
 rock with every step, an arm of the amoeba lifts, the heart wrings itself out,
-Paramecium goes in a corkscrew, and the
-tadpoles come up for air. Louder playing makes it wider and quicker, a stroke startles
-them, and MORPH and FM lean them over. Plants and cells keep to what they did.
+Paramecium goes in a corkscrew, and the tadpoles come up for air.
+
+What stays in its place sways, and shows that it is round: the cochlea is a cone of two
+and a half turns, the tree is a stump with a trunk and bark, the feather has two vanes on a
+bent quill, the windpipe goes away from you, roots, dendrites and threads go every way, the
+seed head is a globe, and the sunflower is domed with petals that bend back. What is rooted
+keeps its foot where it is. The lungs have three lobes on their right and two on their left,
+with room for the heart.
+
+Louder playing makes it wider and quicker, a stroke startles, and MORPH and FM lean it over.
 
 ### Fifty shades of grey
 
@@ -403,9 +410,17 @@ tadpoles stay solid.
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,
 three eighths the size. The tadpoles are a heap already, and what is rooted or part of
-somebody stands alone. There are hardly any visitors: about once in two minutes one comes
-to have a look in depth, a dung beetle with its ball at Beetle and a grasshopper at
-Dandelion. They stay away from the settings pages and never cover a word.
+somebody stands alone. There are hardly any visitors: about once in two
+minutes one comes round in depth, for some ten seconds, and it is somebody who lives there
+(`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Fern, a copepod
+at Jellyfish, Diatom and Fishbone, a fish at Anemone, Lamprey and Manta, an aphid at Xylem,
+Didinium, who eats them, at Paramecium, a snail at Tadpoles, Tortoise and Toadstool, a grain
+of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a worm at
+Roots, the stirrup bone at Cochlea, mites at Feather and Mycelium, a caterpillar at Moth, a
+chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, a grasshopper at
+Dandelion, a bee at Sunflower, a dung beetle with its ball at Beetle and a ladybird at
+Tendril. When the processor is busy the picture gives way first: no greys, no small copy, no
+visitor and fewer frames, long before anything of the sound does. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 

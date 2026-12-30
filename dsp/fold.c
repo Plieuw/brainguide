@@ -3,10 +3,8 @@
 #include "../core/sine.h"
 #include "fixed.h"
 #define MASK (BG_FOLD_LINE-1u)
-static int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
-static int32_t mag(int32_t v){return v<0?-v:v;}
 void bg_crest_clear(bg_crest *c){
-    bg_word *p=(bg_word *)(void *)c;for(unsigned long i=0;i<sizeof *c/4u;++i)p[i]=0;
+    bg_wipe(c,sizeof *c);
     c->level=300;c->inverse=(int32_t)(UINT32_C(0x80000000)/300u)<<8;c->lift=4096;c->drive=4096;
 }
 void bg_crest_step(bg_crest *c,uint32_t note,int32_t x){
@@ -44,7 +42,7 @@ int32_t bg_crest_place(const bg_crest *c,const bg_crease *how){
     return bg_scale(lim((turn<0?-turn:turn)*2-32768,-32767,32767),c->depth);
 }
 void bg_fold_clear(bg_fold *f,const bg_crease *how){
-    bg_word *p=(bg_word *)(void *)f;for(unsigned long i=0;i<sizeof *f/4u;++i)p[i]=0;
+    bg_wipe(f,sizeof *f);
     bg_crest_clear(&f->crest);f->how=how;
 }
 void bg_fold_set(bg_fold *f,int32_t depth){

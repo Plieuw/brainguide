@@ -13,7 +13,7 @@ static void frames(bg_ui_input *in,unsigned n){while(n--){if(!roam)u.path=u.spin
 int main(void){
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0};
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0};
         bg_ui_init(&u);frames(&in,1);
         assert(u.label==5&&u.count>u.scene);          /* model name first */
         frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
@@ -22,7 +22,7 @@ int main(void){
         if(n<least)least=n;
         frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
-            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0},b=a;static uint8_t plain[1024];
+            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0},b=a;static uint8_t plain[1024];
             b.knob[k]=b.dial[k]=26000;
             bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
             bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);
@@ -46,7 +46,7 @@ int main(void){
     {
         static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,58,48,3},{10,48,58,12,3},{13,0,9,128,1},{23,54,58,18,3},{24,59,59,10,2},{25,59,58,9,3},{29,14,26,6,16}};
         for(unsigned r=0;r<sizeof foot/sizeof foot[0];++r){
-            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0};
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0,0};
             bg_ui_init(&u);frames(&in,70);memcpy(keep[0],u.frame,1024);unsigned on=0,off=0;
             for(unsigned i=0;i<400;++i){
                 in.energy=(uint16_t)(i%40<20?16000:0);in.effort=(int16_t)((int)(i*5000%65534)-32767);frames(&in,1);
@@ -61,7 +61,7 @@ int main(void){
     /* Whoever can move goes round and is never quite gone; the rest stays put. */
     unsigned travellers=0,spinners=0;roam=1;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0};unsigned fewest=9999,rounds=0,turns=0;
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0};unsigned fewest=9999,rounds=0,turns=0;
         bg_ui_init(&u);frames(&in,60);
         for(unsigned i=0;i<6000;++i){
             const uint32_t was=u.path,then=u.spin;frames(&in,1);
@@ -78,7 +78,7 @@ int main(void){
     {
         unsigned quiet=0,loud=0,shades=0;uint8_t had[65]={0};
         for(int k=0;k<2;++k){
-            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0};
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0,0};
             bg_ui_init(&u);frames(&in,90);*(k?&loud:&quiet)=lit(u.frame);
             for(unsigned y=1;y<7;++y)for(unsigned x=2;x<14;++x){unsigned n=0;for(unsigned i=0;i<8;++i)for(unsigned b=0;b<8;++b)n+=(u.frame[y*128+x*8+i]>>b)&1u;had[n]=1;}
         }
