@@ -12,6 +12,7 @@
 #include "../dsp/warp.h"
 #include "../dsp/twist.h"
 #include "../dsp/cross.h"
+#include "../dsp/sympathy.h"
 #include "../dsp/knots.h"
 #ifdef __cplusplus
 extern "C" {
@@ -139,6 +140,7 @@ typedef struct {
      * one instruction. */
     /* No model has both. */
     union {bg_cross cross;bg_fold fold;} own;int32_t cross_depth; /* see crosses[] and creases[] */
+    bg_sympathy open;         /* strings that ring along, see open_strings[] */
     bg_twist twist;           /* noise, ring, shift or phase partner: see sources[] */
     bg_warp warp;             /* the other world: see dsp/warp.h */
     bg_solid solid;
@@ -183,6 +185,8 @@ int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
 int bg_wind_synced(unsigned model);
 /* Where the organ in the feedback stands, +-32767; 0 at rest or when there is none. */
 int32_t bg_wind_gill(const bg_wind *w);
+/* How loud the strings nobody plays may ring along, 0 to 32767; see dsp/sympathy.h. */
+int32_t bg_wind_sympathy(const bg_wind *w);
 /* How far the wave is folded inside its own cycle, 0 to 32767; see dsp/fold.h. */
 int32_t bg_wind_fold(const bg_wind *w);
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);

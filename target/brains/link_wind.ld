@@ -25,6 +25,8 @@ SECTIONS {
              *(.text.settle .text.settle.*)
              *(.text.bg_fold_tick .text.bg_fold_tick.*)
              *(.text.bg_cross_tick .text.bg_cross_tick.*)
+             *(.text.bg_sympathy_tick .text.bg_sympathy_tick.*)
+             *(.text.ring .text.ring.*)
              *(.text.bg_crest_step .text.bg_crest_step.*)
              *(.text.bg_crest_slow .text.bg_crest_slow.*)
              *(.text.bg_crest_fold .text.bg_crest_fold.*)

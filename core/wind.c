@@ -566,6 +566,25 @@ static const crossed crosses[BG_ALL_MODELS]={
  /* tom: a dent in the shell, against Kick and Guitar */ {9211,10000},
  {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0}
 };
+/* Strings that nobody plays, on the instruments that have them: tuned once, and
+ * only a note with a partial there wakes one. rest is how loud at noon, Q15; the
+ * knob mutes them to the left and lets them go to the right. */
+typedef struct {uint8_t note[BG_SYMPATHY];uint8_t knob;uint16_t t60_ms;int16_t rest,full;} open_set;
+static const open_set *open_strings(unsigned model){
+    static const open_set guitar={{52,57,50,55,59},BG_KNOB_MORPH,2600,7000,20000}, /* E A D G B, the low two by their octave */
+        violin={{55,62,69,76,0},BG_KNOB_HARMONICS,1500,6000,20000},                 /* G D A E */
+        cello={{48,55,50,57,0},BG_KNOB_HARMONICS,2200,6000,20000},                  /* C G D A */
+        bass={{40,45,38,43,0},BG_KNOB_HARMONICS,2600,6000,20000},                   /* E A D G */
+        sitar={{60,62,64,67,69},BG_KNOB_HARMONICS,4000,14000,32000},                /* the taraf, a scale without a sour note */
+        damore={{57,62,66,69,74},BG_KNOB_MORPH,3500,11000,30000},                   /* viola d'amore: A D F# A D */
+        harp={{60,62,64,67,69},BG_KNOB_BITE,3500,9000,26000};
+    switch(model){
+        case BG_GUITAR:return &guitar;case BG_VIOLIN:return &violin;case BG_CELLO:return &cello;
+        case BG_CONTRABASS:return &bass;case BG_SITAR:return &sitar;case BG_VIOLA:return &damore;
+        case BG_GRAVITY_HARP:return &harp;default:return 0;
+    }
+}
+int32_t bg_wind_sympathy(const bg_wind *w){return w->open.count?w->open.goal:0;}
 /* Folds inside one cycle of the note (dsp/fold.h), for who has the time and gains a
  * voice of its own by it: every kind, place and knob was measured (tools/bench overlap).
  * In front of the network the instrument itself folds; inside it every echo is folded
@@ -610,6 +629,8 @@ static void sources_clear(bg_wind *w){
     for(unsigned i=0;i<3u;++i)w->solid.poke[i]=0;
     if(in_front(w->model))bg_fold_clear(&w->own.fold,&creases[w->model]);else bg_cross_clear(&w->own.cross);
     w->cross_depth=crosses[w->model].depth;
+    const open_set *o=open_strings(w->model);
+    if(o){bg_sympathy_set(&w->open,w->rate,o->note,o->t60_ms);w->open.depth=w->open.goal=o->rest;}else w->open.count=0;
     w->envelope=0;w->dice=UINT32_C(0x51ed270b)^(w->model*UINT32_C(0x9e3779b9));bg_twist_clear(&w->twist);
     for(unsigned i=0;i<2u;++i)w->source[i].value=w->source[i].from=w->source[i].age=0,w->source[i].phase=0;
     for(unsigned i=0;i<2u;++i){w->source[i].to=lim(roll(w),-32767,32767);if(sources[w->model][i].kind==DRIFT)w->source[i].from=lim(roll(w),-32767,32767);}
@@ -1791,6 +1812,10 @@ static void panel_tick(bg_wind *w){
         const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
         w->cross_depth=rest+mul(x,rest);
     }
+    if(w->open.count){ /* the first to go when time runs short */
+        const open_set *o=open_strings(w->model);const int32_t x=bg_wind_knob_value(w,o->knob);
+        w->open.goal=w->thrift?0:x<0?o->rest+mul(x,o->rest):o->rest+mul(x,o->full-o->rest);
+    }
     const source *with;const int32_t let=partner(w,&with);
     if(with)bg_twist_set(&w->twist,with->kind-PARTNER,w->thrift>1u?0:(let<0?-let:let)*(with->kind==NOISE_SRC?tempers[w->model].air:100)/100,(let<0?with->b:with->a)|(with->kind==OSC_SRC&&let<0?BG_T_SQUARE:0u),w->step);
     /* The expensive consequences take turns, so no block has to pay for all. */
@@ -1841,6 +1866,7 @@ bg_frame bg_wind_tick(bg_wind *w){
         const int32_t x=lim(wide[0],-32767,32767)/4,step=x-w->last_out;w->last_out=x;
         w->sum_level+=x<0?-x:x;w->sum_edge+=step<0?-step:step;
     }
+    if(w->open.count&&(w->open.goal|w->open.depth>>5))bg_sympathy_tick(&w->open,wide);
     if(w->space)bg_space_tick(w->space,wide); /* before the one ceiling */
     return (bg_frame){ceiling(wide[0]),ceiling(wide[1])};
 }

@@ -40,14 +40,14 @@ int main(void){
         const double f=p->pitch_millihz*.001;
         /* Real oscillation, headroom and phase-only stereo. */
         assert(a>700&&peak<16000&&different>12000);
-        assert(fabs(sqrt(wet/e[0])-1)<.025);
+        assert(fabs(sqrt(wet/e[0])-1)<(w.open.count?.1:.025)); /* open strings lean to one side each */
         assert(amplitude(f)>500);
         if(m==BG_HOLLYWOOD_BOOMBASS)assert(amplitude(f/2)>500);
         if(m==BG_GRAVITY_HARP)assert(amplitude(f*2/3)>200);
         if(bowed(m)){
             assert(tail>2500&&tail<7500);
             bg_wind_controls(&w,23500,16384,0);
-            (void)window(96000);assert(window(48000)<100);
+            (void)window(96000);assert(window(48000)<(w.open.count?300:100)); /* those ring on for a while */
         }else{
             /* The bowl must keep ringing; plucked strings must have decayed. */
             if(m==BG_SINGING_BOWL)assert(tail>a*.2&&tail<a);

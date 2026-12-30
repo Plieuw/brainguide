@@ -133,6 +133,26 @@ the object, and the object is read through a short delay that follows the sine.
 Loud it clangs, dying it turns plain. All ringing notes share that one sine, which
 is tuned to the newest. FM to the right opens the cross modulation further.
 
+### Strings that ring along
+
+Seven instruments have strings that nobody plays (`dsp/sympathy.c`, `open_strings()`).
+They have a tuning of their own, at A = 440, and wake only when the note or one of its
+partials is theirs; a note between stays dry. They ring on after the note has ended.
+At noon they are modest. The knob mutes them to the left and opens them to the right.
+
+| Model | Strings | Knob |
+| --- | --- | --- |
+| Fern | D3 E3 G3 A3 B3 | MORPH |
+| Neuron | G3 D4 A4 E5 | HARMONICS |
+| Tree Rings | C3 D3 G3 A3 | HARMONICS |
+| Roots | D2 E2 G2 A2 | HARMONICS |
+| Cochlea | C4 D4 E4 G4 A4, as the taraf of a sitar | HARMONICS |
+| Moth | A3 D4 F#4 A4 D5, as a viola d'amore | MORPH |
+| Mycelium | C4 D4 E4 G4 A4 | FM |
+
+They stand outside every feedback path and are the first to stop when time runs short,
+before the reverb.
+
 ## Three feedback points inside
 
 Between the places below run three more feedback loops, each through two all-pass

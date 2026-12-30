@@ -88,6 +88,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `dsp/twist.c` | Partners tuned to the note |
 | `dsp/knots.c` | Three all-pass feedback points that turn each other |
 | `dsp/cross.c` | Cross modulation between a struck object and a sine |
+| `dsp/sympathy.c` | At most five open strings that ring along, see `open_strings()` |
 | `dsp/fold.c` | Folds and turns a wave inside one cycle of itself |
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
@@ -178,7 +179,7 @@ make sine-page         one HTML file that installs it over USB
 make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
-     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test gill-test fold-test space-test \
+     panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test space-test \
      force-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html

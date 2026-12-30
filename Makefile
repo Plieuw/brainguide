@@ -3,10 +3,10 @@ CXX ?= c++
 AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
-WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/fold.c
-WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/cross.h dsp/fold.h core/critter.h dsp/fixed.h dsp/blep.h
+WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/sympathy.c dsp/fold.c
+WIND_HDR = core/wind.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/cross.h dsp/sympathy.h dsp/fold.h core/critter.h dsp/fixed.h dsp/blep.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
-.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test gill-test fold-test ui-test splash-test keep-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page guide-page clean
+.PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test ui-test splash-test keep-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page guide-page clean
 all: core
 core: build/libbrainguide-core.a
 
@@ -41,6 +41,9 @@ build/knots.o: dsp/knots.c dsp/knots.h dsp/fixed.h
 build/cross.o: dsp/cross.c dsp/cross.h dsp/fixed.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/cross.c -o $@
+build/sympathy.o: dsp/sympathy.c dsp/sympathy.h dsp/resonator.h dsp/fixed.h
+	mkdir -p build
+	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/sympathy.c -o $@
 build/fold.o: dsp/fold.c dsp/fold.h dsp/fixed.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/fold.c -o $@
@@ -68,7 +71,7 @@ build/resonator.o: dsp/resonator.c dsp/resonator.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/resonator.c -o $@
 
-build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/twist.o build/knots.o build/cross.o build/fold.o build/critter.o build/organism.o
+build/libbrainguide-core.a: build/sine.o build/allpass.o build/wind.o build/vector_waveguide.o build/resonator.o build/string_tail.o build/solid.o build/space.o build/warp.o build/twist.o build/knots.o build/cross.o build/sympathy.o build/fold.o build/critter.o build/organism.o
 	$(AR) rcs $@ $^
 
 build/sine_test: tests/sine_test.c build/libbrainguide-core.a
@@ -233,6 +236,11 @@ cross-test:
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 -I. tests/cross_test.c $(WIND_SRC) core/sine.c core/allpass.c -lm -o build/cross_test
 	./build/cross_test
+
+sympathy-test:
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -I. tests/sympathy_test.c $(WIND_SRC) core/sine.c core/allpass.c -lm -o build/sympathy_test
+	./build/sympathy_test
 
 sync-test:
 	mkdir -p build
