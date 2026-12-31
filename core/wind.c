@@ -1998,7 +1998,7 @@ static BG_COMPACT void respond(bg_wind *w,int32_t goal[BG_MODS]){
         return;
     }
     const articulation *a=&gestures[w->model];
-    int32_t speed[BG_KNOBS];
+    int32_t speed[BG_KNOBS],pace[2]={0,0};
     for(unsigned k=0;k<BG_KNOBS;k++){
         /* Follow hand travel over 5 ms, but measure the external jack
          * from one tick to the next, before the summed macro clips. */
@@ -2010,13 +2010,25 @@ static BG_COMPACT void respond(bg_wind *w,int32_t goal[BG_MODS]){
             if(patched)cv=bg_wind_knob_value(w,k);
         }else if(k==BG_KNOB_HARMONICS)cv=p->cv[k];
         else if(patched)cv=2*mul(p->cv[k],k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
-        if(!m->ready){m->last[k]=hand;m->cv[k]=cv;}
+        /* A plug that goes in or out is not a gesture. */
+        if(!m->ready||((m->patched^p->patched)>>k&1u)){m->last[k]=hand;m->cv[k]=cv;}
         const int32_t jump=cv-m->cv[k];m->cv[k]=cv;
-        speed[k]=lim(4*travel(&m->last[k],hand)+2*(jump-lim(jump,-96,96)),-32767,32767);
+        const int32_t turned=4*travel(&m->last[k],hand),sent=2*(jump-lim(jump,-96,96));
+        speed[k]=lim(turned+sent,-32767,32767);pace[0]+=turned;pace[1]+=sent;
+    }
+    m->patched=w->panel.patched;
+    /* Not how fast but how suddenly: starting, stopping and turning round are accents, a
+     * steady sweep is not. Hand and cable each have their own, so they never cancel. */
+    int32_t jerk=0;
+    for(unsigned i=0;i<2u;++i){
+        const int32_t d=lim(pace[i],-60000,60000)-m->pace[i];
+        m->pace[i]+=d/3;jerk+=lim(mag(d)-2600,0,9000);
     }
     if(!m->ready){
-        m->level=w->pressure;m->pitch=w->step;m->ready=m->armed=1;
+        m->level=w->pressure;m->pitch=w->step;m->ready=m->armed=1;jerk=0;
     }
+    if(w->contact<jerk)w->contact=jerk;
+    if(w->residue<jerk)w->residue=jerk;
     const int32_t rise=travel(&m->level,w->pressure);
     if(rise<900)m->armed=1;
     if(rise>3400&&m->armed){
@@ -2227,7 +2239,7 @@ static BG_COMPACT void conduct(bg_wind *w){
         const int32_t way=w->stroke<0?-32767:32767;
         p->cosine+=lim(way-p->cosine,-3600+(int32_t)i*900,3600-(int32_t)i*900);
         air+=p->impulse;
-        const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?14:w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
+        const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?11:w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
         const int32_t d=target-p->level;
         const unsigned shift=(d>0?e->attack-1u:4u)+(i+1u)/2u;     /* the slow part is the breath above */
         p->level+=(d+(d<0?1-(1<<shift):(1<<shift)-1))/(1<<shift);

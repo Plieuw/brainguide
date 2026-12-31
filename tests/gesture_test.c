@@ -33,7 +33,7 @@ int main(void){
         assert(w.motion.edge>25000);
         p.knob[BG_KNOB_TIMBRE]-=10000;run(1);
         assert(w.motion.edge<0);
-        p.patched=1<<BG_KNOB_HARMONICS;
+        p.patched=1<<BG_KNOB_HARMONICS;run(1); /* plugged in: not a gesture yet */
         for(int j=0;j<80;j++){
             p.cv[BG_KNOB_HARMONICS]=j%2?-31000:31000;
             run(1);
@@ -73,6 +73,22 @@ int main(void){
     run(75);assert(w.motion.body>0);
     run(100);assert(w.pitch_millihz==550000);
     p.alive=0;run(1);assert(!w.motion.ready);
+    /* Jerks: noise and a steady sweep are none, a start and a turn are, whoever makes
+     * them; hand and cable against each other do not cancel; a plug is no gesture. */
+    for(unsigned i=0;i<BG_ALL_MODELS;i+=3){
+        start(i);run(1600);
+        for(int j=0;j<300;j++){p.knob[BG_KNOB_TIMBRE]=(int16_t)(16384+rand()%60-30);p.cv[BG_KNOB_HARMONICS]=(int16_t)(rand()%80-40);run(1);assert(w.contact<700);}
+        for(int j=0;j<400;j++){p.knob[BG_KNOB_TIMBRE]+=30;run(1);if(j>300)assert(w.contact<700);}
+        int32_t top=0;
+        for(int j=0;j<20;j++){p.knob[BG_KNOB_TIMBRE]-=900;run(1);if(w.contact>top)top=w.contact;}
+        assert(top>4000);
+        p.cv[BG_KNOB_HARMONICS]=0;run(1600);
+        for(int j=0;j<20;j++){p.knob[BG_KNOB_HARMONICS]+=700;p.cv[BG_KNOB_HARMONICS]-=700;run(1);if(!j)top=0;if(w.contact>top)top=w.contact;}
+        assert(top>4000);
+        p.knob[BG_KNOB_HARMONICS]=16384;p.cv[BG_KNOB_HARMONICS]=0;run(1600);
+        p.cv[BG_KNOB_MORPH]=20000;p.morph_amount=32767;p.patched|=1u<<BG_KNOB_MORPH;run(1);
+        assert(w.contact<700);
+    }
     start(BG_SITAR);
     run(500);p.level=32000;run(1);
     assert(!w.contact&&!w.pluck_pending);

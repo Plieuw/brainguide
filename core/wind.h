@@ -79,8 +79,9 @@ enum { BG_P_PD, BG_P_COLOR, BG_P_NOISE, BG_P_COMB, BG_P_POINT, BG_P_RING, BG_P_S
        BG_P_ATTACK, BG_P_SPLIT /* two courses apart */, BG_P_ALLOY, BG_P_FLUTTER, BG_P_CHIFF };
 typedef struct {
     int32_t last[BG_KNOBS],cv[BG_KNOBS],level,edge,body;
+    int32_t pace[2];          /* of the hand and of the cables, a moment ago: what differs is a jerk */
     uint32_t pitch;
-    uint8_t ready,armed,pressed,pad;
+    uint8_t ready,armed,pressed,patched;
 } bg_motion;
 typedef struct {
     uint32_t phase,step,drift;
