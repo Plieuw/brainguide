@@ -48,6 +48,21 @@ int main(void){
         assert(bg_wind_select(&w,(i+1)%BG_ALL_MODELS));
         assert(!w.motion.ready);
     }
+    start(BG_MANDOLIN);
+    p.knob[BG_KNOB_BITE]=32767;
+    const int32_t first=w.stroke;
+    run(90);assert(w.stroke==-first&&w.tremolo<10);
+    const int32_t weak=w.pluck_level;
+    run(90);assert(w.stroke==first&&w.pluck_level>weak);
+    bg_wind_controls(&w,0,16384,0);run(100);
+    assert(!w.tremolo&&w.stroke==first);
+    start(BG_RECORDER);
+    /* Even with cancelling positions, fast CV and slower hand travel
+     * have independent histories. */
+    p.knob[BG_KNOB_HARMONICS]+=5000;
+    p.cv[BG_KNOB_HARMONICS]=-10000;
+    run(1);assert(!bg_wind_knob_value(&w,BG_KNOB_HARMONICS));
+    assert(w.motion.body>0&&w.motion.cv[BG_KNOB_HARMONICS]==-10000);
     start(BG_VIOLIN);
     p.level=13000;run(700);
     assert(w.contact<1000);
