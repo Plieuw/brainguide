@@ -318,3 +318,11 @@ gesture-test: build/gesture_test
 build/gesture_test: tests/gesture_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/gesture_test.c -o $@
+
+.PHONY: section-test
+section-test: build/section_test
+	./build/section_test
+
+build/section_test: tests/section_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/section_test.c -o $@

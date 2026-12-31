@@ -77,6 +77,11 @@ int bg_vector_set_angle(bg_vector_mesh *m,unsigned edge,int16_t angle){
     coefficients(&m->edge[edge],angle);
     m->angle_ramp[edge]=(bg_vector_ramp){0,0,0};return 1;
 }
+/* Keep ramp setup compact on the module. Audio-rate advancement stays hot. */
+#if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize("Os")
+#endif
 int bg_vector_morph_angles(bg_vector_mesh *m,const int16_t *angle,uint16_t frames){
     if(!m||!m->count||(m->edges&&!angle))return 0;
     for(unsigned i=0;i<m->edges;++i)if(angle[i]==INT16_MIN)return 0;
@@ -102,6 +107,9 @@ int bg_vector_feedback(bg_vector_mesh *m,uint16_t master,const bg_vector_feedbac
     for(unsigned i=0;i<m->count;++i)moves|=m->return_ramp[i].increment||m->return_ramp[i].remainder||m->damping_ramp[i].increment||m->damping_ramp[i].remainder;
     m->feedback_total=m->feedback_left=moves?frames:0;return 1;
 }
+#if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
 static void advance_feedback(bg_vector_mesh *m){
     int32_t steps;
     if(m->feedback_left&&(steps=due(&m->feedback_left,m->feedback_total))){

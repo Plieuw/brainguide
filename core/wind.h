@@ -82,6 +82,15 @@ typedef struct {
     uint8_t ready,armed,pressed,pad;
 } bg_motion;
 typedef struct {
+    uint32_t phase,step,drift;
+    int32_t level;
+} bg_player;
+typedef struct {
+    bg_player player[3];
+    uint32_t pitch,active;
+    int32_t mix,colour,link,next[2],out[2];
+} bg_section;
+typedef struct {
     bg_vector_mesh mesh;
     bg_allpass spatial;
     uint32_t phase, step, rng, rate, pitch_millihz;
@@ -102,6 +111,7 @@ typedef struct {
     int32_t onset;
     uint32_t link_phase,link_step;
     int32_t link_depth;
+    bg_section section;
     bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */
     /* Material state: loop damping, released gain and string stiffness. */

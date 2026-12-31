@@ -903,6 +903,7 @@ static void body_tune(bg_wind *w){
 #define BG_COMPACT
 #endif
 static BG_COMPACT void fresh(bg_wind *w){
+    bg_wipe(&w->section,sizeof w->section);
     bg_wipe(&w->motion,sizeof w->motion);
     w->link_phase=w->link_step=0;w->link_depth=0;
     w->contact=w->residue=0;
@@ -1266,8 +1267,8 @@ static void glide_tick(bg_wind *w){
         w->string_gain[1]=(int16_t)(w->string_gain[1]+g->delta[3+BG_VECTOR_PORTS]*2);
     }
 }
-static int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames);
-int bg_wind_select(bg_wind *w,unsigned m){
+static BG_COMPACT int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames);
+BG_COMPACT int bg_wind_select(bg_wind *w,unsigned m){
     if(m>=BG_ALL_MODELS||w->rate<64000u||w->rate>96000u)return 0;
     if(m>=BG_MODEL_COUNT){
         w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;
@@ -1378,7 +1379,7 @@ void bg_wind_retrigger(bg_wind *w){
 void bg_wind_controls(bg_wind *w,int16_t pressure,int16_t color,int gate){
     w->pressure=(int16_t)lim(pressure,0,32767);w->color=(int16_t)lim(color,0,32767);w->gate=(uint8_t)!!gate;
 }
-static int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames){
+static BG_COMPACT int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames){
     const bg_wind_preset *p=&presets[w->model];const vector_profile *v=&vectors[w->model];
     bg_vector_feedback_config feedback[BG_VECTOR_PORTS];
     int16_t angle[BG_VECTOR_EDGES]={0};
@@ -1952,6 +1953,89 @@ static BG_COMPACT void respond(bg_wind *w,int32_t goal[BG_MODS]){
         s->v[i]+=transfer;s->v[j]-=transfer;
     }
 }
+/* One physical lead and up to three phase-coupled players. Ratios Q14,
+ * vibrato in tenths of Hz, envelope times in control ticks (powers of two). */
+typedef struct {
+    uint16_t ratio[3];
+    uint8_t rate,depth,attack,release,colour,gain_q7;
+} ensemble;
+static const ensemble *section_for(unsigned model){
+    static const ensemble brass={{16324,16462,0},33,32,4,6,36,157},
+        air={{16290,16500,32705},61,75,3,5,9,124},
+        strings={{16303,16439,16497},47,89,5,7,55,148},
+        bowls={{16466,24520,43745},5,8,2,9,4,70};
+    switch(model){
+        case BG_FLUGELHORN:return &brass;
+        case BG_PANFLUTE:return &air;
+        case BG_VIOLA:return &strings;
+        case BG_SINGING_BOWL:return &bowls;
+        default:return 0;
+    }
+}
+static BG_COMPACT void conduct(bg_wind *w){
+    bg_section *s=&w->section;
+    const ensemble *e=section_for(w->model);
+    if(!e)return;
+    if(!w->panel.alive||w->thrift){
+        if(s->active)bg_wipe(s,sizeof *s);
+        return;
+    }
+    const int32_t morph=(bg_wind_knob_value(w,BG_KNOB_MORPH)+32767)/2;
+    const int32_t spread=(bg_wind_knob_value(w,BG_KNOB_HARMONICS)+32767)/2;
+    const int32_t touch=(bg_wind_knob_value(w,BG_KNOB_TIMBRE)+32767)/2;
+    const int32_t lock=(bg_wind_knob_value(w,BG_KNOB_BITE)+32767)/2;
+    const int32_t loud=lim(w->sum_level*e->gain_q7/1024,0,18000);
+    if(!s->active&&!morph)return;
+    if(!s->active)s->pitch=w->step;
+    s->active=0;
+    s->colour=e->colour*(128+touch/128);
+    s->link=lock/4;
+    for(unsigned i=0;i<3&&e->ratio[i];i++){
+        bg_player *p=&s->player[i];
+        p->drift+=(e->rate+i*7u)*286331u;
+        const int32_t vibrato=bg_sine_q15(p->drift);
+        const int32_t width=4096+spread/2+mul(morph,morph);
+        const int32_t base=e->ratio[i],centre=base>21000?base:16384;
+        const int32_t ratio=centre+mul(base-centre,width)+mul(vibrato,e->depth);
+        /* Different lag during slides, without disturbing the lead. */
+        const int32_t pitch=(int32_t)w->step+((int32_t)s->pitch-(int32_t)w->step)*(int32_t)(i+1)/4;
+        const uint32_t step=(uint32_t)(((int64_t)pitch*ratio)>>14);
+        p->step=step*2u;
+        const int32_t seat=lim((morph-(int32_t)i*5600)*3,0,32767);
+        const int32_t band=lim((INT32_C(805306368)-(int32_t)step)/4096,0,32767);
+        const int32_t target=mul(mul(loud,seat),band);
+        const int32_t d=target-p->level;
+        const unsigned shift=(d>0?e->attack:e->release)+i;
+        p->level+=(d+(d<0?1-(1<<shift):(1<<shift)-1))/(1<<shift);
+        s->active|=p->level!=0;
+    }
+    s->pitch=(uint32_t)((int32_t)s->pitch+((int32_t)w->step-(int32_t)s->pitch)/12);
+    s->mix+=(morph-s->mix)/16;
+    if(!s->active)bg_wipe(s,sizeof *s);
+}
+/* 48 kHz. The preceding player bends the next player's phase. The lead
+ * supplies both the first excitation and the shared amplitude envelope. */
+static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2]){
+    bg_section *s=&w->section;
+    if(w->odd){
+        int32_t drive=lim(wide[0],-32767,32767),l=0,r=0;
+        for(unsigned i=0;i<3;i++){
+            bg_player *p=&s->player[i];
+            if(!p->level)continue;
+            p->phase+=p->step;
+            const int32_t bend=bg_scale(bg_sine_q15(p->phase),s->colour)+bg_scale(drive,s->link);
+            drive=bg_sine_q15(p->phase+((uint32_t)bend<<15));
+            const int32_t sample=bg_scale(drive,p->level);
+            l+=i==1?sample/3:sample;
+            r+=i==0?sample/3:sample;
+        }
+        s->next[0]=l;s->next[1]=r;
+    }
+    for(unsigned c=0;c<2;c++){
+        s->out[c]+=(s->next[c]-s->out[c])/2;
+        wide[c]+=bg_scale(s->out[c]-wide[c]/2,s->mix);
+    }
+}
 static void articulate(bg_wind *w,int32_t goal[BG_MODS]){
     if(!w->contact&&!w->residue)return;
     const articulation *a=&gestures[w->model];
@@ -1969,6 +2053,7 @@ static void panel_tick(bg_wind *w){
     if(w->panel_count){--w->panel_count;return;}
     w->panel_count=31;w->sync_goal=w->panel.sync?exp2_q12(lim(w->panel.sync,-20480,20480))<<8:1<<20;
     w->envelope-=w->envelope>>8;sources_step(w);
+    conduct(w);
     strain(w,0);live(w);
     int32_t goal[BG_MODS];macro_goals(w,goal);
     respond(w,goal);
@@ -2059,6 +2144,7 @@ bg_frame bg_wind_tick(bg_wind *w){
         w->sum_level+=x<0?-x:x;w->sum_edge+=step<0?-step:step;
     }
     if(w->open.count&&(w->open.goal|w->open.depth>>5))bg_sympathy_tick(&w->open,wide);
+    if(w->section.active)section_tick(w,wide);
     if(w->space)bg_space_tick(w->space,wide); /* before the one ceiling */
     return (bg_frame){ceiling(wide[0]),ceiling(wide[1])};
 }
