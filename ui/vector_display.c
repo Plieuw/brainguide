@@ -1036,7 +1036,7 @@ static void lung(const view *v){
 }
 static void tree(const view *v){
     static const int8_t at[8][2]={{-3,-20},{-24,-12},{23,-11},{-39,4},{38,5},{-15,1},{14,4},{1,-7}}; /* tufts of leaves, the near ones last */
-    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(100-S((int32_t)v->a*3)/3000)/100; /* bare it rings on, in full leaf it hushes; it breathes in what lungs breathe out */
+    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(92+v->u->calm/1000)/100; /* bare it rings on, in full leaf it hushes; the leaves open to the light, but nothing in it breathes */
     pt c[8],p[18];
     for(int32_t i=0;i<8;++i)c[i]=(pt){CX+at[i][0]*big*4/25+rs(24+v->e/3,(int32_t)v->a*2+i*2000),CY-20+at[i][1]*big*4/25+rs(12,(int32_t)v->a*3+i*9000)};
     for(int32_t i=0;i<8;++i){
@@ -1060,11 +1060,14 @@ static void sea(const view *v){
         p[23]=(pt){2300,y+near_*2+high};p[24]=(pt){-200,y+near_*2+high};
         inside(v,p,25,ERASE);if(v->t>-60)inside(v,p,25,i&1?GLASS:HOLLOW);
         curve(v,p,23,0,0);
-        if(v->t>20)for(int32_t k=i;k<23;k+=5)line(v,(pt){p[k].x,p[k].y+near_/2},(pt){p[k].x+near_/2,p[k].y+near_/2},0); /* light on it */
+        if(v->t>-60)for(int32_t k=0;k<5;++k){ /* what drifts in it goes one way, as through gills */
+            const int32_t at=(int32_t)(((uint32_t)k*13107u+(uint32_t)i*5000u+v->a*(6u-(uint32_t)i))&65535u)*22;const pt q=mid(p[at>>16],p[(at>>16)+1],(at&65535)*100>>16);
+            line(v,(pt){q.x,q.y+near_/2},(pt){q.x+near_/2,q.y+near_/2},v->t>20?0:1);
+        }
     }
 }
 static void colony(const view *v){ /* bacteria in a dish: they divide, and the louder it is, the more there are */
-    const int32_t w=560+v->h*2,n=lim(5+(v->m+100)/7+v->e/2,5,60);const pt c={CX,CY};
+    const int32_t w=560+v->h*2,n=lim(5+(v->m+100)/7+v->u->calm/250,5,60);const pt c={CX,CY};
     round_(v,c,w+50,w*3/4+44,28,0,0);round_(v,c,w,w*3/4,28,4,v->t<0?HOLLOW:GLASS);round_(v,c,w,w*3/4,28,0,1);
     for(int32_t i=0;i<n;++i){
         int32_t root=8;while(root*root<i*256+128)root+=4;
@@ -1195,7 +1198,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        static const char *const room[5][3]={{"Chest","Tone","Breath"},{"Crown","Light","Leaves"},{"Depth","Light","Swell"},{"Dish","Stain","Growth"},{"World","Haze","Sleep"}},*const way[3]={"No slide","Slide","Steps"};
+        static const char *const room[5][3]={{"Chest","Tone","Breath"},{"Crown","Light","Leaves"},{"Depth","Light","Current"},{"Dish","Stain","Growth"},{"World","Haze","Sleep"}},*const way[3]={"No slide","Slide","Steps"};
         const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
         const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label==11u?"Mix":u->label>=8u?room[bg_wind_home(u->model)][u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);

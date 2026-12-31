@@ -28,8 +28,8 @@ instrument its physics comes from.
 | Stentor | trumpet | Mute | Lip | Growl | Blare | yellow brass | yellow brass |
 | Earthworm | trombone | Bell | Lip | Plunger | Rasp | nickel silver | yellow brass |
 | Jellyfish | flugelhorn | Velvet | Air | Bloom | Duet | gold brass | gold brass |
-| Anemone | didgeridoo | Tree | Mouth | Breath | Voice | eucalyptus | eucalyptus |
-| Diatom | recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
+| Anemone | didgeridoo | Tree | Mouth | Stream | Voice | eucalyptus | eucalyptus |
+| Diatom | recorder flute | Window | Drift | Chiff | Split | pearwood | pearwood |
 | Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
 | Paramecium | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
 | Tadpoles | transverse flute | Embouchure | Air | Tongue | Sing | silver | silver |
@@ -348,10 +348,10 @@ The network is the same; what drives it is not:
 
 | Home | Who | What it does |
 | --- | --- | --- |
-| Lungs | everyone else: who breathes air, and the organs | the knobs as they are |
-| Tree | Xylem, Fern, Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Sunflower, Tendril | DECAY the other way round: bare it rings for about 28 s, in full leaf it hushes, and it never sustains itself |
-| Sea | Jellyfish, Anemone, Tadpoles, Lamprey, Fishbone, Manta | a swell of seven seconds moves size and mix |
-| Colony | Stentor, Diatom, Paramecium, Amoeba, Mitosis | the louder you play, the more there are and the longer they ring together |
+| Lungs | everyone else: who breathes air, and the organs | in and out: the mix breathes a little, every four seconds at rest and every two when it works hard |
+| Tree | Xylem, Fern, Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Sunflower, Tendril | DECAY the other way round: bare it rings for about 28 s, in full leaf it hushes, and it never sustains itself. No breath: its pores open to the sound in seconds, slowly close again, and let more of it through |
+| Sea | Jellyfish, Anemone, Tadpoles, Lamprey, Fishbone, Manta | no in and out, but water that goes one way: the louder, the stronger the current, the wider and brighter it is; it is murky when still |
+| Colony | Stentor, Diatom, Paramecium, Amoeba, Mitosis | no organ for it at all: fed by sound each becomes two, until the dish is full, and the more there are the longer they ring. Then they slowly die back |
 | Dream | Toadstool only | silence puts it to sleep: what still sounds goes on longer and comes closer. A stroke wakes it |
 
 A new model takes over the reverb in an eighth of a second and what was ringing rings on; the
@@ -376,11 +376,10 @@ a trumpet, the Earthworm reaches and gathers like a slide, the Lamprey is a
 mouth that is all reed. Each moves as it does in nature: cilia beat, sap rises, a
 nerve fires, a cell divides. In the third bank the body is bent by the surface
 of the simulated object itself. The reverb is a pair of lungs whose airways
-branch further with DECAY; for the plants it is a tree
-that breathes in while lungs breathe out, for who lives in water the sea, for microbes a colony in
+branch further with DECAY; for the plants it is a tree, for who lives in water the sea, for microbes a colony in
 a dish, and for the toadstools their own dream, in half the dots. With MODEL held the display says
 which it is and names the knobs (size, tone, decay) after it: Chest, Tone, Breath; Crown, Light,
-Leaves; Depth, Light, Swell; Dish, Stain, Growth; World, Haze, Sleep.
+Leaves; Depth, Light, Current; Dish, Stain, Growth; World, Haze, Sleep.
 The fourth is always Mix. All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.

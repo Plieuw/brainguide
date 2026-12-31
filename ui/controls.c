@@ -254,29 +254,40 @@ static int16_t force(int32_t x){
     x=lim(x,0,8192);
     return (int16_t)(x<=4096?BG_NATURAL*x/4096:BG_NATURAL+(32767-BG_NATURAL)*(x-4096)/4096);
 }
-/* Everyone rings where it lives: what the loudness does to the reverb, and what DECAY means.
- * As it wakes up all of them are the same small room, as long as nobody plays loud or long. */
+/* Everyone rings where it lives, and only lungs go in and out. The others take their air
+ * another way, and that is what the loudness does to the reverb: one level, c->air, that
+ * comes and goes in its own time. As it wakes up all of them are the same small room. */
 static BG_SELDOM void place(bg_controls *c,const bg_wind *w){
-    int32_t size=c->space[0],decay=c->space[2],mix=c->space[3];const unsigned home=bg_wind_home(w->model);
-    const int32_t loud=w->critter.energy,left=lim(29490-decay,0,29490)/128; /* up to where it would ring by itself */
-    if(home!=c->home){c->home=(uint8_t)home;c->move=192;c->sleep=0;for(unsigned i=0;i<3u;++i)c->from[i]=c->ring[i];}
+    static const uint8_t pace[5][2]={{0,0},{12,13},{9,11},{0,12},{12,8}}; /* up and down, as powers of two of 0.7 ms */
+    int32_t to[4]={c->space[0],c->space[2],c->space[3],c->space[1]}; /* size, decay, mix, tone */
+    const unsigned home=bg_wind_home(w->model);
+    const int32_t loud=w->critter.energy,left=lim(29490-to[1],0,29490)/128; /* up to where it would ring by itself */
+    if(home!=c->home){c->home=(uint8_t)home;c->move=192;c->air=0;for(unsigned i=0;i<4u;++i)c->from[i]=c->ring[i];}
+    int32_t air=c->air>>12;
+    if(home==BG_COLONY&&loud>1800)c->air+=(air*(32767-air)>>15)*8; /* fed: every one becomes two, until the dish is full */
+    else{
+        const int32_t d=((home==BG_DREAM?loud>1200?0:32767:home==BG_COLONY?0:lim(loud*6,0,32767))<<12)-c->air;
+        c->air+=d>>pace[home][d<0];
+    }
+    if(home==BG_COLONY&&c->air<512<<12)c->air=512<<12;
+    air=c->air>>20;                                /* 0..127 */
     switch(home){
-    case BG_TREE:{ /* every layer of leaves takes its share: bare it rings longest */
-        const int32_t bare=32767-decay;decay=(((bare*bare)>>15)*bare>>15)*9/10;break;}
-    case BG_SEA:{ /* a swell: it comes and goes, and bends the echoes a little */
-        const int32_t swell=bg_sine_q15(c->tide+=409000u)/128;size+=swell*4;mix+=mix*swell/768;break;}
-    case BG_COLONY: /* bacteria count each other: only when there are enough of them they all join in */
-        decay+=left*lim(loud-1800,0,5120)/50;break;
-    case BG_DREAM: /* silence puts it to sleep, and what still sounds goes on and on; a stroke wakes it */
-        c->sleep=lim(c->sleep+(loud>1200?-c->sleep/256-1:(32767-c->sleep)/4096+1),0,32767);
-        decay+=left*(c->sleep/256)*4/5;mix+=(32767-mix)/128*(c->sleep/256)/4;break;
-    default:break;
+    case BG_LUNGS: /* in and out, four seconds at rest and two when it works hard */
+        c->tide+=636000u+(uint32_t)loud*40u;to[2]+=to[2]/128*(bg_sine_q15(c->tide)/256)/8;break;
+    case BG_TREE:{ /* pores in the leaves: they open in the light and close hours later, without a beat. Every
+                    * layer of leaves takes its share of the sound: bare it rings longest */
+        const int32_t bare=32767-to[1];to[1]=(((bare*bare)>>15)*bare>>15)*9/10;to[2]+=to[2]/128*air/4;break;}
+    case BG_SEA: /* gills: the water only goes one way, and the faster the more air there is in it */
+        to[0]+=air*8;to[3]+=to[3]/128*(air-32)/2;break;
+    case BG_COLONY: /* no organ at all, straight through the wall: what counts is how many there are */
+        to[1]+=left*(air-2)*4/5;break;
+    default: /* silence puts it to sleep, and what still sounds goes on and on; a stroke wakes it */
+        to[1]+=left*air*4/5;to[2]+=(32767-to[2])/128*air/4;break;
     }
     /* Another home: an eighth of a second to get there. The knobs themselves never wait. */
-    const int32_t to[3]={size,decay,mix};
-    for(unsigned i=0;i<3u;++i)c->ring[i]=to[i]+(c->from[i]-to[i])/192*c->move;
+    for(unsigned i=0;i<4u;++i)c->ring[i]=to[i]+(c->from[i]-to[i])/192*c->move;
     if(c->move)--c->move;
-    bg_space_set(w->space,c->ring[0],c->ring[1],c->space[1],c->space[3]<400?0:c->ring[2]);
+    bg_space_set(w->space,c->ring[0],c->ring[1],c->ring[3],c->space[3]<400?0:c->ring[2]);
 }
 unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUTS],unsigned jacks){
     smooth(c,in);

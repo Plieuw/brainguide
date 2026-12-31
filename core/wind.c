@@ -339,7 +339,7 @@ static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its nois
 /* What reaches the knob itself. */
 static int32_t let_in(const bg_wind *w,unsigned i){return sources[w->model][i].kind<PARTNER?w->source[i].value:0;}
 /* A note or stroke begins. */
-static void sources_begin(bg_wind *w){
+static BG_SELDOM void sources_begin(bg_wind *w){
     if(w->panel_on){
         const int32_t force=w->panel.alive?w->pressure:mul(w->pressure,w->effort>0?w->effort:0);
         w->contact=force;
@@ -875,7 +875,7 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
 #define LOUDNESS(...) {__VA_ARGS__},
 #include "models.h"
 };
-static void level_for(bg_wind *w,uint32_t pitch){
+static BG_SELDOM void level_for(bg_wind *w,uint32_t pitch){
     uint32_t octave=0,low=32703u;
     while(octave<6u&&pitch>=low*2u){low*=2u;++octave;}
     if(pitch<low)pitch=low;
@@ -1298,7 +1298,7 @@ static bg_frame pipe_tick(bg_wind *w){
  * string velocity and a nonlinear stick-slip approximation, with a weak
  * periodic phase seed for tuning during this uncalibrated preview. */
 static int32_t tone(const bg_wind *w){return lim(w->color+amount(w,COLOR,16384),0,32767);}
-static void begin_pluck(bg_wind *w,const string_profile *p){
+static BG_SELDOM void begin_pluck(bg_wind *w,const string_profile *p){
     for(unsigned c=0;c<principals(&presets[w->model]);++c){
         const uint32_t len=w->mesh.port[c].delay>>16;
         w->pluck_total[c]=(uint16_t)lim((int32_t)len,4,BG_WIND_CAPACITY-3u);
