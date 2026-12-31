@@ -141,14 +141,14 @@ static const int8_t fish[6][4]={{-32,0,2,1},{-25,0,6,4},{-12,-1,10,6},{3,-1,9,5}
  soft[7][4]={{-33,-5,4,4},{-24,-5,5,5},{-13,-5,5,5},{-2,-5,5,5},{9,-5,5,5},{20,-5,5,5},{31,-5,3,3}},
  mite[4][4]={{-15,-9,3,4},{-6,-12,9,10},{6,-13,11,12},{15,-11,6,7}},
  foot[4][4]={{-31,-8,4,4},{-19,-4,4,5},{4,-3,3,6},{32,-1,1,2}};
-enum {FISH,WOODLOUSE,FLY,BARK,LADYBIRD,COPEPOD,DIDINIUM,APHID,WORM,CATERPILLAR,MITE,BEE,SNAIL,KINS,VOLVOX=KINS,POLLEN,BLOOD,STAR,STIRRUP,CHROMOSOME,BEETLE,HOPPER};
+enum {FISH,WOODLOUSE,FLY,BARK,LADYBIRD,COPEPOD,DIDINIUM,APHID,WORM,CATERPILLAR,MITE,BEE,SNAIL,KINS,VOLVOX=KINS,POLLEN,BLOOD,STAR,STIRRUP,CHROMOSOME,BEETLE,HOPPER,NOBODY};
 static const kin kins[KINS]={
  {fish,6,SWIMS,EYES|TAIL|FINS,0,0,9},{woodlouse,5,WALKS,BANDS|FEELERS,7,18,0},{fly,5,FLIES,EYES|WINGS,3,20,0},{bark,4,WALKS,BANDS|FEELERS|EYES,3,16,0},
  {dome,5,WALKS,SPOTS|FEELERS|EYES,3,17,0},{copepod,6,SWIMS,OARS|TAIL,0,0,0},{barrel,5,SWIMS,HUMPS,0,0,0},{aphid,4,WALKS,FEELERS|EYES|HORNS,3,19,0},
  {soft,7,WALKS,BANDS,0,0,14},{soft,7,WALKS,BANDS|EYES|HUMPS,6,7,0},{mite,4,WALKS,0,4,22,0},{fly,5,FLIES,BANDS|WINGS|HIND|FEELERS|EYES,3,17,0},{foot,4,WALKS,FEELERS,0,0,0}};
 /* Who lives there, or passes by: in the same pond or sea, on the same plant, in the same body. */
 static const uint8_t lives[30]={
- VOLVOX,WOODLOUSE,COPEPOD,FISH,COPEPOD,APHID,DIDINIUM,SNAIL,FISH,POLLEN,
+ VOLVOX,WOODLOUSE,COPEPOD,FISH,COPEPOD,APHID,DIDINIUM,NOBODY,FISH,POLLEN,
  WOODLOUSE,STAR,BARK,WORM,STIRRUP,MITE,CATERPILLAR,VOLVOX,CHROMOSOME,MITE,
  BLOOD,COPEPOD,SNAIL,FLY,HOPPER,SNAIL,BEE,FISH,BEETLE,LADYBIRD};
 static void creature(uint8_t *f,const eye_ *e,const kin *k,int32_t t){
@@ -243,7 +243,7 @@ static void visit(uint8_t f[1024],unsigned model,uint32_t ms,int front){
     if(lives[model]==HOPPER)leaps(f,t,front);else round_you(f,lives[model],t,(ms+80000u)/120000u%2u!=0,front);
 }
 void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms,uint8_t *work){
-    if(model>=30u||(ms+80000u)%120000u>=16500u)return;
+    if(model>=30u||lives[model]==NOBODY||(ms+80000u)%120000u>=16500u)return;
     if(!work){visit(f,model,ms,0);return;}
     /* On a sheet of its own first, which then goes on top with a dark edge round it. */
     uint8_t *const sheet_=work,*const cover=work+1024;

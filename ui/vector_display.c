@@ -61,7 +61,6 @@ static posture stance(unsigned model){
         case 9:return (posture){1,2,1500,1500,0};                /* down a throat */
         case 10:return (posture){1,1,3600,900,0};                /* fern */
         case 11:return (posture){1,1,3600,2600,0};               /* nerve cell */
-        case 12:return (posture){1,1,1300,900,0};                /* stump */
         case 13:return (posture){1,1,3800,700,0};                /* roots */
         case 14:return (posture){1,1,2800,2000,2600};            /* cochlea: a cone, its top towards you */
         case 15:return (posture){1,2,3000,2600,0};               /* feather */
@@ -134,15 +133,13 @@ static pt pulled(const view *v,pt p){
 }
 /* Nothing here is made of glass: what comes later in the list lies in front. A filled
  * body hides what is behind it by itself. A thread does so with a dark edge: apart()
- * before the first line of each, together() when what follows belongs to what is under
- * it. Two parallel lines have an inside: channel(). */
+ * before the first line of each; only for what is loose, so that a flower or a root stays
+ * the fine drawing it is. Two parallel lines have an inside: channel(). */
 #define APART 254u
 #define STRIP 255u
-static void mark(const view *v,unsigned ends){
-    bg_ui *const u=v->u;if(u->count<BG_UI_SEGMENTS)u->line[u->count++]=(bg_ui_segment){0,0,0,0,APART,(uint8_t)ends};
+static void apart(const view *v){
+    bg_ui *const u=v->u;if(u->count<BG_UI_SEGMENTS)u->line[u->count++]=(bg_ui_segment){0,0,0,0,APART,0};
 }
-static void apart(const view *v){mark(v,0);}
-static void together(const view *v){mark(v,1);}
 static void channel(const view *v,pt a,pt a1,pt b,pt b1){ /* a to b on one side, a1 to b1 on the other */
     bg_ui *const u=v->u;if(u->count>=BG_UI_SEGMENTS)return;
     a=pulled(v,a);a1=pulled(v,a1);b=pulled(v,b);b1=pulled(v,b1);
@@ -422,10 +419,10 @@ static void paramecium(const view *v){ /* Clarinet */
 #define BIG 2
 static pt wander(const view *v,int32_t k,uint32_t way){
     const int32_t a=(int32_t)((way*(3u+(uint32_t)k%3u)/4u+(uint32_t)k*23431u)&65535u),b=(int32_t)((way*(5u-(uint32_t)k%2u*2u)/4u+(uint32_t)k*40503u)&65535u),drift=(int32_t)(v->time*3u&65535u);
-    const int32_t apart=100+v->hit+v->h/8;
-    if(k<BIG)return (pt){CX+(k*2-1)*430*apart/100+rs(230,a)+rs(60,b*2),CY+(k*2-1)*110*apart/100+rs(200,b)};
+    const int32_t apart=lim(36+v->u->flock*80/16384+v->hit/3+v->h/12,30,122),room=40+apart/2; /* quiet: one lump; loud: all over the pond */
+    if(k<BIG)return (pt){CX+(k*2-1)*430*apart/100+rs(230*room/100,a)+rs(60,b*2),CY+(k*2-1)*110*apart/100+rs(200*room/100,b)};
     const int32_t n=k-BIG+1,far=n<4?60*n:120+n*13,turn=n*25033; /* like the seeds of a sunflower */
-    return (pt){CX+rs(170,drift)+rc(far*3/2*apart/100,turn)+rs(90,a),CY+rs(70,drift*2)+rs(far*4/5*apart/100,turn)+rs(70,b)};
+    return (pt){CX+rs(170,drift)+rc(far*3/2*apart/100,turn)+rs(90*room/100,a),CY+rs(70,drift*2)+rs(far*4/5*apart/100,turn)+rs(70*room/100,b)};
 }
 static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in a puddle */
     for(int32_t k=BIG+38;k-->0;){
@@ -500,7 +497,6 @@ static void fern(const view *v){ /* Guitar: a frond that uncurls */
     for(int32_t i=0;i<36;++i){
         const int32_t young=i>13?i-13:0,step=(young?58-young*2:54);a+=rs(i*7,(int32_t)v->a*3)+(young?curl+young*60:170);
         const pt q={p.x+rc(step*(110+v->h/4)/100,a),p.y+rs(step,a)};
-        if(young>3&&i%2==0)apart(v);                         /* the curl lies over the leaf */
         line(v,p,q,0);
         const int32_t len=(young?210-young*14:130+i*8)*(100+v->t/3)/100;
         if(i>2&&len>30)for(int32_t s=young>5?1:-1;s>-2&&s<2;s+=young>5?-9:2){ /* leaflets on both sides, only outside the curl */
@@ -515,7 +511,6 @@ static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
     const pt c={760+v->h,470};pt p[20];
     for(int32_t i=0;i<7;++i){
         const int32_t a=14000+i*6200+rs(500,(int32_t)v->a*2+i*9000);pt k={c.x+rc(120,a),c.y+rs(100,a)};
-        apart(v);
         const pt j=limb(v,k,a,230+v->h/3,v->t*40,900,(int32_t)v->a*2+i*7000,3,0);
         for(int32_t s=-1;s<2;s+=2){const pt e=limb(v,j,a+s*(3200+v->t*14),260+v->m,s*2600,1200,(int32_t)v->a*3+i*5000,4,0);limb(v,e,a+s*6400,110+v->b/2,s*1500,900,(int32_t)v->a*3,2,1);
             if(s>0)limb(v,e,a+s*900,120,-s*1500,900,(int32_t)v->a*3,2,1);}
@@ -529,26 +524,20 @@ static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
     skin(v,c,150,120+v->e/3,120,3,20,p);body(v,p,20,0);round_(v,c,54,48,12,0,0);bead(v,c);
 }
 static void rings_of_age(const view *v){ /* Cello: a cut through a tree */
-    const pt c={CX-60+v->h*2,CY-130}; /* seen from above at a slant, so there is a trunk under it */
+    const pt c={CX-120+v->h*2,CY+40};
     for(int32_t r=9;r>0;--r){
         pt p[30];const int32_t R=r*(62+v->m/10)+((r*5)%3)*10+(S(r*8000-(int32_t)v->a*6)*(8+v->e/3))/16384;
         for(int32_t i=0;i<30;++i){
             const int32_t a=i*TURN/30,d=a-6000,bark=r==9?((i*7)%3)*18:0;
             int32_t knot=(C(d)-13500)*(80+v->t)/3000;if(knot<0)knot=0;
-            const int32_t k=R+knot*r/9+rs(6+r*(12+v->b/9)/4,a*3+r*900)+bark;p[i]=(pt){c.x+rc(k*3/2,a),c.y+rs(k*3/5,a)};
+            const int32_t k=R+knot*r/9+rs(6+r*(12+v->b/9)/4,a*3+r*900)+bark;p[i]=(pt){c.x+rc(k*3/2,a),c.y+rs(k,a)};
         }
-        if(r==9){
-            pt side[32];for(int32_t i=0;i<16;++i){side[i]=p[i];side[31-i]=(pt){p[i].x*15/16+c.x/16,1060};}
-            body(v,side,32,0);
-            for(int32_t i=1;i<15;++i){const pt low=side[31-i];pt l=p[i];for(int32_t j=1;j<4;++j){const pt q=mid(p[i],low,j*33),n={q.x+rs(22,i*20011+j*17000),q.y};line(v,l,n,(i+j)&1?0:1);l=n;}} /* bark */
-            shade(v,p,30);
-        }
+        if(r==9)hide(v,p,30);
         curve(v,p,30,1,r==9||r%3==1?0:r%3?1:2);
     }
-    for(int32_t i=0;i<3;++i){const int32_t a=i*21000+9000+v->t*20;line(v,(pt){c.x+rc(100,a),c.y+rs(40,a)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(282+v->hit,a+500)},0);line(v,(pt){c.x+rc(700,a-500),c.y+rs(282,a-500)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(282+v->hit,a+500)},0);}
+    for(int32_t i=0;i<3;++i){const int32_t a=i*21000+9000+v->t*20;line(v,(pt){c.x+rc(100,a),c.y+rs(66,a)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)},0);line(v,(pt){c.x+rc(700,a-500),c.y+rs(470,a-500)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)},0);}
 }
 static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t open,int32_t seed,int32_t sway){
-    apart(v);
     const pt q=limb(v,p,a,len,rs(3000,seed*7919),sway,(int32_t)v->a*2+seed*5000,3,depth>1?0:1);
     if(!depth)return;
     branch(v,q,a-open-rs(1200,seed*4001),len*(70+seed%3*5)/100,depth-1,open,seed*3+1,sway);
@@ -603,7 +592,7 @@ static void moth(const view *v){ /* Viola: a moth, seen from above */
     }
     round_(v,(pt){CX,CY+130},50,220,16,1,0);round_(v,(pt){CX,CY-70},62,90,12,1,0);
     for(int32_t i=0;i<6;++i)line(v,(pt){CX-44,CY+30+i*46},(pt){CX+44,CY+30+i*46},i&1?1:0);
-    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*24,CY-150};pt l=r;apart(v);for(int32_t i=1;i<9;++i){const pt q={r.x+s*(i*22+i*i*(2+v->b/60)),r.y-i*34+i*i*2};line(v,l,q,0);line(v,q,(pt){q.x+s*30,q.y+20},1);l=q;}}
+    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*24,CY-150};pt l=r;for(int32_t i=1;i<9;++i){const pt q={r.x+s*(i*22+i*i*(2+v->b/60)),r.y-i*34+i*i*2};line(v,l,q,0);line(v,q,(pt){q.x+s*30,q.y+20},1);l=q;}}
 }
 static void amoeba(const view *v){ /* Hollywood Boombass: an amoeba that flows */
     pt p[40];const pt c={CX+rs(100,(int32_t)v->a),CY};
@@ -641,7 +630,7 @@ static void mycelium(const view *v){ /* Gravity Harp: threads under the forest *
     static const uint8_t tie[17][2]={{0,1},{0,2},{1,2},{1,3},{2,4},{2,5},{3,5},{3,7},{4,5},{4,6},{5,7},{5,6},{6,8},{7,8},{7,9},{8,9},{8,10}};pt p[11];
     for(int32_t i=0;i<11;++i)p[i]=(pt){CX+at[i][0]*PX*(100+v->h/4)/100+rs(26,(int32_t)v->a*2+i*7000),CY+at[i][1]*PX+rs(26+v->e/2,(int32_t)v->a*3+i*11000)};
     for(int32_t k=0;k<17;++k){
-        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;apart(v);
+        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;
         for(int32_t i=1;i<=10;++i){
             pt q=mid(a,b,i*10);const int32_t sag=rs(60+v->m*2/3,i*3277),s=k&1?1:-1;q.y+=sag*s;q.x+=rs(20+v->t/4,i*13000+k*5000)*(i<10);
             line(v,l,q,k%3==2?1:0);if(i==pulse)round_(v,q,16+v->e/5+v->hit/5,16+v->e/5+v->hit/5,6,1,0);
@@ -662,9 +651,8 @@ static void heart(const view *v){ /* Kick: a heart */
     for(int32_t k_=0;k_<3;++k_){const int32_t s=k_==2?1:k_*2;const pt b={CX+(s*110-90)*beat/100,CY-300};const int32_t a=49152+(s-1)*4200+v->t*8;tube(v,b,a,240,(s-1)*3000,300,34,0);}
     body(v,p,22,0);
     const pt top={CX+30,CY-170}; /* the vessels that feed it */
-    for(int32_t i=0;i<4;++i){apart(v);pt q=limb(v,top,16384+(i*2-3)*(2300+v->t*8),210*beat/100,(3-i*2)*900,1200,i*9000+(int32_t)v->a,4,0);
+    for(int32_t i=0;i<4;++i){pt q=limb(v,top,16384+(i*2-3)*(2300+v->t*8),210*beat/100,(3-i*2)*900,1200,i*9000+(int32_t)v->a,4,0);
         for(int32_t s=-1;s<2;s+=2)limb(v,q,16384+s*(3500+v->b*20)+(i*2-3)*700,160+v->b,s*1500,900,i*5000,4,v->b>20?0:1);}
-    together(v);
     for(int32_t i=0;i<5;++i)line(v,(pt){CX-250+i*14,CY-60+i*70},(pt){CX-200+i*22,CY-80+i*66},1);
 }
 static void fishbone(const view *v){ /* Snare: a skeleton, ribs that rattle */
@@ -674,7 +662,7 @@ static void fishbone(const view *v){ /* Snare: a skeleton, ribs that rattle */
     for(int32_t i=1;i<16;++i){
         const int32_t len=(380-i*21+v->h)*(i<3?80:100)/100,shake=rs((10+v->hit+v->e/2)*(100+v->b)/90,i*21000+(int32_t)v->a*19),b=9500+v->t*28;
         round_(v,c[i],20,28,6,1,0);
-        if(i<13)for(int32_t s=-1;s<2;s+=2){apart(v);limb(v,(pt){c[i].x,c[i].y+s*28},s*b+shake*9,len*(s<0?85:100)/100,-s*(2600+v->m*16),0,0,4,0);}
+        if(i<13)for(int32_t s=-1;s<2;s+=2)limb(v,(pt){c[i].x,c[i].y+s*28},s*b+shake*9,len*(s<0?85:100)/100,-s*(2600+v->m*16),0,0,4,0);
     }
     const pt h=c[0];pt k[9]={{h.x+30,h.y-150},{h.x-110,h.y-170},{h.x-260,h.y-80},{h.x-350,h.y+10},{h.x-250,h.y+40},{h.x-330,h.y+90},{h.x-190,h.y+150},{h.x-20,h.y+140},{h.x+50,h.y}};
     k[5].y+=v->hit/2+v->e/3;body(v,k,9,0);round_(v,(pt){h.x-150,h.y-60},44,44,10,0,0);bead(v,(pt){h.x-150,h.y-60});line(v,k[0],k[7],1);
@@ -707,10 +695,8 @@ static void trap(const view *v,pt at,int32_t up,int32_t len,int32_t open,int fin
         const int32_t tooth=len*(fine?40+v->b/7:48)/100;
         for(int32_t k=fine?2:4;k<9;k+=fine?1:2){ /* they cross like fingers when it shuts */
             const int32_t b=a-s*(15500-k*1150)+rs(500+v->e*8,(int32_t)v->a*4+k*8000);const pt r=p[17-k],m={r.x+rc(tooth/2,b),r.y+rs(tooth/2,b)};
-            apart(v);
             line(v,r,m,0);line(v,m,(pt){m.x+rc(tooth/2,b-s*1900),m.y+rs(tooth/2,b-s*1900)},0);
         }
-        together(v);
         if(fine)for(int32_t k=2;k<7;++k)line(v,mid(p[17-k],p[k],15),mid(p[17-k],p[k],80),k&1?1:2);
     }
 }
@@ -747,7 +733,7 @@ static void dandelion(const view *v){ /* Crash: a seed head that lets go */
         int32_t go=(v->e/2+v->hit*2)*(far>5?far:3)/9+(v->m+100)*(far>14)*2;go=lim(go,0,700);
         const int32_t r=60,L=190+far*7+v->h/2+h;
         const pt p={c.x+rc(r+go,a)+go/3,c.y+rs(r+go,a)-go/5},q={c.x+rc(L+go,a)+go/3,c.y+rs(L+go,a)-go/5};
-        apart(v);line(v,p,q,far&1?1:0);
+        line(v,p,q,far&1?1:0);
         for(int32_t k=-1;k<2;++k)line(v,q,(pt){q.x+rc(62+v->b/4,a+k*(5600+v->t*24)),q.y+rs(62+v->b/4,a+k*(5600+v->t*24))},k?0:1);
     }
     round_(v,c,58,50,12,1,0);for(int32_t i=0;i<5;++i)grain(v,(pt){c.x+rc(26,i*13107),c.y+rs(26,i*13107)});
@@ -802,7 +788,7 @@ static void manta(const view *v){ /* Steel Sheet: a manta ray on the wing */
     for(int32_t s=0;s<2;++s){
         const int32_t k=s?1:-1;
         for(int32_t i=1;i<8;++i)line(v,mid(f[s][i],b[s][i],12),mid(f[s][i],b[s][i],i>5?70:88),i&1?1:2);
-        apart(v);limb(v,(pt){c.x+k*90,c.y-150},49152+k*1500,150+v->hit/2,-k*(4000+v->b*20),0,0,4,0);apart(v);limb(v,(pt){c.x+k*160,c.y-140},49152-k*600,120+v->hit/2,-k*4000,0,0,4,0);together(v);
+        limb(v,(pt){c.x+k*90,c.y-150},49152+k*1500,150+v->hit/2,-k*(4000+v->b*20),0,0,4,0);limb(v,(pt){c.x+k*160,c.y-140},49152-k*600,120+v->hit/2,-k*4000,0,0,4,0);
         for(int32_t i=0;i<5;++i)line(v,(pt){c.x+k*70,c.y-40+i*40},(pt){c.x+k*(150-i*12),c.y-56+i*38+v->hit/6},0);
         bead(v,(pt){c.x+k*180,c.y-110});
     }
@@ -870,7 +856,6 @@ static void tendril(const view *v){ /* Coil: a climbing tendril */
 }
 /* The reverb: a lung. h size, t tone, m decay, b mix. */
 static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t s,int32_t seed){
-    apart(v);
     const pt q=limb(v,p,a,len,0,300,(int32_t)v->a*2+seed*4000,2,depth>1?0:v->t>0?0:1);
     if(!depth){round_(v,q,14+(v->b+100)/7,14+(v->b+100)/7,7,0,seed&1?1:0);return;}
     bronchi(v,q,a-s*(2600+seed%3*500),len*3/4,depth-1,s,seed*2+1);bronchi(v,q,a+s*(6200-seed%2*900),len*3/4,depth-1,s,seed*2);
@@ -949,6 +934,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
     const int32_t strained=(in->shift?0:in->effort)-u->effort;
     u->effort+=strained/3?strained/3:strained;
+    u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
     const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
     u->time+=ms;
@@ -1130,7 +1116,7 @@ int bg_ui_raster(bg_ui *u,unsigned n){
             if(alone){ /* no ball, and the other way round */
                 if(u->drawn<=u->ball)continue;
             }
-            if(s->gap==APART&&!s->light&&!clear)for(const bg_ui_segment *k=s+1;k<&u->line[end]&&k->gap<ERASE;++k)stroke(u,k,along,under,1|alone<<1,s+1);
+            if(s->gap==APART&&!clear)for(const bg_ui_segment *k=s+1;k<&u->line[end]&&k->gap<ERASE;++k)stroke(u,k,along,under,1|alone<<1,s+1);
             stroke(u,s,along,under,clear|alone<<1,0);
         }
     }

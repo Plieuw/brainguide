@@ -26,7 +26,7 @@ int main(void){
             memset(f,0,1024);bg_guests_draw(f,m,t,0);bg_guests_draw(f,m,t,work);there+=lit()>0;
             memset(f,255,1024);bg_guests_draw(f,m,t*53687u,t&1u?work:0);         /* any moment at all */
         }
-        assert(m<30u?there>60u&&there<260u:!there);
+        assert(m<30u&&m!=7u?there>60u&&there<260u:!there);
     }
     printf("Opening film: %u ms, at most %u pixels lit, %u still frames. Passed.\n",length,most,still);
 }

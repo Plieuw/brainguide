@@ -35,7 +35,7 @@ typedef struct {
     int16_t box[4];      /* where the frame is not empty: left, right, top, bottom */
     int16_t reach[4];    /* the same of the scene, in 1/16 pixel */
     int8_t surface[81];
-    int32_t effort,gill;
+    int32_t effort,gill,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms;
     uint8_t model,label,ready,shift,plain,lap; /* lap: times it has come round */
 } bg_ui;

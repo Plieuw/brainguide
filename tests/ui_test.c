@@ -33,6 +33,7 @@ static void solid_(void){
         }
         const unsigned n=leaks(alone,over);if(n>lit(alone)/12)fprintf(stderr,"%s: %u of %u leak\n",bg_wind_info(m)->name,n,lit(alone));
         assert(n<=lit(alone)/12);
+        if(m==7u)continue;                       /* the tadpoles are enough by themselves */
         const uint32_t ms=40000u+(m==24u?2500u:10700u)+(uint32_t)i*1000u; /* the visitor, in front */
         memset(alone,0,1024);bg_guests_draw(alone,m,ms,work);memset(over,255,1024);bg_guests_draw(over,m,ms,work);
         if(lit(alone)<6||leaks(alone,over))fprintf(stderr,"visitor of %s at %u: %u lit, %u leak\n",bg_wind_info(m)->name,ms,lit(alone),leaks(alone,over));

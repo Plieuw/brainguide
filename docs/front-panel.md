@@ -439,7 +439,7 @@ Beetle go straight across, slowly, head first except Beetle when it pushes a bal
 seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
 Lamprey and Tortoise lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
-when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and a loud note scares them apart. What has roots, or is part of somebody, stays.
+when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and LEVEL sets how far apart: quiet is one lump, loud is all over the pond. What has roots, or is part of somebody, stays.
 
 What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
 Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
@@ -456,7 +456,7 @@ rock with every step, Beetle walks backwards on six stepping legs and rolls its 
 Paramecium goes in a corkscrew, and the tadpoles come up for air.
 
 What stays in its place sways, and shows that it is round: the cochlea is a cone of two
-and a half turns, the tree is a stump with a trunk and bark, the feather has two vanes on a
+and a half turns, the feather has two vanes on a
 bent quill, the windpipe goes away from you, roots, dendrites and threads go every way, the
 seed head is a globe, and the sunflower is domed with petals that bend back. What is rooted
 keeps its foot where it is. The lungs have three lobes on their right and two on their left,
@@ -467,8 +467,9 @@ Louder playing makes it wider and quicker, a stroke startles, and MORPH and FM l
 ### In front or behind, never through
 
 Nobody is made of glass. The list of lines runs from the back to the front, a filled body
-hides what it covers, and a thread, a leg or a stem gets a dark edge first (`apart()`,
-`channel()`), so where two cross you see which one is on top. The small one, the visitor in
+hides what it covers, and what is loose (a leg, a fly, a tadpole) gets a dark edge first
+(`apart()`, `channel()`), so where two cross you see which one is on top. Roots, petals and
+dendrites are one drawing and get none. The small one, the visitor in
 the distance and whoever still leaves the screen are drawn before the one that lives here;
 a visitor close by goes over it as a whole, wings and all. `ui-test` draws every scene and
 every visitor before a white sheet and checks that nothing shines through.
@@ -491,7 +492,7 @@ minutes one passes, small and far away behind whoever lives here, and then comes
 and in front, some fifteen seconds in all. It is somebody who lives there
 (`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Fern, a copepod
 at Jellyfish, Diatom and Fishbone, a fish at Anemone, Lamprey and Manta, an aphid at Xylem,
-Didinium, who eats them, at Paramecium, a snail at Tadpoles, Tortoise and Toadstool, a grain
+Didinium, who eats them, at Paramecium, a snail at Tortoise and Toadstool, a grain
 of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a worm at
 Roots, the stirrup bone at Cochlea, mites at Feather and Mycelium, a caterpillar at Moth, a
 chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, a grasshopper at
