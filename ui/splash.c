@@ -2,6 +2,7 @@
 #ifdef __arm__
 #pragma GCC optimize("Os")
 #endif
+#pragma GCC optimize("Os") /* room for the sound */
 #include "splash.h"
 #include "canvas.h"
 /* The programme, in milliseconds. */

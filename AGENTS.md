@@ -182,7 +182,7 @@ make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
      panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test space-test \
-     force-test expressive-test \
+     force-test section-test lively-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
 make manual            docs/manual.pdf, from the tables and screens in the code

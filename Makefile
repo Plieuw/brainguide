@@ -326,3 +326,10 @@ section-test: build/section_test
 build/section_test: tests/section_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/section_test.c -o $@
+
+.PHONY: lively-test
+lively-test: build/lively_test
+	./build/lively_test
+build/lively_test: tests/lively_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/lively_test.c -lm -o $@

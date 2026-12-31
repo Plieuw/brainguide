@@ -372,6 +372,9 @@ int bg_target_calibrated(void){return controls.calibrated&&converters;}
 /* 128 x 64 OLED on PB12 CS, PB13 clock, PB14 data/command, PB15 data, PD8
  * reset. Wiring, start-up bytes and the two-column offset are from BRAINIAC. */
 static bg_ui ui;
+/* What runs once or waits for a wire may be small instead of fast. */
+#pragma GCC push_options
+#pragma GCC optimize("Os")
 static void oled(unsigned data,uint8_t byte){
     if(data)HI(GPIOB,14);else LO(GPIOB,14);
     LO(GPIOB,12);
@@ -646,6 +649,7 @@ int bg_display_service(void){
     oled_send();
     return 1;
 }
+#pragma GCC pop_options
 static int stop_audio(int code){
     HI(GPIOE,11);WR(DMA2+0x28u,RD(DMA2+0x28u)&~1u);
     wind_fault=code;return -1;
@@ -768,6 +772,8 @@ static void audio(void)
     WR(SPI3, RD(SPI3) | 1u);
     WR(SPI3, RD(SPI3) | (1u << 9));
 }
+#pragma GCC push_options
+#pragma GCC optimize("Os")
 static void idle(int once)
 {
     do { WR(0x58004800u, 0xAAAAu); } while (!once);
@@ -809,3 +815,4 @@ void main_loop(int once)
     idle(once);
 #endif
 }
+#pragma GCC pop_options

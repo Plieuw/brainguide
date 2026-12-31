@@ -913,7 +913,7 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static BG_COMPACT void fresh(bg_wind *w){
-    w->tremolo=0;w->flex[0]=w->flex[1]=0;
+    w->tremolo=0;w->flex[0]=w->flex[1]=0;w->woken=0;bg_wipe(&w->own_way,sizeof w->own_way);
     w->pull=w->exchange=0;w->gust=1;w->throat=0;w->strike=w->stroke=0;
     bg_wipe(&w->section,sizeof w->section);
     bg_wipe(&w->motion,sizeof w->motion);
@@ -1562,6 +1562,10 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
     /* Delayed jet-edge response; odd cubic saturation, pressure controls jet thickness. */
     int32_t cubic=mul(mul(x,x),x);
     int32_t v=x-mul(cubic,drive/2);
+    if(w->woken&&w->model==BG_RECORDER){
+        if(w->odd)(void)bg_jet_tick(&w->own_way.jet,x+back/3);
+        v=lim(v-mul(w->own_way.jet.out*4/3+v/3,w->woken/2),-32767,32767); /* half a turn late and upside down: in step */
+    }
     w->jet=(int16_t)mix(w->jet,v,9679);
     return w->jet;
 }
@@ -1598,6 +1602,9 @@ static bg_frame pipe_tick(bg_wind *w){
         const int32_t voice=bg_scale(bg_sine_q15(w->throat+((uint32_t)a<<13)),blend);
         s=lim(s+bg_scale(voice,breath/5)+bg_scale(s,voice/5),-32767,32767);
     }
+    if(w->woken&&w->model==BG_TRUMPET)   /* the lips swing by themselves; the bore and the note pull them along */
+        /* They swing a quarter turn behind, so the two add up to less than their sum. */
+        s=bg_sat(s+mul(bg_lip_tick(&w->own_way.lip,bg_sat(s+a))-s/2,mul(w->woken,lim(breath*3/4,0,22000))));
     w->first_out=s;
     if(w->split|w->split_goal){
         if(!w->odd){
@@ -1704,7 +1711,9 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
     }
     const int32_t relative=lim((w->stroke<0?-1:1)*(6000+breath/5+(w->color_q8/256)/4)-velocity+mul(seed,12500),-32767,32767);
     const int32_t mag=relative<0?-relative:relative;
-    const int32_t friction=mul(relative,32767-mul(mag,24000));
+    int32_t friction=mul(relative,32767-mul(mag,24000));
+    if(w->woken&&w->model==BG_VIOLIN)
+        friction=mix(friction,bg_grip_tick(&w->own_way.grip,relative,5000+breath/3)*2,w->woken);
     const int32_t contact=lim(mul(seed,p->pulse)+mul(friction,23000-p->pulse/3)+hiss(w,w->now.rough),-32767,32767);
     const int32_t exc=lim(contact-w->exc_x+mul(w->exc_y,32746),-32767,32767);
     w->exc_x=contact;w->exc_y=exc;
@@ -2011,7 +2020,9 @@ static BG_COMPACT void respond(bg_wind *w,int32_t goal[BG_MODS]){
          * contracts their difference. Exclude the loaded membrane. */
         bg_solid *s=&w->solid;
         const unsigned i=s->pick[0],j=s->pick[1];
-        const int32_t amount=lim((move<0?-move:move)+w->exchange/2,0,32767);
+        int32_t amount=lim((move<0?-move:move)+w->exchange/2,0,32767);
+        /* A plate that bends far couples its modes more: big swings spread, small ones stay. */
+        if(w->model==BG_TAM_TAM)amount+=lim(mag(s->v[j]/512-s->v[i]/512),0,32767);
         const int32_t transfer=(int32_t)(((int64_t)s->v[j]-s->v[i])*amount/1048576);
         s->v[i]+=transfer;s->v[j]-=transfer;
     }
@@ -2045,7 +2056,9 @@ static const ensemble *section_for(unsigned model){
  * only the companion oscillator. 64 samples separate phase observations. */
 static BG_COMPACT void interact(bg_wind *w){
     w->pull=0;
-    if(!w->panel.alive||w->thrift){w->exchange=0;return;}
+    const int plain=!w->panel.alive||w->thrift;
+    w->woken+=plain?-(w->woken/8+(w->woken>0)):(32767-w->woken+7)/8;
+    if(plain){w->exchange=0;return;}
     if(w->model==BG_MANDOLIN){
         const int32_t rate=bg_wind_knob_value(w,BG_KNOB_BITE)-24576;
         if(!w->gate||rate<=0)w->tremolo=0;
@@ -2066,6 +2079,9 @@ static BG_COMPACT void interact(bg_wind *w){
         const int32_t error=bg_sine_q15(n*w->phase-w->second);
         /* Detuning competes with pressure-dependent injection locking. */
         w->pull=bg_scale(step,w->mod[COLOR]/256)+bg_scale(error,w->pressure/2)*224;
+        /* The lips of the soloist are tuned with MOUTH and held by the bore: at the far
+         * ends, or blown softly, they let go of the note and beat against it. */
+        if(m==BG_TRUMPET)bg_lip_set(&w->own_way.lip,(uint32_t)(step+bg_scale(step,w->mod[COLOR]/16)),8000+w->pressure/2,w->pressure/8);
     }else if(m==BG_CONTRABASS||m==BG_TUBA){
         const uint32_t sub=m==BG_TUBA?w->throat:w->second;
         const int32_t phase=bg_sine_q15(w->phase-2u*sub);
@@ -2076,6 +2092,8 @@ static BG_COMPACT void interact(bg_wind *w){
          * common beat when several bowed voices share the same pitch. */
         w->pull=bg_scale(step,(m==BG_VIOLIN?463:-733)+w->motion.edge/128);
     }else if(m==BG_RECORDER||m==BG_PANFLUTE){
+        if(m==BG_RECORDER) /* half a period to cross, less when blown harder */
+            w->own_way.jet.goal=lim((int32_t)((UINT32_C(0x80000000)/w->step)*(uint32_t)(36000*64/(12500+w->pressure))*2u),256,(BG_JET-2)*256);
         w->gust=w->gust*1664525u+1013904223u;
         target=bg_scale((int32_t)(w->gust>>16)-32768,w->pressure);
     }else if(m==BG_SITAR){
@@ -2127,6 +2145,13 @@ static BG_COMPACT void conduct(bg_wind *w){
         const int32_t pitch=(int32_t)w->step+((int32_t)s->pitch-(int32_t)w->step)*(int32_t)(i+1)/4;
         const uint32_t step=(uint32_t)(((int64_t)pitch*ratio)>>14);
         p->step=step*2u;
+        if(w->model==BG_STEEL_SHEET||w->model==BG_SINGING_BOWL){
+            /* Duffing: a flat plate stiffens as it bends further, a domed one gives way, and
+             * the thinnest does most. Pitch comes home as they fade; the energy only falls. */
+            static const int16_t bend[2][3]={{700,-420,230},{1500,-1100,2600}};
+            const int32_t far=lim(p->level/60,0,32767);
+            p->step+=(uint32_t)bg_scale((int32_t)p->step,mul(mul(far,far),bend[w->model==BG_STEEL_SHEET][i]));
+        }
         const int32_t seat=lim((morph-(int32_t)i*5600)*3,0,32767);
         const int32_t band=lim((INT32_C(805306368)-(int32_t)step)/4096,0,32767);
         if(modal){
@@ -2161,7 +2186,11 @@ static BG_COMPACT void conduct(bg_wind *w){
         /* Equal and opposite transfer between neighbouring velocity states. */
         for(unsigned i=1;i<3;i++){
             bg_player *a=&s->player[i-1],*b=&s->player[i];
-            const int32_t t=bg_scale(a->x-b->x,32+s->link/8+(pick?w->exchange/16:0));
+            int32_t give=32+s->link/8+(pick?w->exchange/16:0);
+            /* What lies further apart in pitch hands over less. */
+            const int32_t apart=(int32_t)(mag((int32_t)(b->step-a->step))/(int32_t)(a->step/8u+1u));
+            give=give*8/(8+lim(apart,0,64));
+            const int32_t t=bg_scale(a->x-b->x,give);
             a->x-=t;b->x+=t;
         }
     }

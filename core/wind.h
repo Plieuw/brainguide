@@ -3,6 +3,7 @@
 #define BRAINGUIDE_WIND_H
 #include "sine.h"
 #include "organism.h"
+#include "../dsp/lively.h"
 #include "../dsp/vector_waveguide.h"
 #include "../dsp/resonator.h"
 #include "../dsp/string_tail.h"
@@ -118,6 +119,8 @@ typedef struct {
     int32_t flex[2];
     int32_t pull,exchange;
     int32_t strike,stroke;
+    union {bg_lip lip;bg_grip grip;bg_jet jet;} own_way; /* what moves by itself, see dsp/lively.h; one per model */
+    int32_t woken;            /* how much of it is heard, Q15: 0 for the plain instrument */
     bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */
     /* Material state: loop damping, released gain and string stiffness. */
