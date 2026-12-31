@@ -480,8 +480,12 @@ The display only knows on and off, so grey is printed as in a newspaper: a raste
 eight by eight dots gives fifty shades. Bodies are lit from the left above as if they
 were round, hollows (the lip of the lamprey, the throat) on the other side, and the
 light goes up with the loudness. The raster travels with the animal, so it does not crawl.
-What is made of threads (roots, fern, feather, mycelium) has no body to shade, and the
-tadpoles stay solid.
+Everybody is made of something and shines as that does (`lit()` in `ui/vector_display.c`):
+wet skin has a glint (anemone, heart, manta, liberty caps), what is clear is bright along
+its edge (jellyfish, diatom, paramecium, amoeba, cell), a moth is furry, an earthworm has
+rings, a tortoise plates, a beetle is polished, and the fish shows its flesh as an x-ray
+does. Pipes and stalks are round. Soil and ground are the only greys that do not answer to
+loudness. The small tadpoles stay solid.
 
 ### Who goes along
 
@@ -497,8 +501,8 @@ of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a 
 Roots, the stirrup bone at Cochlea, mites at Feather and Mycelium, a caterpillar at Moth, a
 chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, a grasshopper at
 Dandelion, a bee at Sunflower, a second dung beetle at Beetle and a ladybird at
-Tendril. When the processor is busy the picture gives way first: no greys, no small copy, no
-visitor and fewer frames, long before anything of the sound does. They stay away from the settings pages and never cover a word.
+Tendril. When the processor is busy the picture gives way first: no small copy, no
+visitor and fewer frames, but the greys stay, long before anything of the sound does. They stay away from the settings pages and never cover a word.
 
 ### Opening film
 

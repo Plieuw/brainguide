@@ -17,7 +17,7 @@ static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
     if(u->count>=limit)return;
     bg_ui_segment *s=&u->line[u->count++];
     s->x0=(int16_t)lim(p.x,-4000,6000);s->y0=(int16_t)lim(p.y,-4000,6000);
-    s->x1=(int16_t)lim(q.x,-4000,6000);s->y1=(int16_t)lim(q.y,-4000,6000);s->gap=(uint8_t)gap;s->light=(uint8_t)(24+u->energy/820+u->hit/1400);
+    s->x1=(int16_t)lim(q.x,-4000,6000);s->y1=(int16_t)lim(q.y,-4000,6000);s->gap=(uint8_t)gap;s->wide=0;
 }
 /* The whole picture bends with the force of playing: small and still when barely
  * touched, thrown about by a travelling wave when it is too much. */
@@ -144,7 +144,7 @@ static void channel(const view *v,pt a,pt a1,pt b,pt b1){ /* a to b on one side,
     bg_ui *const u=v->u;if(u->count>=BG_UI_SEGMENTS)return;
     a=pulled(v,a);a1=pulled(v,a1);b=pulled(v,b);b1=pulled(v,b1);
     if(a1.x+b1.x<a.x+b.x){pt q=a;a=a1;a1=q;q=b;b=b1;b1=q;}
-    add(u,BG_UI_SEGMENTS,a,b,STRIP);u->line[u->count-1u].light=(uint8_t)lim((a1.x-a.x+b1.x-b.x)/(2*PX),0,255);
+    add(u,BG_UI_SEGMENTS,a,b,STRIP);u->line[u->count-1u].wide=(uint8_t)lim((a1.x-a.x+b1.x-b.x)/(2*PX),0,255);
 }
 static void line(const view *v,pt p,pt q,unsigned gap){add(v->u,BG_UI_SEGMENTS,pulled(v,p),pulled(v,q),gap);}
 /* ----------------------------------------------------------- drawing --- */
@@ -153,11 +153,16 @@ static void line(const view *v,pt p,pt q,unsigned gap){add(v->u,BG_UI_SEGMENTS,p
 #define ERASE 3u
 /* A screen of one bit prints grey as a newspaper does, in a raster: fifty shades out of
  * eight by eight dots. Bodies are lit from the left above, as if they were round, and
- * louder playing turns the light up. GREY + 0..15 is a row, from the top of the body
- * to its foot; GREY + 16 and on is a hollow, lit on the other side. */
-#define GREY 4u
-#define ROUND GREY
-#define HOLLOW (GREY+16u)
+ * louder playing turns the light up. Each is made of something, and shines as that does:
+ * see lit(). A row of it has the height in the body where its second y would be, from
+ * -255 at the top to 255 at the foot. */
+enum {GREY=4,ROUND=GREY,HOLLOW /* lit on the other side */,WET,GLASS /* you look through the middle, not along the edge */,GHOST,FUR,RINGED,CHITIN,SCALES,WOOD,SOIL,GROUND,LAST_GREY};
+/* What the skin of each is. */
+static const uint8_t skins[BG_ALL_MODELS+1u]={
+    ROUND,RINGED,GLASS,WET,GLASS,ROUND,GLASS,WET,HOLLOW,WET,
+    ROUND,WET,WOOD,ROUND,GHOST,GHOST,FUR,GLASS,GLASS,ROUND,
+    WET,ROUND,SCALES,ROUND,ROUND,WET,FUR,WET,CHITIN,ROUND,WET};
+static int printed(const bg_ui_segment *s){return s->gap>=GREY&&s->gap<LAST_GREY;}
 static void curve(const view *v,const pt *p,int32_t n,int closed,unsigned gap){
     const pt first=pulled(v,p[0]);pt was=first;
     for(int32_t i=1;i<n;++i){const pt q=pulled(v,p[i]);add(v->u,BG_UI_SEGMENTS,was,q,gap);was=q;}
@@ -193,9 +198,8 @@ static void inside(const view *v,const pt *q,int32_t n,unsigned gap){
     pt p[56];int32_t top=1700,low=-600;const int32_t first=gaits[v->u->model].down?-600:0,last=gaits[v->u->model].down?1700:1024;
     if(n>56)n=56;
     for(int32_t i=0;i<n;++i){p[i]=pulled(v,q[i]);if(p[i].y<top)top=p[i].y;if(p[i].y>low)low=p[i].y;}
-    const int32_t all=low-top;if(gap>=GREY&&(all<9*PX||v->u->plain))gap=ERASE; /* too small for shades, or no time */
+    const int32_t all=low-top;if(gap>=GREY&&all<7*PX)gap=ERASE; /* too small for shades */
     for(int32_t y=lim(top,first,last)/PX*PX;y<=low&&y<last;y+=PX){
-        const unsigned how=gap<GREY?gap:gap+(unsigned)lim((y-top)*16/all,0,15);
         int32_t x[6];int32_t k=0;
         for(int32_t i=0;i<n;++i){
             const pt a=p[i],b=p[(i+1)%n];
@@ -204,15 +208,16 @@ static void inside(const view *v,const pt *q,int32_t n,unsigned gap){
             while(j&&x[j-1]>at){x[j]=x[j-1];--j;}
             x[j]=at;
         }
-        for(int32_t i=0;i+1<k;i+=2)add(v->u,BG_UI_SEGMENTS,(pt){x[i],y},(pt){x[i+1],y},how);
+        for(int32_t i=0;i+1<k;i+=2)add(v->u,BG_UI_SEGMENTS,(pt){x[i],y},(pt){x[i+1],gap<GREY?y:lim((y-top)*510/all-255,-255,255)},gap);
     }
 }
 static void hide(const view *v,const pt *q,int32_t n){inside(v,q,n,ERASE);}
-static void shade(const view *v,const pt *q,int32_t n){inside(v,q,n,ROUND);}
+static void shade(const view *v,const pt *q,int32_t n){inside(v,q,n,skins[v->kind]);}
 static void body(const view *v,const pt *p,int32_t n,unsigned gap){shade(v,p,n);curve(v,p,n,1,gap);}
 static pt oval(pt c,int32_t rx,int32_t ry,int32_t a){return (pt){c.x+rc(rx,a),c.y+rs(ry,a)};}
 static void round_(const view *v,pt c,int32_t rx,int32_t ry,int32_t n,int fill,unsigned gap){
     pt p[32];for(int32_t i=0;i<n;++i)p[i]=oval(c,rx,ry,i*TURN/n);
+    if(fill==4){inside(v,p,n,gap);return;}
     if(fill==1)shade(v,p,n);else if(fill==2)hide(v,p,n);else if(fill==3)inside(v,p,n,HOLLOW);
     curve(v,p,n,1,gap);
 }
@@ -246,7 +251,12 @@ static void tube(const view *v,pt p,int32_t a,int32_t len,int32_t bend,int32_t w
 /* ------------------------------------------------------- what breathes --- */
 /* The floor they stand on: its far edge, then pebbles that grow as they come near.
  * It never moves. Tufts of grass on land, none under water. */
+/* A stretch of earth from one side to the other. */
+static void earth(const view *v,int32_t top,unsigned made){
+    for(int32_t y=top;y<64*PX;y+=PX)add(v->u,BG_UI_SEGMENTS,(pt){0,y},(pt){127*PX,(y-top)*510/(64*PX-top)-255},made);
+}
 static void ground(const view *v,int32_t seed,int tufts){
+    earth(v,FLOOR-62,GROUND);
     for(int32_t i=0;i<16;++i)line(v,(pt){i*137,FLOOR-70+rs(14,seed+i*9000)},(pt){i*137+137,FLOOR-70+rs(14,seed+i*9000+9000)},i&1?1:0);
     for(int32_t i=0;i<16;++i){
         const int32_t k=(i*7+seed)%16,y=FLOOR-46+i*7,x=k*131+30+(seed+i*37)%60,w=8+i*2;
@@ -447,12 +457,12 @@ static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in 
         apart(v);
         if(big){
             pt all[16];for(int32_t i=0;i<8;++i){all[i]=up[i];all[15-i]=dn[i];}
-            inside(v,all,16,0);
+            inside(v,all,16,GHOST);curve(v,all,16,1,0);
         }
         curve(v,spine,n,0,0);
         pt p[14];const int32_t round=big?14:8;
         for(int32_t i=0;i<round;++i){const int32_t a=i*TURN/round;p[i]=AT(rc(L*(C(a)<0?115:100)/100,a),rs(w*(C(a)>12000?90:100)/100,a));}
-        inside(v,p,round,0);
+        inside(v,p,round,big?WET:0);if(big)curve(v,p,round,1,0);
         if(big)for(int32_t q=-1;q<2;q+=2){ /* two eyes on top */
             const pt e=AT(L*42/100,q*w*50/100);
             for(int32_t y=0;y<2;++y)add(v->u,BG_UI_SEGMENTS,pulled(v,(pt){e.x-8,e.y-8+y*PX}),pulled(v,(pt){e.x+8,e.y-8+y*PX}),ERASE);
@@ -462,7 +472,7 @@ static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in 
 }
 static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey */
     const int32_t R=470+v->h/2+v->e/2,in=90+v->e+v->hit+v->m/3;
-    round_(v,(pt){CX,CY},R*3/2,R,32,3,0);round_(v,(pt){CX,CY},R*3/2-70,R-56,32,2,2);
+    round_(v,(pt){CX,CY},R*3/2,R,32,3,0);round_(v,(pt){CX,CY},R*3/2-70,R-56,32,4,GHOST); /* down it gets dark */
     for(int32_t r=0;r<4;++r){
         const int32_t n=22-r*4,q=in+(R-60-in)*(4-r)/4;
         for(int32_t i=0;i<n;++i){ /* rows of teeth that turn against each other */
@@ -532,7 +542,7 @@ static void rings_of_age(const view *v){ /* Cello: a cut through a tree */
             int32_t knot=(C(d)-13500)*(80+v->t)/3000;if(knot<0)knot=0;
             const int32_t k=R+knot*r/9+rs(6+r*(12+v->b/9)/4,a*3+r*900)+bark;p[i]=(pt){c.x+rc(k*3/2,a),c.y+rs(k,a)};
         }
-        if(r==9)hide(v,p,30);
+        if(r==9)shade(v,p,30);
         curve(v,p,30,1,r==9||r%3==1?0:r%3?1:2);
     }
     for(int32_t i=0;i<3;++i){const int32_t a=i*21000+9000+v->t*20;line(v,(pt){c.x+rc(100,a),c.y+rs(66,a)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)},0);line(v,(pt){c.x+rc(700,a-500),c.y+rs(470,a-500)},(pt){c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)},0);}
@@ -544,6 +554,7 @@ static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_
     branch(v,q,a+open+rs(1200,seed*6007),len*(74-seed%3*5)/100,depth-1,open,seed*3+2,sway);
 }
 static void roots(const view *v){ /* Contrabass: roots that look for depth */
+    earth(v,10*PX,SOIL);
     for(int32_t x=0;x<16;++x){const int32_t y=150+rs(16,x*9000);line(v,(pt){x*137,y},(pt){x*137+137,150+rs(16,(x+1)*9000)},0);line(v,(pt){x*137+40,y},(pt){x*137+20+rs(20+v->b/4,x*7000+(int32_t)v->a*3),y-60-(x*29)%50-v->b/5},0);}
     for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20);
     for(int32_t i=0;i<9;++i)grain(v,(pt){100+(i*463)%1900,300+(i*271)%680});
@@ -556,7 +567,7 @@ static void cochlea(const view *v){ /* Sitar: the snail shell in the ear */
         if(i%once==0&&n-i>8){ /* every turn lies on top of the one before */
             pt wall[32];int32_t k=0;
             for(;k<32&&k<=once&&i+k<=n;++k){const int32_t a=8000+(int32_t)(((int64_t)turns*(i+k))/n)+rs(500,(int32_t)v->a),R=560-(i+k)*480/n;wall[k]=(pt){940+rc(R*13/10,a),CY+20+rs(R*4/5,a)};}
-            hide(v,wall,k);
+            shade(v,wall,k);
         }
         const int32_t a=8000+(int32_t)(((int64_t)turns*i)/n)+rs(500,(int32_t)v->a),R=560-i*480/n,w=130-i*96/n+v->m/8,buzz=rs((n-i)*(v->e+10+v->b/4)/90,i*13000-(int32_t)v->a*20);
         const pt p={940+rc(R*13/10,a),CY+20+rs(R*4/5,a)},q={940+rc((R-w)*13/10+buzz,a),CY+20+rs((R-w)*4/5+buzz,a)};
@@ -567,6 +578,14 @@ static void cochlea(const view *v){ /* Sitar: the snail shell in the ear */
 }
 static void feather(const view *v){ /* Mandolin: a feather, its barbs in pairs */
     pt p={90,900};int32_t a=61200+rs(500,(int32_t)v->a*2);
+    for(int32_t s=-1;s<2;s+=2){ /* what the barbs make together */
+        pt all[30],r=p;int32_t b=a;for(int32_t i=0;i<30;++i){
+            b-=24-v->m/5;r=(pt){r.x+rc(66,b),r.y+rs(66,b)};if(i&1)continue;
+            const int32_t len=i>3?rs(330+v->h,(i-3)*32768/29)*(s<0?96:74)/100:0,d=b+s*(8200+v->t*25);
+            all[i/2]=r;all[29-i/2]=(pt){r.x+rc(len,d),r.y+rs(len,d)};
+        }
+        shade(v,all,30);
+    }
     for(int32_t i=0;i<31;++i){
         a-=24-v->m/5;const pt q={p.x+rc(66,a),p.y+rs(66,a)};line(v,p,q,0);
         if(i>4)for(int32_t s=-1;s<2;s+=2){
@@ -626,6 +645,7 @@ static void mitosis(const view *v){ /* Singing Bowl: one cell becoming two */
     for(int32_t s=0;s<2;++s)for(int32_t i=0;i<8;++i){const pt c=s?r:l;const int32_t a=i*8192;line(v,(pt){c.x+rc(24,a),c.y+rs(24,a)},(pt){c.x+rc(70+v->m/4,a),c.y+rs(70+v->m/4,a)},0);}
 }
 static void mycelium(const view *v){ /* Gravity Harp: threads under the forest */
+    earth(v,0,SOIL);
     static const int8_t at[11][2]={{-54,16},{-38,-14},{-22,10},{-14,-22},{-2,22},{2,-4},{18,14},{22,-20},{38,2},{50,-18},{54,20}};
     static const uint8_t tie[17][2]={{0,1},{0,2},{1,2},{1,3},{2,4},{2,5},{3,5},{3,7},{4,5},{4,6},{5,7},{5,6},{6,8},{7,8},{7,9},{8,9},{8,10}};pt p[11];
     for(int32_t i=0;i<11;++i)p[i]=(pt){CX+at[i][0]*PX*(100+v->h/4)/100+rs(26,(int32_t)v->a*2+i*7000),CY+at[i][1]*PX+rs(26+v->e/2,(int32_t)v->a*3+i*11000)};
@@ -658,6 +678,10 @@ static void heart(const view *v){ /* Kick: a heart */
 static void fishbone(const view *v){ /* Snare: a skeleton, ribs that rattle */
     pt c[17];
     for(int32_t i=0;i<17;++i)c[i]=(pt){420+i*82,CY+rs(40+v->e/2,i*3000-(int32_t)v->a*5)+height(v,i/2,4)*2};
+    {   /* and the flesh there was, as an x-ray shows it */
+        pt q[24];for(int32_t i=0;i<12;++i){const int32_t n=i*14/11,w=60+rs(300+v->h*2/3,5000+i*2450);q[i]=(pt){c[n].x,c[n].y-w};q[23-i]=(pt){c[n].x,c[n].y+w};}
+        inside(v,q,24,GHOST);
+    }
     curve(v,c,17,0,0);
     for(int32_t i=1;i<16;++i){
         const int32_t len=(380-i*21+v->h)*(i<3?80:100)/100,shake=rs((10+v->hit+v->e/2)*(100+v->b)/90,i*21000+(int32_t)v->a*19),b=9500+v->t*28;
@@ -728,6 +752,7 @@ static void dandelion(const view *v){ /* Crash: a seed head that lets go */
         for(int32_t i=0;i<5;++i)channel(v,q[0][i],q[1][i],q[0][i+1],q[1][i+1]);
         curve(v,q[0],6,0,0);curve(v,q[1],6,0,0);
     }
+    round_(v,c,300+v->h/2,300+v->h/2,24,4,GLASS);
     for(int32_t i=0;i<46;++i){
         const int32_t a=i*TURN/46,far=(i*11)%17,h=rim(v,a,380);
         int32_t go=(v->e/2+v->hit*2)*(far>5?far:3)/9+(v->m+100)*(far>14)*2;go=lim(go,0,700);
@@ -767,7 +792,7 @@ static void toadstool(const view *v){ /* Ride: liberty caps in the grass, and th
 }
 static void sunflower(const view *v){ /* Tam tam: seeds in their spirals */
     const int32_t turn=24971+v->t*2;
-    for(int32_t i=0;i<13;++i){const int32_t a=i*TURN/13+rs(900,(int32_t)v->a*2),l=(170+v->m/2+v->e);const pt b={CX+rc(610,a-1700),CY+rs(410,a-1700)},e={CX+rc(610,a+1700),CY+rs(410,a+1700)},t={CX+rc(610+l*3/2,a+v->b*12),CY+rs(410+l,a+v->b*12)},in=mid((pt){CX,CY},mid(b,e,50),88);hide(v,(pt[4]){in,b,t,e},4);line(v,b,t,0);line(v,t,e,0);line(v,mid(b,e,50),mid(mid(b,e,50),t,70),1);}
+    for(int32_t i=0;i<13;++i){const int32_t a=i*TURN/13+rs(900,(int32_t)v->a*2),l=(170+v->m/2+v->e);const pt b={CX+rc(610,a-1700),CY+rs(410,a-1700)},e={CX+rc(610,a+1700),CY+rs(410,a+1700)},t={CX+rc(610+l*3/2,a+v->b*12),CY+rs(410+l,a+v->b*12)},in=mid((pt){CX,CY},mid(b,e,50),88);inside(v,(pt[4]){in,b,t,e},4,ROUND);line(v,b,t,0);line(v,t,e,0);line(v,mid(b,e,50),mid(mid(b,e,50),t,70),1);}
     round_(v,(pt){CX,CY},600,404,30,1,0);
     for(int32_t i=2;i<150;++i){
         int32_t root=8;while(root*root<i*256)root+=4;
@@ -963,7 +988,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->scene=u->count;
     int32_t left=9999,right=-9999,top=9999,low=-9999;
     for(const bg_ui_segment *s=u->line,*const end=s+u->count;s<end;++s)if(s->gap!=APART){
-        const int32_t x0=s->x0<s->x1?s->x0:s->x1,x1=s->x0<s->x1?s->x1:s->x0,y0=s->y0<s->y1?s->y0:s->y1,y1=s->y0<s->y1?s->y1:s->y0;
+        const int32_t x0=s->x0<s->x1?s->x0:s->x1,x1=s->x0<s->x1?s->x1:s->x0,y2=printed(s)?s->y0:s->y1,y0=s->y0<y2?s->y0:y2,y1=s->y0<y2?y2:s->y0;
         if(x0<left)left=x0;
         if(x1>right)right=x1;
         if(y0<top)top=y0;
@@ -991,20 +1016,42 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         add(u,all,(pt){96*PX,58*PX},(pt){x,58*PX},0);
     }
 }
+/* What a dot of a body sends back of the light, 65536 for all of it. k from side to
+ * side and h from top to foot, +-256; gx and gy stay with the body, for its texture. */
+static int32_t rough(int32_t gx,int32_t gy){uint32_t n=(uint32_t)gx*374761393u+(uint32_t)gy*668265263u;n=(n^n>>13)*1274126177u;return (int32_t)(n>>24)-128;}
+#define EDGE() (hh+(k*k>>8)*((65536-hh)>>8))                          /* how near the edge, squared */
+static inline int32_t lit(unsigned made,int32_t k,int32_t h,int32_t hh,int32_t gx,int32_t gy){
+    if(made==SOIL)return 6000-h*20+rough(gx,gy)*34;
+    if(made==GROUND)return 11000+h*34-(k*k>>3)+rough(gx,gy)*36;       /* lit in the middle */
+    if(made==WOOD)return 10000+((EDGE()*9>>16)&1)*8000+rough(gx,gy)*24-k*14;
+    if(made==GHOST){const int32_t r=EDGE()>>8;return r*r*3/8+2500-(h+k)*18;}
+    int32_t y=38400-((hh+k*k)*75>>8)-h*130-k*110;
+    if(h+k>40){const int32_t r=EDGE();if(r>44000)y+=(r-44000)*3/4;}   /* what is around it lights its dark side a little */
+    if(made<=HOLLOW)return y;
+    if(made==FUR)return y+rough(gx,gy)*100;
+    if(made==SCALES)return y+(4-((gx+(gy&4))&7))*2300+(2-(gy&3))*2900;
+    const int32_t near_=4600-(k+100)*(k+100)-(h+110)*(h+110),glint=near_>0?near_*11:0;
+    if(made==WET)return y*9/8-5000+glint;
+    if(made==GLASS){const int32_t r=EDGE()>>8;return y/3+r*r*3/8+glint;}
+    if(made==RINGED)return y*9/8-3000+glint+(mag((gx&7)-4)-2)*5200;
+    return y*5/4-13000+glint*3/2+lim(2600-mag(h-(96-k/5))*70,0,2600)*9; /* CHITIN is polished: the sky, and the ground in it */
+}
+#undef EDGE
 /* A level row of a body: cleared, or printed in greys along it from one side to the
  * other. Only what is on the screen is worked out. */
-static void row(uint8_t *frame,const bg_ui_segment *s,int32_t x,int32_t x1,int32_t y,int32_t along,int32_t under){
+static void row(uint8_t *frame,unsigned made,int32_t h,int32_t light,int32_t x,int32_t x1,int32_t y,int32_t along,int32_t under){
     if(x>x1){const int32_t q=x;x=x1;x1=q;}
     const int32_t from=lim(x,0,128),to=lim(x1,-1,127),all=x1-x;
     uint8_t *at=&frame[(y>>3)*128+from],*const end=&frame[(y>>3)*128+to];const uint8_t bit=(uint8_t)(1u<<(y&7)),rest=(uint8_t)~bit;
-    if(s->gap==ERASE){for(;at<=end;++at)*at&=rest;return;}
-    const int32_t side=s->gap>=HOLLOW?-1:1,h=(((s->gap-(int32_t)GREY)%16)*34-255)*side,light=s->light;
+    if(made==ERASE){for(;at<=end;++at)*at&=rest;return;}
+    if(made>=SOIL)light=44;                        /* the earth does not mind how loud it is */
+    const int32_t side=made==HOLLOW?-1:1,step=all?side*131072/all:0;int32_t q=all?(from-x)*step-side*65536:0,dots[8];
     /* How far a dot is lit, times what the light is: it has to beat the raster. */
-    const int32_t base=150*(256-h*h/512)-h*130,step=all?side*131072/all:0;int32_t q=all?(from-x)*step-side*65536:0,dots[8];
     for(int32_t i=0;i<8;++i)dots[i]=(bg_raster(i-along,y-under)<<16)/light; /* it travels along, so it does not crawl */
+    const int32_t top=made>=SOIL?25000:INT32_MAX;h*=side;const int32_t hh=h*h; /* the earth is dark: most dots need no sum */
     for(int32_t i=from;at<=end;++i,++at,q+=step){
-        const int32_t k=q>>8,lit=base-(k*k*75>>8)-k*110;
-        *at=(uint8_t)(lit>dots[i&7]?*at|bit:*at&rest);
+        const int32_t dot=dots[i&7];
+        *at=(uint8_t)(dot<top&&lit(made,q>>8,h,hh,i-along,y-under)>dot?*at|bit:*at&rest);
     }
 }
 /* From x to x1, and from a row above y to a row below it, dark. */
@@ -1019,15 +1066,15 @@ static void dark(uint8_t *frame,int32_t x,int32_t x1,int32_t y){
 static int32_t place(int32_t x,int how){return ((how&2?2*CX-x:x)+8)>>4;}
 static void stroke(bg_ui *u,const bg_ui_segment *s,int32_t along,int32_t under,int how,const bg_ui_segment *here){
     uint8_t *const frame=u->frame;
+    const int32_t light=34+u->energy/740+u->hit/2000;
     int32_t x=place(s->x0,how)+along,y=((s->y0+8)>>4)+under;
-    const int32_t x1=place(s->x1,how)+along,y1=((s->y1+8)>>4)+under;const int clear=how&1;
+    const int32_t x1=place(s->x1,how)+along,y1=printed(s)?y:((s->y1+8)>>4)+under;const int clear=how&1;
     if(s->gap==APART)return;
     if((x<0&&x1<0&&s->gap!=STRIP)||(y<0&&y1<0)||(x>127&&x1>127)||(y>63&&y1>63))return;
     if(s->gap==STRIP){
         const int32_t up=y<y1?y:y1,low=y<y1?y1:y;if(up==low)return;
         for(int32_t r=lim(up,0,63);r<=low&&r<64;++r){
-            const int32_t l=x+(x1-x)*(r-y)/(y1-y),from=lim(l,0,128),to=lim(l+s->light,-1,127);uint8_t *at=&frame[(r>>3)*128];
-            for(int32_t i=from;i<=to;++i)at[i]&=(uint8_t)~(1u<<(r&7));
+            const int32_t l=x+(x1-x)*(r-y)/(y1-y);row(frame,s->wide<4u?ERASE:ROUND,-50,light,l,l+s->wide,r,along,under); /* a stalk or a pipe is round */
         }
         return;
     }
@@ -1036,7 +1083,7 @@ static void stroke(bg_ui *u,const bg_ui_segment *s,int32_t along,int32_t under,i
         const int16_t *const b=u->box;                  /* nothing there to clear */
         if(!here&&((x<b[0]&&x1<b[0])||(x>b[1]&&x1>b[1])||(y<b[2]&&y1<b[2])||(y>b[3]&&y1>b[3])))return;
     }
-    if(s->gap>=ERASE){if((uint32_t)y<64u)row(frame,s,x,x1,y,along,under);return;}
+    if(s->gap>=ERASE){if((uint32_t)y<64u)row(frame,s->gap,s->y1,light,x,x1,y,along,under);return;}
     const int32_t hx=here?place(here->x0,how)+along:-999,hy=here?((here->y0+8)>>4)+under:-999;
     if(clear&&y==y1&&(uint32_t)y<64u&&(mag(y-hy)>2||hx<(x<x1?x:x1)-2||hx>(x<x1?x1:x)+2)){dark(frame,(x<x1?x:x1)-1,(x<x1?x1:x)+1,y);return;}
     const int32_t dx=mag(x1-x),dy=-mag(y1-y),sx=x<x1?1:-1,sy=y<y1?1:-1;
@@ -1060,14 +1107,14 @@ static void young(bg_ui *u,const bg_ui_segment *s,int clear){
     const int32_t loop=(int32_t)(round_of(g)/STRIDE),behind=(int32_t)((u->path/STRIDE+(uint32_t)loop/2u)%(uint32_t)loop);
     bg_ui_segment p=*s;
     if(p.gap==1||p.gap==2||p.gap==APART)return;         /* no room for shading */
-    if(p.gap==STRIP)p.light=(uint8_t)(p.light*3/8);
+    if(p.gap==STRIP)p.wide=(uint8_t)(p.wide*3/8);
     const int32_t dx=p.x1-p.x0,dy=p.y1-p.y0;
     if(p.gap<ERASE&&(u->model==8u||u->model==22u)&&dx*dx+dy*dy<(u->model==8u?130*130:90*90)&&u->drawn%3u)return; /* nor for every tooth */
     const int32_t sway=rs(5*PX,(int32_t)(u->time*9u&65535u)),aside=g->across?g->down?0:sway+(u->model&1u?14*PX:-14*PX):sway+38*PX;
     #define SMALL(v,m) ((int16_t)(m+(v-m)*3/8))
-    p.x0=SMALL(p.x0,CX);p.x1=SMALL(p.x1,CX);p.y0=SMALL(p.y0,CY);p.y1=SMALL(p.y1,CY);
+    p.x0=SMALL(p.x0,CX);p.x1=SMALL(p.x1,CX);p.y0=SMALL(p.y0,CY);if(!printed(s))p.y1=SMALL(p.y1,CY);
     #undef SMALL
-    if(g->across){p.y0=(int16_t)(p.y0+aside);p.y1=(int16_t)(p.y1+aside);}else{p.x0=(int16_t)(p.x0+aside);p.x1=(int16_t)(p.x1+aside);}
+    if(g->across){p.y0=(int16_t)(p.y0+aside);if(!printed(s))p.y1=(int16_t)(p.y1+aside);}else{p.x0=(int16_t)(p.x0+aside);p.x1=(int16_t)(p.x1+aside);}
     for(int32_t at=behind;at>-loop;at-=loop)stroke(u,&p,g->across*at,g->across?g->down*(at*SLANT/ACROSS):g->down*at,clear,0);
 }
 /* From the back to the front: whoever was in the frame already, the small one, the one

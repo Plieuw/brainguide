@@ -2,7 +2,7 @@
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.20-96K`.
+the owner says so. Version string `GUIDE-0.21-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -204,7 +204,7 @@ real overflows in the grids.
 | What | Result |
 |---|---|
 | Image | 129 KB, 177 KB RAM |
-| Heaviest pair of blocks with reverb | per block 230,240 emulated instructions of 266,722 cycles (Dandelion), 219,080 in Mycelium (233,440 before GUIDE-0.20; older figures counted the controls twice); one display frame at most 440,000, in the foreground |
+| Heaviest pair of blocks with reverb | per block 229,360 emulated instructions of 266,722 cycles (Moth), 220,200 in Mycelium (233,440 before GUIDE-0.20; older figures counted the controls twice); one display frame at most 440,000, in the foreground |
 | Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switched off above 90 then, above 96 now. Before the savings of GUIDE-0.20 the owner read 97 at times in Mycelium; not read again since |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
@@ -226,8 +226,9 @@ late, `lighten` in `main.c` puts one thing aside at a time: most of the picture,
 notes, the feedback points and the partner, the network, and last of all the reverb (the
 display says REVERB OFF). Drawing runs behind the sound but pushes its code out of the
 cache, so that every block takes longer; the emulation does not see that. The owner lost
-the reverb of 0.14 to a busy picture. So from 88 percent on the picture leaves out greys,
-the small companion and visitors and draws fewer frames. They
+the reverb of 0.14 to a busy picture. So from 88 percent on the picture leaves out
+the small companion and visitors and draws fewer frames. Until GUIDE-0.21 it left out the
+greys too, so the owner hardly saw them on the heavy models; they evict no more than lines do. They
 come back when it has stayed under 94 for a while, or with the next model. In 0.13 the
 reverb went second, after one peak, and came back only under 78, which a heavy model
 never is: the owner heard it go too soon. Hold BANK to read the load.

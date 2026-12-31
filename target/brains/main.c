@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.20-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.21-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -610,7 +610,8 @@ int bg_display_service(void){
         rinse=0;wind.space=0;bg_space_init(&space);eased=0;wind.space=&space;
     }
     /* Whatever is drawn pushes the sound out of the cache, so the picture gives way
-     * long before the sound does: no guest, greys or small one, and fewer frames. */
+     * long before the sound does: no guest or small one, and fewer frames. The greys
+     * stay: they are more work here, but push no more out than the lines do. */
     static uint32_t since;
     if(busy>BLOCK_CYCLES/100u*88u||lighter){plain=1;since=halves;}
     else if(plain&&halves-since>4500u)plain=0;                      /* three easy seconds */

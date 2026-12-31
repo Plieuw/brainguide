@@ -18,11 +18,11 @@ typedef struct {
     int16_t space[5];    /* size, tone, decay, mix, glissando, 0..32767 */
     int16_t effort;      /* below zero barely touched, above it overblown; +-32767 */
     const int8_t *surface; /* 81 heights of a struck solid, or zero */
-    uint8_t plain;       /* no time to spare: no greys and no small one */
+    uint8_t plain;       /* no time to spare: no small one */
     int16_t gill;        /* the organ in the feedback, see bg_wind_gill */
     uint8_t gliss;       /* what this model does for a glissando: nothing, slide, half tones */
 } bg_ui_input;
-typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,light;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey, 254 a thread begins, 255 clears between two lines */
+typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,wide;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey, with the height in the body for y1, 254 a thread begins, 255 clears between two lines */
 typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
