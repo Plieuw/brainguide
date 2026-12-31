@@ -41,7 +41,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* tortoise: slow, heavy, and in no hurry to stop */ {{{BG_S_SHELL,BG_CURLED,0,-26},{BG_S_RING,BG_GROW,0,22},{BG_S_ROOM,BG_WAVE,5,20}},0,0},
  /* flytrap: snap, a smaller mouth, and then it slowly opens again */ {{{BG_S_SHELL,BG_FLINCH,0,-34},{BG_S_AIR,BG_FLINCH,0,30},{BG_S_BRIGHT,BG_CURLED,0,20}},0,0},
  /* dandelion: seeds leave in gusts */ {{{L,BG_FLOW,8,24},{BG_S_AIR,BG_FLOW,5,26},{BG_S_BRIGHT,BG_CURLED,0,18}},0,0},
- /* toadstool: spores drift down */ {{{BG_S_WIRES,BG_RISE,3,30},{L,BG_RISE,3,-16},{BG_S_AIR,BG_WAVE,3,18}},0,0},
+ /* toadstool: dances, and hops after every stroke */ {{{BG_S_ROOM,BG_WAVE,6,50},{BG_S_SHELL,BG_WAVE,3,40},{L,BG_WAVE,6,14}},2,62},
  /* sunflower: opens towards the light */ {{{BG_S_BRIGHT,BG_CURLED,0,-34},{L,BG_WAVE,2,16},{BG_S_AIR,BG_GROW,0,24}},0,0},
  /* manta: wing beats */ {{{L,BG_GULP,4,55},{BG_S_AIR,BG_GULP,4,28},{BG_S_SHELL,BG_WAVE,4,24}},0,0},
  /* beetle: six feet after every knock */ {{{BG_S_SHELL,BG_FLINCH,0,26},{BG_S_AIR,BG_WAVE,8,18},{BG_STILL,BG_STILL,0,0}},3,45},

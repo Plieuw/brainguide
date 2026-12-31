@@ -62,7 +62,7 @@ Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
 
 ## Folds inside one cycle
 
-Nine models fold their wave (`dsp/fold.c`). The shaper keeps track of how high the last
+Fourteen models fold their wave (`dsp/fold.c`). The shaper keeps track of how high the last
 cycle came and how long it lasted, and only works within that. A held note therefore
 stays exactly periodic: its own partials change, nothing else is added, soft and loud
 fold alike, and it does not get higher than it was.
@@ -74,9 +74,14 @@ fold alike, and it does not get higher than it was.
 | Diatom | turns back at its own height | in front | HARMONICS |
 | Paramecium | turns back at its own height | in the feedback | MORPH |
 | Lamprey | turns back at its own height | in front | FM |
+| Vocal Folds | turns back at its own height | in front | FM |
 | Fern | the cycle is read forward and back, three times | in front | FM |
 | Neuron | turns back at its own height | in front | HARMONICS |
+| Amoeba | the wave points out which part of its own cycle is heard | in front | MORPH |
 | Flytrap | the cycle is read forward and back, twice | in front | MORPH |
+| Dandelion | turns back at its own height | in front | TIMBRE |
+| Toadstool | the wave points out which part of its own cycle is heard | in front | MORPH |
+| Manta | turns back at its own height | in front | HARMONICS |
 | Tendril | the cycle is read forward and back, three times | in the feedback | FM |
 
 All are closed with the knob at noon. Under heavy load they close

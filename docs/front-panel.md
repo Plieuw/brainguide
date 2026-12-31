@@ -49,8 +49,8 @@ instrument its physics comes from.
 | Fishbone | snare | Drum | Stick | Ring | Wires | coated skin | steel |
 | Tortoise | tom | Shell | Mallet | Ring | Bend | skin | maple |
 | Flytrap | tabla | Paste | Finger | Ring | Palm | loaded skin | copper |
-| Dandelion | crash | Alloy | Stick | Swell | Sizzle | thin bronze | air |
-| Toadstool | ride | Bell | Stick | Ring | Rivets | thick bronze | air |
+| Dandelion | crash | Petals | Fold | Seed | Wind | thin bronze | air |
+| Toadstool | rubber mallet on soft wood: boing | Hat | Boing | Trip | Hop | soft wood | cap |
 | Sunflower | tam tam | Bronze | Mallet | Swell | Crawl | hammered bronze | air |
 | Manta | steel sheet | Flex | Hand | Thunder | Rattle | sheet steel | air |
 | Beetle | anvil | Block | Hammer | Ring | Chain | forged iron | oak |
@@ -95,8 +95,8 @@ half in Neuron, Heart and Fishbone and at three eighths in Amoeba, Flytrap, Mant
 | Fishbone | Dice | Noise |
 | Tortoise | Dice | Shift |
 | Flytrap | Dice | Env |
-| Dandelion | Dice | Ring mod |
-| Toadstool | Dice | Shift |
+| Dandelion | Dice | Env |
+| Toadstool | Dice | Ring mod |
 | Sunflower | Dice | LFO |
 | Manta | Drift | Noise |
 | Beetle | Dice | Env |
@@ -289,7 +289,7 @@ that climb or sink, FM drives the instrument from inside.
 
 ### Gills
 
-Fourteen creatures that leave the processor time for it have one organ in the way
+Fifteen creatures that leave the processor time for it have one organ in the way
 back of this network. Every round trip passes it. It moves with loudness, by itself
 and with one knob, and gives nothing extra, so the loop stays as safe as it was. The
 drawing of eight of them shows how far it is open.
@@ -308,6 +308,7 @@ drawing of eight of them shows how far it is open.
 | Fishbone | Comb, wider when loud | HARMONICS | |
 | Tortoise | Hollow band-pass | HARMONICS | |
 | Flytrap | Low-pass that closes when loud | TIMBRE | the trap |
+| Toadstool | Loop length sways, and lingers | MORPH | |
 | Beetle | High-pass that lifts | MORPH | the wing cases |
 | Tendril | Echo, 142 ms | HARMONICS | |
 
@@ -441,10 +442,18 @@ Lamprey and Tortoise lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
 when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and LEVEL sets how far apart: quiet is one lump, loud is all over the pond. What has roots, or is part of somebody, stays.
 
-What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
-Cochlea and Flytrap stand on a floor or their own foot, Fern, Dandelion and Toadstool (a group of
-liberty caps) rise from the edge of the picture without any ground, Roots hang from the soil and Tendril
-holds on to its stem. They bend more the further they are from there.
+What is rooted has a foot that never moves, however LEVEL is modulated: Anemone and
+Cochlea stand on their own foot, Flytrap in the soil, Fern, Dandelion and Toadstool (a
+group of liberty caps) rise from the edge of the picture without any ground, Roots hang
+from the soil and Tendril holds on to its stem. They bend more the further they are from there.
+
+Dandelion is a flower that the knobs grow (FREQ leaves it alone). MORPH ripens it: a bud,
+a flower at noon, then it shuts and comes back as a seed head that lets go. TIMBRE shuts the
+florets for the night or curls them right back, and folds the wave in the same way; on a
+seed head it folds the little umbrellas. HARMONICS is the size, FM the wind.
+
+Toadstool is the odd one out on purpose, in the picture and in the sound: a family of
+hats that dances, and a bar that bends up when it is hit and hops twice more.
 
 ### How they move
 
@@ -486,7 +495,7 @@ wet skin has a glint (anemone, heart, manta, liberty caps), what is clear is bri
 its edge (jellyfish, diatom, paramecium, amoeba, cell), a moth is furry, an earthworm has
 rings, a tortoise plates, a beetle is polished, and the fish shows its flesh as an x-ray
 does. Pipes and stalks are round. Soil and ground are the only greys that do not answer to
-loudness. The small tadpoles stay solid.
+loudness. Near tadpoles are pale with two dark eyes, those further down are dim.
 
 ### Everybody's own pace
 

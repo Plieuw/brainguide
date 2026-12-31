@@ -109,7 +109,7 @@ int main(void){
     }
     /* What is rooted keeps its foot still, however LEVEL is moved. */
     {
-        static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,58,48,3},{10,48,58,12,3},{13,0,9,128,1},{23,54,58,18,3},{24,59,59,10,2},{25,46,61,12,3},{29,14,26,6,16}};
+        static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,61,48,3},{10,48,58,12,3},{13,0,9,128,1},{23,54,58,18,3},{24,59,61,10,2},{25,46,61,12,3},{29,14,26,6,16}};
         for(unsigned r=0;r<sizeof foot/sizeof foot[0];++r){
             bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0,0,0};
             bg_ui_init(&u);frames(&in,70);memcpy(keep[0],u.frame,1024);unsigned on=0,off=0;

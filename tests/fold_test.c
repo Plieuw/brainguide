@@ -62,5 +62,5 @@ int main(void){
         }
         if(most){printf("%s %d%%  ",bg_wind_info(m)->name,most*100/32767);if(w.own.fold.how)++front;else ++inside;}
     }
-    printf("\n%u in front of the network, %u inside it. Fold tests passed.\n",front,inside);assert(front==6u&&inside==3u);
+    printf("\n%u in front of the network, %u inside it. Fold tests passed.\n",front,inside);assert(front==11u&&inside==3u);
 }

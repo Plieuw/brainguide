@@ -80,7 +80,7 @@ int bg_vector_set_angle(bg_vector_mesh *m,unsigned edge,int16_t angle){
 /* Keep ramp setup compact on the module. Audio-rate advancement stays hot. */
 #if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
 #pragma GCC push_options
-#pragma GCC optimize("Os")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
 #endif
 int bg_vector_morph_angles(bg_vector_mesh *m,const int16_t *angle,uint16_t frames){
     if(!m||!m->count||(m->edges&&!angle))return 0;

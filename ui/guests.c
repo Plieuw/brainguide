@@ -1,8 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#ifdef __arm__
-#pragma GCC optimize("Os")
-#endif
-#pragma GCC optimize("Os") /* room for the sound */
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops") /* room for the sound */
 #include "guests.h"
 #include "canvas.h"
 /* Who comes to have a look at you, in three dimensions: x along the body with the

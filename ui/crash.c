@@ -1,4 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#ifdef __arm__
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
+#endif
 #include "crash.h"
 /* 5 x 7, a byte per column, bit 0 on top: 0 to 9, then A to Z. */
 static const uint8_t glyph[36][5]={

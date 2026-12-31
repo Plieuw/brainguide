@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#pragma GCC optimize("Os") /* room for the sound */
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops") /* room for the sound */
 #include "keep.h"
 #define PART 20u /* bytes of the calibration in a piece */
 /* A piece: "BGS" or "BGC" and a number, 26 bytes, and a check over all of it. */

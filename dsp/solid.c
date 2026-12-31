@@ -24,7 +24,7 @@ static const bg_solid_info about[BG_SOLID_MODELS]={
     {"Tortoise",      110000,"skin","maple"},
     {"Flytrap",       146832,"loaded skin","copper"},
     {"Dandelion",      98000,"thin bronze","air"},
-    {"Toadstool",     103826,"thick bronze","air"},
+    {"Toadstool",     155563,"soft wood","cap"},
     {"Sunflower",      62000,"hammered bronze","air"},
     {"Manta",         123000,"sheet steel","air"},
     {"Beetle",        392000,"forged iron","oak"},
@@ -36,7 +36,7 @@ static const solid solids[BG_SOLID_MODELS]={
  {SKIN, 18,18, 900, 110,3000,1600,30, 9000,    0, 2000,18000,4096,{{140,60,15000},{310,140,12000},{1500,1100,7000}}},
  {SKIN, 18,18,1100, 220, 900, 700,48, 7000,    0, 5000,20000,4096,{{260,90,10000},{640,220,9000},{1900,900,9000}}},
  {PLATE,12,13,2900,2400,3600, 160,86, 7000,    0,32000,30000,4096,{{0,0,0},{0,0,0},{7000,6000,12000}}},
- {PLATE, 9,16,7500, 900, 150,  90,34,20000,    0,11000,16000,4096,{{740,22,16000},{1830,40,18000},{3900,300,12000}}},
+ {BAR,   1, 0,1500, 260,5200, 900,58, 3000,    0, 6000,26000,4096,{{310,70,16000},{870,120,12000},{2100,500,7000}}},   /* rubber and soft wood: boing */
  {PLATE,11,13,9000,2200,5200,2600,35, 1500,    0,12000,30000,4096,{{0,0,0},{0,0,0},{0,0,0}}},
  {PLATE, 7,22,4200, 700,7000,1500,70, 3000,    0,14000,26000,4096,{{95,60,9000},{420,300,7000},{0,0,0}}},
  {BAR,   1, 0,2600, 700,   0, 130,92,16000,    0,12000,24000,4096,{{240,90,9000},{1250,500,9000},{4800,2400,8000}}},
@@ -50,7 +50,7 @@ static const int32_t skin_low[8]={13598249,25509028,35859790,44808948,52527578,5
 /* Save firmware space in grid setup, outside the audio-rate solver. */
 #if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
 #pragma GCC push_options
-#pragma GCC optimize("Os")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
 #endif
 static int32_t sine(int64_t x){           /* x in Q30 radians, below 1.6 */
     const int64_t q=(x*x)>>30;
@@ -111,7 +111,7 @@ uint32_t bg_solid_range(unsigned model,uint32_t f){
         p->rows==7u?127000u:model==4u?99000u:107000u; /* below the note where the grid blows up */
     while(f>top)f/=2u;
     /* Long thin objects this low would swing further than the numbers reach. */
-    while(f<(p->kind==BAR?90000u:p->kind==COIL?45000u:24000u))f*=2u;
+    while(f<(p->kind==BAR?model==5u?60000u:90000u:p->kind==COIL?45000u:24000u))f*=2u;
     return f;
 }
 uint32_t bg_solid_tune(bg_solid *s,uint32_t f,const int16_t *mod){

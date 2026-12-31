@@ -375,7 +375,7 @@ int bg_target_calibrated(void){return controls.calibrated&&converters;}
 static bg_ui ui;
 /* What runs once or waits for a wire may be small instead of fast. */
 #pragma GCC push_options
-#pragma GCC optimize("Os")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
 static void oled(unsigned data,uint8_t byte){
     if(data)HI(GPIOB,14);else LO(GPIOB,14);
     LO(GPIOB,12);
@@ -774,7 +774,7 @@ static void audio(void)
     WR(SPI3, RD(SPI3) | (1u << 9));
 }
 #pragma GCC push_options
-#pragma GCC optimize("Os")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
 static void idle(int once)
 {
     do { WR(0x58004800u, 0xAAAAu); } while (!once);
