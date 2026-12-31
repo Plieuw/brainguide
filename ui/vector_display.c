@@ -1064,8 +1064,9 @@ static void row(uint8_t *frame,unsigned made,int32_t h,int32_t light,int32_t x,i
 }
 /* From x to x1, and from a row above y to a row below it, dark. */
 static void dark(uint8_t *frame,int32_t x,int32_t x1,int32_t y){
-    const uint32_t gone=y>0?7u<<(y-1):3u;const int32_t from=lim(x,0,128),to=lim(x1,-1,127),page=(y>0?y-1:0)>>3;
-    const uint8_t up=(uint8_t)~(gone>>(page*8)),down=(uint8_t)~(gone>>(page*8+8));uint8_t *const at=&frame[page*128];
+    const int32_t from=lim(x,0,128),to=lim(x1,-1,127),page=(y>0?y-1:0)>>3;
+    const uint32_t gone=y>0?7u<<((y-1)&7):3u; /* seen from its own page: a shift past 31 is nothing on the module */
+    const uint8_t up=(uint8_t)~gone,down=(uint8_t)~(gone>>8);uint8_t *const at=&frame[page*128];
     for(int32_t i=from;i<=to;++i)at[i]&=up;
     if(down!=255u&&page<7)for(int32_t i=from;i<=to;++i)at[128+i]&=down;
 }

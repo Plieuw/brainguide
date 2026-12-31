@@ -19,7 +19,7 @@ jobs:
       - name: Address and undefined-behavior checks
         run: |
           make clean
-          make test target-test wind-test string-test voice-test overlap-test panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test space-test force-test articulation-test gesture-test section-test expressive-test wind-target-test model-vector-test vector-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          make test target-test wind-test string-test voice-test overlap-test panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test space-test force-test articulation-test gesture-test section-test expressive-test wind-target-test model-vector-test vector-test CFLAGS="-O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
       - name: Independent waveguide regression
         run: make research-test
       - run: make vector-feedback-demo
