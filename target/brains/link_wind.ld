@@ -63,6 +63,7 @@ SECTIONS {
              *(.text.arrive .text.arrive.*)
              *(.text.sync_ratio .text.sync_ratio.*)
              *(.text.sources_begin .text.sources_begin.*)
+             *(.text.section_tick .text.section_tick.*)
              *(.text.hit .text.hit.*)
              . = ALIGN(8); __sound_end = .; } > ITCM AT> AXI
   __sound_load = LOADADDR(.sound);

@@ -195,7 +195,7 @@ behaviour sanitizers. Run the sanitizer line from
 real overflows in the grids.
 
 - `links[]` and `gestures[]` in `core/wind.c`: thirteen modulators that follow the note, and
-  what a stroke does to each model; see `docs/articulation.md`.
+  what a stroke does to each model; see `docs/articulation.md`, and `docs/gesture-response.md` and `docs/sections.md` for movement and for the four models that play in a group.
 - `bg_controls_gliss` says which models slide, step or do neither. The time is the fifth
   value behind MODEL and is stored with the space; zero, as older records have, is off.
 

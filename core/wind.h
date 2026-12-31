@@ -77,6 +77,20 @@ typedef struct {
 enum { BG_P_PD, BG_P_COLOR, BG_P_NOISE, BG_P_COMB, BG_P_POINT, BG_P_RING, BG_P_STIFF, BG_P_SIZE, BG_P_FOCUS, BG_P_SPREAD, BG_P_BUZZ,
        BG_P_ATTACK, BG_P_SPLIT /* two courses apart */, BG_P_ALLOY, BG_P_FLUTTER, BG_P_CHIFF };
 typedef struct {
+    int32_t last[BG_KNOBS],level,edge,body;
+    uint32_t pitch;
+    uint8_t ready,armed,pressed,pad;
+} bg_motion;
+typedef struct {
+    uint32_t phase,step,drift;
+    int32_t level;
+} bg_player;
+typedef struct {
+    bg_player player[3];
+    uint32_t pitch,active;
+    int32_t mix,colour,link,next[2],out[2];
+} bg_section;
+typedef struct {
     bg_vector_mesh mesh;
     bg_allpass spatial;
     uint32_t phase, step, rng, rate, pitch_millihz;
@@ -97,6 +111,8 @@ typedef struct {
     int32_t onset;
     uint32_t link_phase,link_step;
     int32_t link_depth;
+    bg_section section;
+    bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */
     /* Material state: loop damping, released gain and string stiffness. */
     int32_t stiff_x[2][2], stiff_y[2][2];

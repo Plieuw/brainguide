@@ -137,6 +137,13 @@ In thirteen models a sine at a ratio to the note also modulates the loudness of 
 sounds, by how hard it was hit, how loud and how bright it is; see
 [articulation.md](articulation.md).
 
+### Playing together, and playing with movement
+
+MORPH brings in other players in four models: more horns at Jellyfish, pipes at Xylem, bows
+at Moth and bowls at Mitosis. Fully left it plays alone; see [sections](sections.md). In all
+models a knob that moves does more than a knob that stands: see
+[playing with motion](gesture-response.md).
+
 ### Anemone as a didgeridoo
 
 A tube closed at the lips, so mostly odd partials over a low drone. Every slap of the lips
