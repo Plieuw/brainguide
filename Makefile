@@ -302,3 +302,11 @@ model-vector-test: build/model_vector_test
 build/model_vector_test: tests/model_vector_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 $(WIND_SRC) core/sine.c core/allpass.c tests/model_vector_test.c -o $@
+
+.PHONY: articulation-test
+articulation-test: build/articulation_test
+	./build/articulation_test
+
+build/articulation_test: tests/articulation_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/articulation_test.c -o $@

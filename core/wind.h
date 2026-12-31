@@ -95,6 +95,9 @@ typedef struct {
      * decaying onset. Unused (and free of cost) for models without a voice. */
     bg_resonator body[BG_VOICE_BODY], modes[BG_STRING_NOTES][BG_VOICE_MODES];
     int32_t onset;
+    uint32_t link_phase,link_step;
+    int32_t link_depth;
+    int32_t contact,residue; /* control-rate articulation */
     /* Material state: loop damping, released gain and string stiffness. */
     int32_t stiff_x[2][2], stiff_y[2][2];
     int16_t loss, ring_gain[2], stiff[2];

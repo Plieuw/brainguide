@@ -133,6 +133,10 @@ the object, and the object is read through a short delay that follows the sine.
 Loud it clangs, dying it turns plain. All ringing notes share that one sine, which
 is tuned to the newest. FM to the right opens the cross modulation further.
 
+In fourteen models a sine at a ratio to the note also modulates the loudness of what
+sounds, by how hard it was hit, how loud and how bright it is; see
+[articulation.md](articulation.md).
+
 ### Strings that ring along
 
 Seven instruments have strings that nobody plays (`dsp/sympathy.c`, `open_strings()`).
