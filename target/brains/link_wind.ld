@@ -51,7 +51,6 @@ SECTIONS {
              *(.text.lowest .text.lowest.*)
              *(.text.bg_wind_knob_value .text.bg_wind_knob_value.*)
              *(.text.strain .text.strain.*)
-             *(.text.level_for .text.level_for.*)
              *(.text.apply_tuning .text.apply_tuning.*)
              *(.text.body_tune .text.body_tune.*)
              *(.text.breathe .text.breathe.*)
@@ -66,9 +65,10 @@ SECTIONS {
              *(.text.node .text.node.*)
              *(.text.arrive .text.arrive.*)
              *(.text.sync_ratio .text.sync_ratio.*)
-             *(.text.sources_begin .text.sources_begin.*)
              *(.text.section_tick .text.section_tick.*)
              *(.text.hit .text.hit.*)
+             *(.text.pull_row .text.pull_row.*)
+             *(.text.jet .text.jet.*)
              . = ALIGN(8); __sound_end = .; } > ITCM AT> AXI
   __sound_load = LOADADDR(.sound);
   .text : { . = ALIGN(8); *(.text*) *(.rodata*) *(.data*)

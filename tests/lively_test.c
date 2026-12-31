@@ -76,5 +76,17 @@ int main(void){
         for(int i=0;i<384000;i++){if(i%64==0)bg_wind_panel(&w,&p);const int32_t x=bg_wind_tick(&w).out1;if(i>383000&&abs(x)>left)left=abs(x);}
         assert(left<40); /* what the network around it keeps, 60 dB down */
     }
+    /* Overload and back, at any moment, on any model, with everything turned at once. */
+    assert(bg_wind_init(&w,96000));bg_panel p;bg_panel_center(&p);p.alive=1;srand(11);
+    for(unsigned n=0;n<9000;n++){
+        if(n%40==0)assert(bg_wind_select(&w,(unsigned)rand()%BG_ALL_MODELS));
+        if(n%7==0)w.thrift=(uint8_t)(rand()%5?0:rand()%4);
+        if(n%11==0)for(unsigned k=0;k<BG_KNOBS;k++){p.knob[k]=(int16_t)(k==BG_KNOB_BITE?rand()%65535-32767:rand()%32768);p.cv[k]=(int16_t)(rand()%65535-32767);}
+        if(n%13==0){p.patched=(uint8_t)(rand()&15);p.level=(int16_t)(rand()%32768);p.sync=(int16_t)(rand()%3?0:rand()%8192);}
+        if(n%5==0){bg_wind_controls(&w,(uint16_t)(rand()%32768),16384,rand()&1);if(rand()&1)(void)bg_wind_note(&w,30000u+(uint32_t)rand()%2000000u);}
+        bg_wind_panel(&w,&p);
+        for(int i=0;i<64;i++){const bg_frame f=bg_wind_tick(&w);assert(abs(f.out1)<=16383&&abs(f.out2)<=16383);}
+        assert(w.woken>=0&&w.woken<=32767&&abs(w.overtone/16)<32768);
+    }
     puts("Lively excitation passed");return 0;
 }

@@ -4,7 +4,7 @@ For oscillator and control work on `feature/gesture-response`, start with the [D
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.21-96K`.
+the owner says so. Version string `GUIDE-0.22-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -159,6 +159,10 @@ turns between ticks (`todo`, `beat`), so no block pays for all of it.
   then `bg_critters[]` in `core/critter.c` moves timbre and loudness at the pace
   of `ui.turn`. Change a drawing's rhythm and you change its row there as well.
   A movement never touches pitch, stiffness or tension. `critter-test` guards this.
+- What moves by itself (lips, bow hair, jet, bridge) is in `dsp/lively.h` and comes in
+  with `w->woken`: 0 without the live panel, under thrift and as FM sync goes up. See
+  `docs/lively.md`. `lively-test` guards it; `tools/bench/run.sh live` compares models
+  while they are played.
 - New state must be reset in `fresh()`, or it leaks into the next model.
 - The pressure 23500 (`BG_NATURAL`) is natural playing. Loudness is measured there.
 - Keep the block budget: 266,722 cycles.
@@ -187,6 +191,7 @@ make core test target-test wind-test string-test voice-test overlap-test \
 sh sim/build.sh        build/sim/index.html
 make manual            docs/manual.pdf, from the tables and screens in the code
 sh tools/bench/run.sh overlap
+sh tools/bench/run.sh live
 sh tools/bench/run.sh load
 ```
 
@@ -229,7 +234,7 @@ notes, the feedback points and the partner, the network, and last of all the rev
 display says REVERB OFF). Drawing runs behind the sound but pushes its code out of the
 cache, so that every block takes longer; the emulation does not see that. The owner lost
 the reverb of 0.14 to a busy picture. So from 88 percent on the picture leaves out
-the small companion and visitors and draws fewer frames. Until GUIDE-0.21 it left out the
+the small companion and visitors and draws fewer frames. Until GUIDE-0.20 it left out the
 greys too, so the owner hardly saw them on the heavy models; they evict no more than lines do. They
 come back when it has stayed under 94 for a while, or with the next model. In 0.13 the
 reverb went second, after one peak, and came back only under 78, which a heavy model

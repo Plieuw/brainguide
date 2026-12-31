@@ -1,5 +1,7 @@
 # BrainGuide oscillator and control handoff
 
+> Carried out in GUIDE-0.22: see [lively.md](lively.md) for what was made, what was measured and what was left. The text below is the plan as it was written.
+
 Reviewed baseline [7c9b8ff](https://github.com/Plieuw/brainguide/commit/7c9b8ff) on `feature/gesture-response`, based on GUIDE-0.19. Other agents are developing a separate version. Compare the destination branch before porting changes, especially around Mycelium. The roadmap below describes proposals. The baseline has 30 model positions, seven sections and thirteen models in the original coupling study. Manta is the additional section.
 
 **Design goal.** Keep each model recognisable as controls move, preserve the experimental extremes and retain playable solo sounds. Instrument names describe starting points for the physics. Prioritise different playing behaviour over adding model slots.

@@ -1563,7 +1563,7 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
     /* Delayed jet-edge response; odd cubic saturation, pressure controls jet thickness. */
     int32_t cubic=mul(mul(x,x),x);
     int32_t v=x-mul(cubic,drive/2);
-    if(w->woken&&w->model==BG_RECORDER){
+    if(w->woken&&(w->model==BG_RECORDER||w->model==BG_TRANSVERSE_FLUTE)){
         if(w->odd)(void)bg_jet_tick(&w->own_way.jet,x+back/3);
         v=lim(v-mul(w->own_way.jet.out*4/3+v/3,w->woken/2),-32767,32767); /* half a turn late and upside down: in step */
     }
@@ -1974,7 +1974,7 @@ static int32_t memory(int32_t old,int32_t x,unsigned shift){
 /* Loud is not just more: a brass bore steepens the wave, a gong wakes its small
  * waves, a felt or a leaf gets duller. In 45ths of what is played above or below
  * medium loud. Only colour moves, never tension, so the pitch stays. */
-static const int8_t overtones[BG_ALL_MODELS]={34,5,24,-14,9,-9,20,11,27,-18, 22,18,-12,13,28,20,-15,-20,15,11,
+static const int8_t overtones[BG_ALL_MODELS]={34,-24,24,-14,9,-9,20,11,27,-18, 22,18,-12,13,28,20,-15,-20,15,11,
     13,26,11,-14,30,18,32,24,11,20};
 static BG_COMPACT void overtone(bg_wind *w,int32_t goal[BG_MODS]){
     int32_t want=0;
@@ -2141,6 +2141,12 @@ static BG_COMPACT void interact(bg_wind *w){
         /* Non-integer ratios near the octave. Different rates avoid a
          * common beat when several bowed voices share the same pitch. */
         w->pull=bg_scale(step,(m==BG_VIOLIN?463:-733)+w->motion.edge/128);
+    }else if(m==BG_TRANSVERSE_FLUTE){
+        /* A shorter way across: a quarter of a period, so the octave comes forward. A swarm
+         * never holds still: the way changes all the time, which roughens the air. */
+        const int32_t across=(int32_t)((UINT32_C(0x80000000)/w->step)*(uint32_t)(36000*64/(12500+w->pressure)));
+        w->gust=w->gust*1664525u+1013904223u;
+        w->own_way.jet.goal=lim(across+mul(across,((int32_t)(w->gust>>16)-32768)*2/3),256,(BG_JET-2)*256);
     }else if(m==BG_RECORDER||m==BG_PANFLUTE){
         if(m==BG_RECORDER) /* half a period to cross, less when blown harder */
             w->own_way.jet.goal=lim((int32_t)((UINT32_C(0x80000000)/w->step)*(uint32_t)(36000*64/(12500+w->pressure))*2u),256,(BG_JET-2)*256);
@@ -2239,7 +2245,7 @@ static BG_COMPACT void conduct(bg_wind *w){
         const int32_t way=w->stroke<0?-32767:32767;
         p->cosine+=lim(way-p->cosine,-3600+(int32_t)i*900,3600-(int32_t)i*900);
         air+=p->impulse;
-        const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?11:w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
+        const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?4+mul(w->woken,8):w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
         const int32_t d=target-p->level;
         const unsigned shift=(d>0?e->attack-1u:4u)+(i+1u)/2u;     /* the slow part is the breath above */
         p->level+=(d+(d<0?1-(1<<shift):(1<<shift)-1))/(1<<shift);
