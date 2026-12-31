@@ -188,7 +188,13 @@ static void models(bg_controls *c,unsigned trig,int rising){
     if(mag(v-now)>ONE*5/6)want=lim((v+(v<0?-ONE/2:ONE/2))/ONE,-12,12);
     if(want!=c->model_seen){c->model_seen=(int8_t)want;c->model_wait=0;}
     else if(c->model_wait<30u)++c->model_wait;
-    if(want!=c->model_offset&&(trig?rising:c->model_wait>=30u))c->model_offset=(int8_t)want;
+    /* A sequencer sends the trigger and the voltage at the same moment, and the voltage is the
+     * later one of the two here. So a trigger leaves the choice open for eight milliseconds. */
+    if(rising)c->choose=12;else if(c->choose)--c->choose;
+    if(want!=c->model_offset&&(!trig||c->choose)){
+        if(c->model_wait>=(trig?2u:30u))c->model_offset=(int8_t)want;
+        else if(trig){c->queued=1;c->settle=1;}    /* the stroke is for the new one */
+    }
     c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_ALL_MODELS)%(int)BG_ALL_MODELS);
 }
 /* As the instrument does it, and only where it can: a trombone, a bow, a voice, loose lips, a

@@ -204,6 +204,21 @@ int main(void){
     home();run(60);assert(w.model==BG_CELLO);
     jacks=BG_JACK_TRIG;in[BG_IN_MODEL_CV]=(uint16_t)(32768-7500);run(100);assert(w.model==BG_CELLO);
     in[BG_IN_TRIG]=trig(1);run(6);assert(w.model==moved);
+    /* A sequencer: trigger and model voltage at the same moment, or the voltage a little later. It is
+     * the new model that is struck, at this beat and not the next, and the old one is not struck first. */
+    for(unsigned after=0;after<4;++after){
+        fresh(BG_CELLO);jacks=BG_JACK_TRIG;run(300);
+        for(unsigned beat=0;beat<6;++beat){
+            const int up=!(beat&1u);const unsigned old=w.model;
+            in[BG_IN_TRIG]=trig(1);if(after)run(after);
+            assert(w.model==old);
+            in[BG_IN_MODEL_CV]=(uint16_t)(32768+(up?-7500:0));unsigned took=0;
+            while(w.model==old&&took<20){run(1);++took;}
+            assert(took<=12&&w.model==(up?moved:BG_CELLO));
+            run(60);assert(energy>200);assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
+        }
+    }
+    jacks=0;
     fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==27);
     /* Every model over the whole pitch range: something always plays. */
     for(unsigned m=0;m<BG_ALL_MODELS;++m){fresh(m);for(int s=-30;s<=60;s+=15){in[BG_IN_VOCT]=voct(s);run(12);const double d=semis()-s;if(m<BG_MODEL_COUNT)assert(d>-13&&fabs(d-12*lrint(d/12))<.05);if(m<BG_MODEL_COUNT&&s>=-9&&s<=48)near(d,0,.05);}}
