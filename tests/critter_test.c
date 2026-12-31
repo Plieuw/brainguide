@@ -32,11 +32,13 @@ int main(void){
         assert(fabs(alive-bare)<4&&change>.03);
     }
     /* The clock of the drawings: silent, and as loud as it gets. */
-    for(unsigned loud=0;loud<2;++loud){
-        bg_ui_input in;memset(&in,0,sizeof in);in.energy=loud?16384:0;bg_ui_init(&ui);
+    for(unsigned m=0;m<BG_ALL_MODELS;++m)for(unsigned loud=0;loud<2;++loud){
+        if(bg_tempo[m][0]<=BG_PLANT)continue;        /* a plant only sounds as if it moves */
+        bg_ui_input in;memset(&in,0,sizeof in);in.model=(uint8_t)m;in.energy=loud?16384:0;bg_ui_init(&ui);
         bg_critter c;bg_critter_clear(&c);
-        for(unsigned n=0;n<60;++n){bg_ui_begin(&ui,&in,32);for(unsigned i=0;i<48;++i)(void)bg_critter_step(&c,0,loud?8192:0);}
-        const double a=ui.turn,b=c.clock/65536.;printf("clock %.0f, display %.0f\n",b,a);assert(fabs(a-b)<a*.06);
+        for(unsigned n=0;n<60;++n){bg_ui_begin(&ui,&in,32);for(unsigned i=0;i<48;++i)(void)bg_critter_step(&c,m,loud?8192:0);}
+        const double a=ui.turn,off=(int16_t)((c.clock>>16)-ui.turn); /* the clock starts again after a turn */
+        printf("%s: display %.0f, clock %+.0f\n",bg_wind_info(m)->name,a,off);assert(fabs(off)<a*.06);
     }
     /* A heart answers itself once, sooner when it is played faster. */
     int before=0;

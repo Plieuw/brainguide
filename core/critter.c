@@ -4,6 +4,16 @@
 #include "../dsp/fixed.h"
 /* Rates are the ones the drawings in ui/vector_display.c use. A second movement at
  * the same rate runs a quarter turn behind the first, which makes it circle. */
+/* How fast each of them lives, in sixteenths of an angle unit a millisecond: at rest, and
+ * when played as loud as can be. 16 is a turn in 65 seconds, and a scene takes a fixed
+ * number of turns for each beat, step or stroke. A heart does 66 a minute and 145 when
+ * driven, a big moth beats its wings twice a second and more, a manta once in three. What
+ * grows is not hurried by a sound: BG_PLANT and below. A sunflower takes a day to follow the
+ * sun and turn back; here that day lasts nine minutes. */
+const uint16_t bg_tempo[BG_ALL_MODELS+1u][2]={
+    {70,190},{48,112},{96,190},{30,72},{34,90},{30,72},{120,300},{48,208},{48,160},{48,208}, /* trumpet animalcule .. vocal folds */
+    {8,14},{32,128},{3,4},{6,9},{48,208},{34,120},{190,420},{11,30},{9,18},{14,44},          /* fern .. mycelium */
+    {290,640},{140,330},{44,90},{16,24},{34,90},{14,26},{2,2},{84,170},{48,208},{8,12},{80,150}}; /* heart .. tendril, and the lung */
 #define L BG_LOUD
 const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* stentor: cilia beat; touched, the bell shrinks back */ {{{L,BG_WAVE,14,36},{BG_P_NOISE,BG_WAVE,14,44},{BG_P_SIZE,BG_FLINCH,0,-45}},0,0},
@@ -17,7 +27,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* lamprey: rows of teeth turn; it bites */ {{{BG_P_COMB,BG_WAVE,2,30},{BG_P_COLOR,BG_WAVE,2,14},{BG_P_BUZZ,BG_FLINCH,0,45}},0,0},
  /* vocal folds: vowels, and a tremble */ {{{BG_P_SIZE,BG_WAVE,3,22},{BG_P_FOCUS,BG_FLOW,3,22},{L,BG_WAVE,22,10}},0,0},
  /* fern: uncurls after every pluck */ {{{BG_P_COLOR,BG_CURLED,0,-34},{BG_P_SIZE,BG_CURLED,0,24},{BG_P_COMB,BG_WAVE,6,16}},0,0},
- /* neuron: a spike runs along the axon */ {{{BG_P_COLOR,BG_SPARK,10,90},{L,BG_SPARK,10,100},{BG_P_NOISE,BG_SPARK,10,60}},0,0},
+ /* neuron: a spike runs along the axon */ {{{BG_P_COLOR,BG_SPARK,24,90},{L,BG_SPARK,24,100},{BG_P_NOISE,BG_SPARK,24,60}},0,0},
  /* tree rings: grows slowly, layer on layer */ {{{BG_P_SIZE,BG_GROW,0,26},{BG_P_COMB,BG_WAVE,6,18},{BG_P_COLOR,BG_FLOW,1,16}},0,0},
  /* roots: reach down, and rattle what they meet */ {{{BG_P_SIZE,BG_GROW,0,34},{BG_P_BUZZ,BG_FLOW,3,22},{BG_P_COMB,BG_FLOW,2,18}},0,0},
  /* cochlea: hears high at the door, low at the heart */ {{{BG_P_COLOR,BG_CURLED,0,36},{BG_P_SIZE,BG_CURLED,0,-24},{BG_P_BUZZ,BG_WAVE,20,22}},0,0},
@@ -50,7 +60,11 @@ void bg_critter_touch(bg_critter *c,unsigned model,int32_t force){
 int32_t bg_critter_step(bg_critter *c,unsigned model,int32_t loud){
     const int32_t level=lim(loud*2,0,16384);
     c->energy+=(level-c->energy)/(level>c->energy?70:400);
-    c->clock+=(uint32_t)(4800+c->energy)*27u;
+    /* An animal sounds as fast as it moves on the display. What hardly moves there would
+     * stand still to the ear: it keeps the pace they all had once. */
+    static const uint16_t once[2]={48,208};
+    const uint16_t *const pace=bg_tempo[model][0]<=BG_PLANT?once:bg_tempo[model];
+    c->clock+=(uint32_t)(pace[0]*16384+(pace[1]-pace[0])*c->energy)/6u;
     c->flinch-=c->flinch>>8;c->curled-=c->curled>>10;
     if(c->since<3000)++c->since;
     if(!c->left||--c->wait>0)return 0;

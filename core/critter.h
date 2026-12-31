@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * What the creature on the display does, done to the sound. Both run on the same
- * clock: slow at rest, four times as fast when it plays loud. A jellyfish that
+ * What the creature on the display does, done to the sound. Animals run on the
+ * same clock in both, each at the pace of its kind, faster when it plays loud. A jellyfish that
  * squeezes itself sounds squeezed; a heart beats twice. Movements touch timbre
  * and loudness only, never the pitch. */
 #ifndef BG_CRITTER_H
@@ -26,6 +26,8 @@ typedef struct {
     int32_t strength;uint8_t left;
 } bg_critter;
 extern const bg_critter_kind bg_critters[];
+#define BG_PLANT 15u                      /* up to this pace it grows more than it moves */
+extern const uint16_t bg_tempo[][2];      /* at rest and at its loudest; the last one is the lung */
 void bg_critter_clear(bg_critter *c);
 /* The player strikes, plucks or blows: force 0..32767. */
 void bg_critter_touch(bg_critter *c,unsigned model,int32_t force);

@@ -19,15 +19,17 @@ static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
     s->x0=(int16_t)lim(p.x,-4000,6000);s->y0=(int16_t)lim(p.y,-4000,6000);
     s->x1=(int16_t)lim(q.x,-4000,6000);s->y1=(int16_t)lim(q.y,-4000,6000);s->gap=(uint8_t)gap;s->wide=0;
 }
+/* Who hardly moves, whatever is played; how fast is in core/critter.c. */
+static int slow(unsigned kind){return bg_tempo[kind][0]<=BG_PLANT;}
 /* The whole picture bends with the force of playing: small and still when barely
  * touched, thrown about by a travelling wave when it is too much. */
 static pt bent(const bg_ui *u,pt p){
     const int32_t e=u->effort;
     if(e<0){p.x=CX+(p.x-CX)*(32768+e/3)/32768;p.y=CY+(p.y-CY)*(32768+e/3)/32768;}
     else if(e){
-        const int32_t x=lim(p.x-CX,-2000,2000),y=lim(p.y-CY,-2000,2000),push=e/328;
-        p.x+=x*push/500+push*S(y*48+(int32_t)u->time*90)/16384;
-        p.y+=y*push/700+push*S(x*32-(int32_t)u->time*70)/24000;
+        const int32_t x=lim(p.x-CX,-2000,2000),y=lim(p.y-CY,-2000,2000),push=e/328,t=(int32_t)(slow(u->model)?u->time/16u:u->time);
+        p.x+=x*push/500+push*S(y*48+t*90)/16384;
+        p.y+=y*push/700+push*S(x*32-t*70)/24000;
     }
     return p;
 }
@@ -48,10 +50,10 @@ static posture stance(unsigned model){
         case 4:return (posture){1,1,900,2600,0};                 /* diatom: rocks on its slit */
         case 6:return (posture){2,2,3600,1500,0};                /* paramecium: in a corkscrew */
         case 8:return (posture){2,3,5200,4600,0};                /* lamprey: feels about for a hold */
-        case 16:return (posture){2,1,2200,1800,3800};            /* moth */
+        case 16:return (posture){1,1,2200,1800,3800};            /* moth */
         case 17:return (posture){1,2,1600,1600,0};               /* amoeba */
         case 20:return (posture){1,1,900,500,0};                 /* heart: hangs from its vessels */
-        case 21:return (posture){2,1,3800,1500,0};               /* fish */
+        case 21:return (posture){1,1,3800,1500,0};               /* fish */
         case 22:return (posture){5,10,1700,1100,0};              /* tortoise: rocks with every step */
         case 27:return (posture){2,1,2900,1400,4600};            /* manta: banks */
         case 28:return (posture){8,16,1100,700,0};               /* beetle: quick steps */
@@ -76,8 +78,8 @@ static posture stance(unsigned model){
     }
 }
 static void look_round(view *v){
-    const posture q=stance(v->kind);const int32_t a=(int32_t)v->a,far=60+v->e;
-    const int32_t look=q.look?rs(q.look*far/100,a*q.pace)+v->b*12:0,nod=q.look?q.lean+rs(q.nod*far/100,a*q.nod_pace+9000)+v->m*12+v->hit*14:0;
+    const posture q=stance(v->kind);const int32_t a=(int32_t)v->a,far=slow(v->kind)?100:60+v->e;
+    const int32_t look=q.look?rs(q.look*far/100,a*q.pace)+v->b*12:0,nod=q.look?q.lean+rs(q.nod*far/100,a*q.nod_pace+9000)+v->m*12+(slow(v->kind)?0:v->hit*14):0;
     v->turn[0]=q.look?C(look):0;v->turn[1]=S(look);v->turn[2]=C(nod);v->turn[3]=S(nod);
 }
 static int32_t dome(int32_t x,int32_t y,int32_t r,int32_t high){const int32_t k=r*r-x*x-y*y;return k>0?-high*(k/64)/(r*r/64):0;}
@@ -184,14 +186,14 @@ typedef struct {uint8_t pace;int8_t across,down;uint8_t axis;} gait;
 /* The way it points, how far it swings from there, and how fast; 65536 a turn. */
 static int32_t heading(unsigned model,uint32_t time){
     return model==4u?4200+rs(1100,(int32_t)(time*2u&65535u)):          /* a diatom glides along its slit */
-        model==17u?rs(4600,(int32_t)(time*2u&65535u)):                  /* an amoeba goes where it flows */
-        model==8u?rs(1900,(int32_t)(time*4u&65535u)):rs(1500,(int32_t)(time*7u&65535u)); /* a mouth that bites and twists; walkers look for the way */
+        model==17u?rs(4600,(int32_t)(time/2u&65535u)):                  /* an amoeba goes where it flows */
+        model==8u?rs(1900,(int32_t)(time*4u&65535u)):rs(1500,(int32_t)(time*4u&65535u)); /* a mouth that bites and twists; walkers look for the way */
 }
 #define STAYS {0,0,0,0}
 static const gait gaits[BG_ALL_MODELS]={
-    {7,0,-1,0},{12,-1,0,0},{9,0,-1,0},STAYS,{11,1,1,3},STAYS,{14,1,0,0},STAYS,{8,0,1,3},STAYS,
-    STAYS,STAYS,STAYS,STAYS,STAYS,STAYS,{17,1,-1,2},{8,-1,1,3},STAYS,STAYS,
-    STAYS,{17,-1,0,1},{6,1,0,3},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{17,-1,0,0},STAYS};
+    {8,0,-1,0},{8,-1,0,0},{8,0,-1,0},STAYS,{6,1,1,3},STAYS,{14,1,0,0},STAYS,{8,0,1,3},STAYS,
+    STAYS,STAYS,STAYS,STAYS,STAYS,STAYS,{17,1,-1,2},{3,-1,1,3},STAYS,STAYS,
+    STAYS,{17,-1,0,1},{5,1,0,3},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{17,-1,0,0},STAYS};
 static uint32_t round_of(const gait *g){return (g->across?ACROSS:DOWN)*STRIDE;}
 /* Clears or fills the inside of an outline, row by row. */
 static void inside(const view *v,const pt *q,int32_t n,unsigned gap){
@@ -526,7 +528,7 @@ static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
             if(s>0)limb(v,e,a+s*900,120,-s*1500,900,(int32_t)v->a*3,2,1);}
     }
     /* the axon: beads of myelin, and a spike that runs along it */
-    pt q={c.x+110,c.y+50};const int32_t spike=(int32_t)((v->a*(6u+(uint32_t)v->e/12u))&65535u);
+    pt q={c.x+110,c.y+50};const int32_t spike=(int32_t)((v->a*24u)&65535u); /* what thinks is quick; its branches hardly move */
     for(int32_t i=0;i<9;++i){
         const int32_t y=560+rs(80+v->m/2,i*4200+(int32_t)v->a*2),d=spike*9/65536-i;const pt e={c.x+240+i*140,y},m=mid(q,e,50);
         round_(v,m,60,d==0?52+v->hit/3:22+v->b/14,10,1,d==0?0:i&1?0:1);if(d==0)bead(v,m);q=e;
@@ -796,7 +798,7 @@ static void sunflower(const view *v){ /* Tam tam: seeds in their spirals */
     round_(v,(pt){CX,CY},600,404,30,1,0);
     for(int32_t i=2;i<150;++i){
         int32_t root=8;while(root*root<i*256)root+=4;
-        const int32_t a=i*turn+(int32_t)v->a/4,h=rim(v,a,root*2),r=root*(195+v->h/3)/100*(100+h/3)/100;
+        const int32_t a=i*turn,h=rim(v,a,root*2)/3,r=root*(195+v->h/3)/100*(100+h/3)/100;
         const pt p={CX+rc(r*14/10,a),CY+rs(r,a)};if(i<40+v->hit/3)grain(v,p);else if(i<100)line(v,p,(pt){p.x+PX,p.y},0);else bead(v,p);
     }
     round_(v,(pt){CX,CY},600,404,30,0,0);
@@ -963,8 +965,14 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
     u->time+=ms;
-    /* Louder playing turns the scene faster. */
-    u->turn+=ms*(3u+(uint32_t)u->energy/1600u);
+    /* Louder playing turns the scene faster, as far as its kind can go. */
+    {
+        const uint16_t *const pace=bg_tempo[in->shift?BG_ALL_MODELS:in->model];
+        u->part+=ms*(pace[0]+(uint32_t)((pace[1]-pace[0])*u->energy)/16384u);
+        u->turn+=u->part>>4;u->part&=15u;
+        const int32_t more=u->energy-u->calm;u->calm+=more/32?more/32:(more>0)-(more<0); /* a plant swells and sinks in seconds */
+    }
+    const int still=!in->shift&&slow(in->model);
     const gait *const g=&gaits[u->model];const uint32_t all_round=round_of(g);
     u->path+=ms*g->pace*(8u+(uint32_t)u->energy/1600u);
     if(u->path>=all_round){u->path%=all_round;++u->lap;}
@@ -978,7 +986,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
     int32_t k4[4];for(unsigned i=0;i<4u;++i)k4[i]=in->shift?(2*in->space[i]-32767)*100/32767:u->knob[i]*100/32767;
     view v={u,k4[0],k4[1],k4[2],k4[3],
-        u->energy*100/16384,u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time,in->shift?0:u->gill*100/32767,{0,0,0,0},in->shift?LUNG:u->model,0,16384,0};
+        (still?u->calm:u->energy)*100/16384,still?0:u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time,in->shift?0:u->gill*100/32767,{0,0,0,0},in->shift?LUNG:u->model,0,16384,0};
     look_round(&v);
     if(!in->shift&&g->axis==3u){const int32_t a=heading(u->model,u->time);v.axis=3;v.c=C(a);v.s=S(a);}
     else if(!in->shift&&g->axis&&u->spin>REST){ /* starts and stops softly */
@@ -1066,7 +1074,7 @@ static void dark(uint8_t *frame,int32_t x,int32_t x1,int32_t y){
 static int32_t place(int32_t x,int how){return ((how&2?2*CX-x:x)+8)>>4;}
 static void stroke(bg_ui *u,const bg_ui_segment *s,int32_t along,int32_t under,int how,const bg_ui_segment *here){
     uint8_t *const frame=u->frame;
-    const int32_t light=34+u->energy/740+u->hit/2000;
+    const int32_t light=!u->shift&&slow(u->model)?34+u->calm/740:34+u->energy/740+u->hit/2000;
     int32_t x=place(s->x0,how)+along,y=((s->y0+8)>>4)+under;
     const int32_t x1=place(s->x1,how)+along,y1=printed(s)?y:((s->y1+8)>>4)+under;const int clear=how&1;
     if(s->gap==APART)return;

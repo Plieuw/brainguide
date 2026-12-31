@@ -27,7 +27,7 @@ typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
     uint16_t scene,count,drawn,stage,ball; /* ball: the first so many lines are what the beetle pushes */
-    uint32_t turn,time;
+    uint32_t turn,part,time; /* turn: how far it has lived, at its own pace; part: sixteenths of that */
     uint32_t path,spin;  /* how far a creature that can move has gone round, and since when it last turned */
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
     int16_t knob[4],shown[7],room[5];
@@ -35,7 +35,7 @@ typedef struct {
     int16_t box[4];      /* where the frame is not empty: left, right, top, bottom */
     int16_t reach[4];    /* the same of the scene, in 1/16 pixel */
     int8_t surface[81];
-    int32_t effort,gill,flock; /* flock: how far the tadpoles have swum apart */
+    int32_t effort,gill,calm,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms;
     uint8_t model,label,ready,shift,plain,lap; /* lap: times it has come round */
 } bg_ui;

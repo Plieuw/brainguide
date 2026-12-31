@@ -487,6 +487,16 @@ rings, a tortoise plates, a beetle is polished, and the fish shows its flesh as 
 does. Pipes and stalks are round. Soil and ground are the only greys that do not answer to
 loudness. The small tadpoles stay solid.
 
+### Everybody's own pace
+
+Each lives as fast as its kind does (`bg_tempo` in `core/critter.c`, for the animals also in the sound). A heart beats 66
+times a minute and about 145 when it is played hard, a moth beats its wings twice a second, a
+manta once in three seconds, a lung breathes fourteen times a minute, a tortoise plods and an
+amoeba oozes. What grows is not hurried by a sound: fern, tree, roots, mycelium, liberty
+caps and tendril hardly move, and swell over seconds. The sunflower takes a day to follow
+the sun and turn back; here that day lasts nine minutes, however loud it is. The flytrap is
+slow until something touches it.
+
 ### Who goes along
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,

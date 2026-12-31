@@ -47,8 +47,30 @@ static void solid_(void){
         assert(lap%3u?differ(with,u.frame)>600u:differ(with,u.frame)==0);
     }
 }
+/* Fern, tree, roots, amoeba, dividing cell, mycelium, liberty caps, sunflower, tendril. The flytrap
+ * is a plant too, but it snaps. */
+static int patient(unsigned m){return m==10u||m==12u||m==13u||m==17u||m==18u||m==19u||m==25u||m==26u||m==29u;}
+/* Everything lives at its own pace, whatever is played: angle units a second. */
+static uint32_t lived(unsigned m,uint16_t energy){
+    bg_ui_input in={{0},{0},energy,(uint8_t)m,1,0,{0},0,0,0,0,0};bg_ui_init(&u);frames(&in,60);
+    const uint32_t was=u.turn;frames(&in,300);return (u.turn-was)*10u/99u;
+}
+static void pace_(void){
+    const uint32_t rest=lived(20,0)*240u/65536u,driven=lived(20,16384)*240u/65536u,day=65536u/lived(26,0);
+    printf("Heart: %u beats a minute, %u when driven; sunflower: a day in %u seconds\n",(unsigned)rest,(unsigned)driven,(unsigned)day);
+    assert(rest>=60u&&rest<=80u&&driven>120u&&driven<180u&&day>400u&&lived(26,0)==lived(26,16384));
+    { /* a hit shuts the flytrap within a tenth of a second or two; the sunflower does not look up */
+        static uint8_t open_[1024];unsigned d[2];
+        for(int k=0;k<2;++k){
+            bg_ui_input in={{0},{0},0,(uint8_t)(k?26:23),1,0,{0},0,0,0,0,0};bg_ui_init(&u);frames(&in,90);memcpy(open_,u.frame,1024);
+            in.energy=16000;frames(&in,3);d[k]=differ(open_,u.frame);
+        }
+        printf("After a hit: flytrap %u pixels, sunflower %u\n",d[0],d[1]);assert(d[0]>300u&&d[0]>2u*d[1]);
+    }
+    for(unsigned m=0;m<BG_ALL_MODELS;++m)assert(lived(m,16384)>=lived(m,0)&&(!patient(m)||lived(m,16384)<3000u));
+}
 int main(void){
-    solid_();
+    solid_();pace_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0};
@@ -58,7 +80,12 @@ int main(void){
         memcpy(keep[m],u.frame,1024);
         const unsigned n=lit(u.frame);assert(n>120&&n<5500);
         if(n<least)least=n;
-        frames(&in,8);unsigned d=differ(keep[m],u.frame);assert(d>60);if(d<moved)moved=d;
+        frames(&in,8);unsigned d=differ(keep[m],u.frame);
+        if(patient(m)){                               /* what grows takes its time, but it lives */
+            const unsigned soon=d;assert(d<700);frames(&in,1800);d=differ(keep[m],u.frame);printf("%s: %u pixels in a quarter of a second, %u in a minute\n",bg_wind_info(m)->name,soon,d);
+            assert(soon<d/2u);
+        }
+        assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
             bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0},b=a;static uint8_t plain[1024];
             b.knob[k]=b.dial[k]=26000;
@@ -108,7 +135,7 @@ int main(void){
         }
         if(!rounds)continue;
         ++travellers;printf("%s: %u rounds, %u turns, %u pixels at least\n",bg_wind_info(m)->name,rounds,turns,fewest);
-        spinners+=turns>1;assert(rounds>2&&fewest>12);
+        spinners+=turns>1;assert(rounds>0&&fewest>12);
     }
     assert(travellers==12&&spinners==12);
     for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
