@@ -442,7 +442,8 @@ plane, as in a dish; the diatom glides along its slit. They start in the middle
 when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and LEVEL sets how far apart: quiet is one lump, loud is all over the pond. What has roots, or is part of somebody, stays.
 
 What is rooted has a foot that never moves, however LEVEL is modulated: Anemone,
-Fern, Flytrap, Dandelion and Toadstool (a group of liberty caps) stand on a floor, Roots hang from the soil and Tendril
+Cochlea and Flytrap stand on a floor or their own foot, Fern, Dandelion and Toadstool (a group of
+liberty caps) rise from the edge of the picture without any ground, Roots hang from the soil and Tendril
 holds on to its stem. They bend more the further they are from there.
 
 ### How they move
@@ -504,12 +505,12 @@ three eighths the size. The tadpoles are a heap already, and what is rooted or p
 somebody stands alone. There are hardly any visitors: about once in two
 minutes one passes, small and far away behind whoever lives here, and then comes back large
 and in front, some fifteen seconds in all. It is somebody who lives there
-(`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Fern, a copepod
+(`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Cochlea, a copepod
 at Jellyfish, Diatom and Fishbone, a fish at Anemone, Lamprey and Manta, an aphid at Xylem,
 Didinium, who eats them, at Paramecium, a snail at Tortoise and Toadstool, a grain
 of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a worm at
-Roots, the stirrup bone at Cochlea, mites at Feather and Mycelium, a caterpillar at Moth, a
-chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, a grasshopper at
+Roots, a mite at Feather, a caterpillar at Moth, a
+chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, Fern and Mycelium, a grasshopper at
 Dandelion, a bee at Sunflower, a second dung beetle at Beetle and a ladybird at
 Tendril. When the processor is busy the picture gives way first: no small copy, no
 visitor and fewer frames, but the greys stay, long before anything of the sound does. They stay away from the settings pages and never cover a word.

@@ -244,7 +244,7 @@ out.append(page(b, "", 5))
 
 # visitors
 b = '<h2>Sometimes there is a visitor</h2><p>Once in a couple of minutes a neighbour sneaks past in the distance, turns round, and comes back right under your nose. Only ever one, and only somebody who really lives there.</p><div class="film guests">' + "".join(f'<figure>{screen(r + 20 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
-    ("A volvox", "rolls past Stentor with its children inside."), ("The stirrup", "is the smallest bone you have. It knocks at Cochlea’s door."), ("A fly", "visits Flytrap. We did warn it."), ("A snail", "came for the toadstools and brought its house."),
+    ("A volvox", "rolls past Stentor with its children inside."), ("A woodlouse", "takes the same damp road as Cochlea. It is the one in a hurry."), ("A fly", "visits Flytrap. We did warn it."), ("A snail", "came for the toadstools and brought its house."),
     ("A grain of pollen", "flies into the throat. Sorry about the sneeze."), ("A woodlouse", "has fourteen feet and all of them say hello to Earthworm."), ("A grasshopper", "lands on Dandelion’s lawn."), ("Another beetle", "with another ball. Beetle’s is bigger.")])) + '</div><p>They never stay for supper. When the music gets really difficult they wait outside.</p>'
 out.append(page(b, "", 6))
 

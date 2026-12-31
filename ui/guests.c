@@ -142,7 +142,7 @@ static const int8_t fish[6][4]={{-32,0,2,1},{-25,0,6,4},{-12,-1,10,6},{3,-1,9,5}
  soft[7][4]={{-33,-5,4,4},{-24,-5,5,5},{-13,-5,5,5},{-2,-5,5,5},{9,-5,5,5},{20,-5,5,5},{31,-5,3,3}},
  mite[4][4]={{-15,-9,3,4},{-6,-12,9,10},{6,-13,11,12},{15,-11,6,7}},
  foot[4][4]={{-31,-8,4,4},{-19,-4,4,5},{4,-3,3,6},{32,-1,1,2}};
-enum {FISH,WOODLOUSE,FLY,BARK,LADYBIRD,COPEPOD,DIDINIUM,APHID,WORM,CATERPILLAR,MITE,BEE,SNAIL,KINS,VOLVOX=KINS,POLLEN,BLOOD,STAR,STIRRUP,CHROMOSOME,BEETLE,HOPPER,NOBODY};
+enum {FISH,WOODLOUSE,FLY,BARK,LADYBIRD,COPEPOD,DIDINIUM,APHID,WORM,CATERPILLAR,MITE,BEE,SNAIL,KINS,VOLVOX=KINS,POLLEN,BLOOD,STAR,CHROMOSOME,BEETLE,HOPPER,NOBODY};
 static const kin kins[KINS]={
  {fish,6,SWIMS,EYES|TAIL|FINS,0,0,9},{woodlouse,5,WALKS,BANDS|FEELERS,7,18,0},{fly,5,FLIES,EYES|WINGS,3,20,0},{bark,4,WALKS,BANDS|FEELERS|EYES,3,16,0},
  {dome,5,WALKS,SPOTS|FEELERS|EYES,3,17,0},{copepod,6,SWIMS,OARS|TAIL,0,0,0},{barrel,5,SWIMS,HUMPS,0,0,0},{aphid,4,WALKS,FEELERS|EYES|HORNS,3,19,0},
@@ -150,7 +150,7 @@ static const kin kins[KINS]={
 /* Who lives there, or passes by: in the same pond or sea, on the same plant, in the same body. */
 static const uint8_t lives[30]={
  VOLVOX,WOODLOUSE,COPEPOD,FISH,COPEPOD,APHID,DIDINIUM,NOBODY,FISH,POLLEN,
- FLY,STAR,BARK,WORM,STIRRUP,MITE,CATERPILLAR,VOLVOX,CHROMOSOME,FLY,
+ FLY,STAR,BARK,WORM,WOODLOUSE,MITE,CATERPILLAR,VOLVOX,CHROMOSOME,FLY,
  BLOOD,COPEPOD,SNAIL,FLY,HOPPER,SNAIL,BEE,FISH,BEETLE,LADYBIRD};
 static void creature(uint8_t *f,const eye_ *e,const kin *k,int32_t t){
     const int8_t (*const r)[4]=k->ring;const int32_t near_=e->far<200,head=r[0][0],top=r[0][1]-r[0][2],phase=t*90;
@@ -216,9 +216,6 @@ static void thing(uint8_t *f,const eye_ *e,unsigned who,int32_t t){
         for(int32_t i=0;i<9;++i){const int32_t v=(2*i-8)*7,q=v<0?64+v/3:64-v/3,a=i*25033,x=rc(q,a)/2,z=rs(q,a)/2,y=v/2;
             stick(f,e,0,0,0,x/2,y/2+2,z/2);stick(f,e,x/2,y/2+2,z/2,x,y,z);stick(f,e,x/2,y/2+2,z/2,x*3/4+6,y-7,z*3/4);stick(f,e,x*3/4,y*3/4,z*3/4,x-4,y+8,z);}
         static const int8_t core[2][4]={{-3,0,0,10},{3,1,0,10}};tube(f,e,core,2);
-    }else if(who==STIRRUP){ /* the smallest bone there is */
-        static const int8_t bow[9][4]={{-20,17,0,3},{-19,4,0,3},{-13,-10,0,3},{-5,-17,0,3},{0,-19,0,4},{5,-17,0,3},{13,-10,0,3},{19,4,0,3},{20,17,0,3}},plate[3][4]={{-25,19,0,4},{0,20,0,5},{25,19,0,4}},neck[2][4]={{0,-19,0,4},{0,-28,0,5}};
-        tube(f,e,bow,9);tube(f,e,plate,3);tube(f,e,neck,2);
     }else{
         static const int8_t one[5][4]={{-17,-27,5,6},{-9,-13,2,6},{-3,0,0,4},{-10,13,-3,6},{-18,25,-6,6}},two[5][4]={{17,-26,-5,6},{9,-13,-2,6},{3,0,0,4},{10,13,3,6},{17,26,6,6}};
         tube(f,e,e->s>0?one:two,5);tube(f,e,e->s>0?two:one,5);
