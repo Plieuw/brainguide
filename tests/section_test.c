@@ -24,13 +24,43 @@ int main(void){
         const uint32_t lead=w.step;
         p.knob[BG_KNOB_MORPH]=32767;play(240);
         assert(w.step==lead);
+        if(m==BG_TUBA){
+            assert(w.throat);
+            /* a1^2 / a2 is proportional to cos^2(theta), independent of
+             * bandwidth. The two lowest formants must move in opposite directions. */
+            p.knob[BG_KNOB_TIMBRE]=0;play(420);
+            const bg_resonator first=w.body[0],second=w.body[1];
+            p.knob[BG_KNOB_TIMBRE]=32767;play(420);
+            assert((int64_t)first.a1*first.a1/first.a2>
+                   (int64_t)w.body[0].a1*w.body[0].a1/w.body[0].a2);
+            assert((int64_t)second.a1*second.a1/second.a2<
+                   (int64_t)w.body[1].a1*w.body[1].a1/w.body[1].a2);
+        }
+        if(m==BG_MANDOLIN||m==BG_VIOLIN||m==BG_CELLO||m==BG_CONTRABASS){
+            const int32_t direction=w.stroke;
+            assert(direction!=0&&bg_wind_note(&w,w.pitch_millihz));
+            play(1);assert(w.stroke==-direction);
+            if(m==BG_MANDOLIN)assert(w.pluck_remaining[0]>w.pluck_remaining[1]);
+        }
         if(m!=BG_FLUGELHORN&&m!=BG_PANFLUTE&&m!=BG_VIOLA&&m!=BG_SINGING_BOWL){
             assert(!w.section.active);continue;
         }
         const bg_player *v=w.section.player;
         assert(w.section.active&&v[0].level&&v[1].level);
         assert((v[2].level!=0)==(m!=BG_FLUGELHORN));
-        assert(v[0].step!=v[1].step&&v[0].phase!=v[1].phase);
+        assert(v[0].step!=v[1].step);
+        if(m==BG_SINGING_BOWL){
+            assert(v[0].y!=v[1].y&&v[0].cosine!=v[1].cosine);
+            /* Isolate a single mode. Neighbours must acquire energy without
+             * a new excitation, then all three must die away. */
+            w.section.player[0].x=1000000;
+            w.section.player[1].x=w.section.player[1].y=0;
+            w.section.player[2].x=w.section.player[2].y=0;
+            play(3);assert(v[1].level>0);
+            play(6000);assert(!w.section.active);
+            assert(bg_wind_note(&w,bg_wind_info(m)->pitch_millihz));
+            play(40);assert(w.section.active);
+        }else assert(v[0].phase!=v[1].phase);
         assert(w.section.out[0]!=w.section.out[1]);
         if(m!=BG_SINGING_BOWL){
             assert(bg_wind_glide(&w,w.pitch_millihz*3/2,120));

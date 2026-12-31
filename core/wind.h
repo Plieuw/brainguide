@@ -84,6 +84,8 @@ typedef struct {
 typedef struct {
     uint32_t phase,step,drift;
     int32_t level;
+    int32_t x,y,cosine,sine;
+    uint32_t noise;
 } bg_player;
 typedef struct {
     bg_player player[3];
@@ -112,6 +114,8 @@ typedef struct {
     uint32_t link_phase,link_step;
     int32_t link_depth;
     bg_section section;
+    uint32_t throat;
+    int32_t strike,stroke;
     bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */
     /* Material state: loop damping, released gain and string stiffness. */

@@ -28,3 +28,18 @@ At higher thrift settings the whole motion pass stops.
 
 Run `make gesture-test` for the control regression and
 `sh tools/bench/run.sh load` for the emulated instruction budget.
+
+## Playing direction and response
+
+On Feather and the bowed models, repeated note attacks alternate direction.
+A pronounced signed contact gesture at the attack overrides the alternation.
+Feather swaps which member of its string pair speaks first. Bows reverse
+the velocity applied to the friction law. On Anemone, sweep Mouth to move
+the first two formants in opposite directions. A throat oscillator near
+half the playing frequency modulates the lips and hears the bore return.
+
+Live controls use individual slew rates and smoothing times. At 1500 Hz
+the initial smoothing divisors are 4 ticks for pick position, 5 for lip
+distortion, 9 for bridge buzz, 35 for Anemone's mouth size and 96 for
+body focus. Larger changes also encounter slew limits. MORPH retains its
+model mappings without slowing down the entire panel.

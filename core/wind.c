@@ -696,7 +696,13 @@ static void send(const bg_wind *w,pushes *p,const route *to,unsigned n,int32_t x
         push(p,to->target,x*share/100);
     }
 }
-static void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
+/* Save AXI space on reset and keep the motion pass out of the ITCM loop. */
+#if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
+#define BG_COMPACT __attribute__((noinline,optimize("Os")))
+#else
+#define BG_COMPACT
+#endif
+static BG_COMPACT void macro_goals(const bg_wind *w,int32_t goal[BG_MODS]){
     static const uint8_t pair[6][2]={{0,1},{0,2},{0,3},{1,2},{1,3},{2,3}};
     pushes p;int32_t x[BG_KNOBS];
     for(unsigned i=0;i<BG_MODS;++i){p.up[i]=p.down[i]=0;if(w->strain[i])push(&p,i,roomy(w,i)?w->strain[i]/2:w->strain[i]);}
@@ -892,20 +898,22 @@ static void body_tune(bg_wind *w){
     const voice_profile *v=&voices[w->model];
     const uint32_t size=(uint32_t)exp2_q12(-far_amount(w,SIZE,9216)),width=(uint32_t)exp2_q12(-far_amount(w,FOCUS,14336));
     for(unsigned i=0;i<BG_VOICE_BODY;++i)if(v->body[i].hz){
-        const uint32_t hz=(uint32_t)lim((int32_t)(((uint64_t)v->body[i].hz*1000u*size)>>12),20000,14000000);
+        /* Tongue height lowers F1 while advancing the tongue raises F2.
+         * The two upper resonances follow the tube much less. */
+        uint32_t scale=size;
+        if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive){
+            const int32_t tongue=w->mod[SIZE],lips=w->mod[FOCUS];
+            scale=(uint32_t)(4096+(i==0?-tongue/16:i==1?tongue/14-lips/40:i==2?lips/24:-lips/48));
+        }
+        const uint32_t hz=(uint32_t)lim((int32_t)(((uint64_t)v->body[i].hz*1000u*scale)>>12),20000,14000000);
         const uint32_t bw=v->body[i].bandwidth*1000u*materials[made_of[w->model][1]].body/256u;
-        const uint64_t wide=((((uint64_t)bw*size)>>12)*width)>>12;
+        const uint64_t wide=((((uint64_t)bw*scale)>>12)*width)>>12;
         bg_resonator_band(&w->body[i],w->rate,hz,wide<4000u?4000u:wide>12000000u?12000000u:(uint32_t)wide);
     }
 }
 /* Nothing of the previous model's force, network or level carries over. */
-/* Save AXI space on reset and keep the motion pass out of the ITCM loop. */
-#if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
-#define BG_COMPACT __attribute__((noinline,optimize("Os")))
-#else
-#define BG_COMPACT
-#endif
 static BG_COMPACT void fresh(bg_wind *w){
+    w->throat=0;w->strike=w->stroke=0;
     bg_wipe(&w->section,sizeof w->section);
     bg_wipe(&w->motion,sizeof w->motion);
     w->link_phase=w->link_step=0;w->link_depth=0;
@@ -1107,7 +1115,7 @@ static int layout(bg_wind *w){
 static int32_t moved(const bg_wind *w,int32_t point){
     return w->mod[POINT]?lim((point*(exp2_q12(far_amount(w,POINT,12288))>>2))>>10,500,16384):point;
 }
-static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
+static BG_COMPACT int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<64000u||w->rate>96000u||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
     const vector_profile *v=&vectors[w->model];
@@ -1565,6 +1573,12 @@ static bg_frame pipe_tick(bg_wind *w){
     const int32_t depth=mul(w->now.pd,breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     const uint32_t phase=bent_phase(w,a,onset,breath);
     int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
+    if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive&&!w->thrift){
+        /* Independently voiced throat, pulled by the bore return. */
+        w->throat+=w->step/2u+(uint32_t)bg_scale((int32_t)w->step,w->mod[COLOR]/5);
+        const int32_t voice=bg_sine_q15(w->throat+((uint32_t)a<<13));
+        s=lim(s+bg_scale(voice,breath/5)+bg_scale(s,voice/5),-32767,32767);
+    }
     w->first_out=s;
     if(w->split|w->split_goal){
         if(!w->odd){
@@ -1633,7 +1647,10 @@ static void begin_pluck(bg_wind *w,const string_profile *p){
     }
     /* A plectrum crosses a pair of strings: it leaves the second one a moment
      * later, 5 ms in a slow stroke and 2 in a fast one. */
-    if(w->model==BG_MANDOLIN)w->pluck_remaining[1]=(uint16_t)(w->pluck_total[1]+w->rate/1000u*(uint32_t)(5*32768-3*w->pressure)/32768u);
+    if(w->model==BG_MANDOLIN){
+        const unsigned lag=w->stroke<0?0:1;
+        w->pluck_remaining[lag]=(uint16_t)(w->pluck_total[lag]+w->rate/1000u*(uint32_t)(5*32768-3*w->pressure)/32768u);
+    }
     w->pluck_level=w->pressure;
 }
 static int32_t pluck_tick(bg_wind *w,const bg_wind_preset *p,unsigned c){
@@ -1659,7 +1676,7 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
         const uint32_t whistle=w->phase*w->partial;
         seed=mix(seed,(int32_t)(whistle>>16)-32768-bg_blep(whistle,w->step*w->partial),w->split);
     }
-    const int32_t relative=lim(6000+breath/5+(w->color_q8/256)/4-velocity+mul(seed,12500),-32767,32767);
+    const int32_t relative=lim((w->stroke<0?-1:1)*(6000+breath/5+(w->color_q8/256)/4)-velocity+mul(seed,12500),-32767,32767);
     const int32_t mag=relative<0?-relative:relative;
     const int32_t friction=mul(relative,32767-mul(mag,24000));
     const int32_t contact=lim(mul(seed,p->pulse)+mul(friction,23000-p->pulse/3)+hiss(w,w->now.rough),-32767,32767);
@@ -1737,6 +1754,11 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     const string_profile *s=&strings[w->model-BG_WIND_MODELS];
     const voice_profile *voice=&voices[w->model];
     if(w->gate && (!w->string_gate || w->pluck_pending)){
+        if(w->panel_on&&w->panel.alive){
+            if(w->model==BG_MANDOLIN||exciter==BOW)
+                w->stroke=mag(w->motion.edge)>8000?(w->motion.edge>0?1:-1):(w->stroke>0?-1:1);
+            if(exciter==MALLET)w->strike=w->pressure;
+        }else w->stroke=0;
         if(exciter==PLUCK)begin_pluck(w,s);
         if(exciter==MALLET){
             /* About 1.6 ms soft to 0.3 ms hard at 220 Hz, shorter on small bowls;
@@ -1984,6 +2006,7 @@ static BG_COMPACT void conduct(bg_wind *w){
     const ensemble *e=section_for(w->model);
     if(!e)return;
     if(!w->panel.alive||w->thrift){
+        w->strike=0;
         if(s->active)bg_wipe(s,sizeof *s);
         return;
     }
@@ -1992,6 +2015,10 @@ static BG_COMPACT void conduct(bg_wind *w){
     const int32_t touch=(bg_wind_knob_value(w,BG_KNOB_TIMBRE)+32767)/2;
     const int32_t lock=(bg_wind_knob_value(w,BG_KNOB_BITE)+32767)/2;
     const int32_t loud=lim(w->sum_level*e->gain_q7/1024,0,18000);
+    const int bowl=w->model==BG_SINGING_BOWL;
+    /* Opening MORPH over a ringing solo transfers energy only once. */
+    const int32_t hit=w->strike>0?w->strike/3:(!w->strike&&!s->active?loud:0);
+    w->strike=bowl&&morph&&(hit||w->strike)?-1:0;
     if(!s->active&&!morph)return;
     if(!s->active)s->pitch=w->step;
     s->active=0;
@@ -2010,6 +2037,17 @@ static BG_COMPACT void conduct(bg_wind *w){
         p->step=step*2u;
         const int32_t seat=lim((morph-(int32_t)i*5600)*3,0,32767);
         const int32_t band=lim((INT32_C(805306368)-(int32_t)step)/4096,0,32767);
+        if(bowl){
+            /* Contractive complex rotation at half rate. Q8 histories
+             * keep quiet tails audible. Strike once, never follow RMS. */
+            p->cosine=bg_sine_q15(p->step+UINT32_C(0x40000000));
+            p->sine=bg_sine_q15(p->step);
+            p->x=lim(p->x+mul(mul(hit,seat),band)*256,-6000000,6000000);
+            p->level=mag(p->x)+mag(p->y);
+            s->active|=p->level>2048;
+            continue;
+        }
+        if(!p->noise)p->noise=(i+1)*UINT32_C(2654435761);
         const int32_t target=mul(mul(loud,seat),band);
         const int32_t d=target-p->level;
         const unsigned shift=(d>0?e->attack:e->release)+i;
@@ -2018,6 +2056,14 @@ static BG_COMPACT void conduct(bg_wind *w){
     }
     s->pitch=(uint32_t)((int32_t)s->pitch+((int32_t)w->step-(int32_t)s->pitch)/12);
     s->mix+=(morph-s->mix)/16;
+    if(bowl&&s->active){
+        /* Equal and opposite transfer between neighbouring velocity states. */
+        for(unsigned i=1;i<3;i++){
+            bg_player *a=&s->player[i-1],*b=&s->player[i];
+            const int32_t t=bg_scale(a->x-b->x,32+s->link/8);
+            a->x-=t;b->x+=t;
+        }
+    }
     if(!s->active)bg_wipe(s,sizeof *s);
 }
 /* 48 kHz. The preceding player bends the next player's phase. The lead
@@ -2028,11 +2074,38 @@ static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2]){
         int32_t drive=lim(wide[0],-32767,32767),l=0,r=0;
         for(unsigned i=0;i<3;i++){
             bg_player *p=&s->player[i];
-            if(!p->level)continue;
-            p->phase+=p->step;
-            const int32_t bend=bg_scale(bg_sine_q15(p->phase),s->colour)+bg_scale(drive,s->link);
-            drive=bg_sine_q15(p->phase+((uint32_t)bend<<15));
-            const int32_t sample=bg_scale(drive,p->level);
+            int32_t sample;
+            if(w->model==BG_SINGING_BOWL){
+                const int32_t x=bg_scale(p->x,p->cosine)-bg_scale(p->y,p->sine);
+                const int32_t y=bg_scale(p->y,p->cosine)+bg_scale(p->x,p->sine);
+                p->x=x-x/(16384>>(int)i);
+                p->y=y-y/(16384>>(int)i);
+                sample=p->y/256;
+            }else{
+                if(!p->level)continue;
+                p->phase+=p->step;
+                const uint32_t phase=p->phase+((uint32_t)bg_scale(drive,s->link)<<15);
+                const int32_t wave=bg_sine_q15(phase);
+                if(w->model==BG_FLUGELHORN){
+                    /* Asymmetric lip closure and pressure-dependent phase pulling. */
+                    p->phase+=(uint32_t)bg_scale((int32_t)(p->step/64),bg_scale(drive,w->pressure));
+                    drive=wave+bg_scale(bg_scale(wave,wave)-16384,s->colour);
+                }else if(w->model==BG_PANFLUTE){
+                    p->noise=p->noise*1664525u+1013904223u;
+                    p->x+=((int32_t)(p->noise>>16)-32768-p->x)/4;
+                    const int32_t jet=bg_scale(p->x,s->colour*2);
+                    drive=wave+jet+bg_scale(bg_sine_q15(phase*2u),lim((w->pressure-24500)*2,0,16000));
+                }else{
+                    /* A bowed course builds strain until it slips. */
+                    const int32_t ramp=(int32_t)(phase>>16)-32768;
+                    const int32_t edge=ramp-bg_blep(phase,p->step);
+                    const int32_t friction=bg_scale(edge,s->colour);
+                    p->x+=((w->stroke<0?-friction:friction)-p->x)/3;
+                    drive=wave+p->x;
+                }
+                drive=lim(drive,-32767,32767);
+                sample=bg_scale(drive,p->level);
+            }
             l+=i==1?sample/3:sample;
             r+=i==0?sample/3:sample;
         }
@@ -2065,15 +2138,18 @@ static void panel_tick(bg_wind *w){
     int32_t goal[BG_MODS];macro_goals(w,goal);
     respond(w,goal);
     articulate(w,goal);
-    /* MORPH is time for the other knobs as well: to the left everything follows
-     * at once, to the right the whole object drifts to its new shape. */
-    const int32_t slow=8+lim(bg_wind_knob_value(w,BG_KNOB_MORPH),0,32767)/800;
+    /* Time constants in 1/1500 s ticks. Keep the offline path identical. */
+    static const uint8_t pipe[16]={5,12,8,22,4,70,42,82,96,55,9,4,18,60,14,4};
+    static const uint8_t solid[16]={12,75,15,4,6,3,12,64,100,24,40,44,9,16,16,16};
+    const int32_t legacy=w->panel.alive?0:8+lim(bg_wind_knob_value(w,BG_KNOB_MORPH),0,32767)/800;
     for(unsigned i=0;i<BG_MODS;++i){
+        const int32_t slow=legacy?legacy:i>=16?24:is_solid(w)?solid[i]:
+            (w->model==BG_TUBA&&i==SIZE?35:pipe[i]);
         const int32_t d=goal[i]-w->mod[i];
         /* Too small to hear, unless it is the last step home. */
         if(!d||(goal[i]&&d<48&&d>-48))continue;
-        /* However fast the hand, a body needs a moment: end to end in a ninth of a second. */
-        w->mod[i]=(int16_t)(w->mod[i]+lim(d/slow?d/slow:d,-400,400));w->todo|=UINT32_C(1)<<i;
+        const int32_t slew=legacy?400:slow<8?2400:slow<16?1000:400;
+        w->mod[i]=(int16_t)(w->mod[i]+lim(d/slow?d/slow:d,-slew,slew));w->todo|=UINT32_C(1)<<i;
     }
     int16_t amounts[BG_W_COUNT];for(unsigned i=0;i<BG_W_COUNT;++i)amounts[i]=w->thrift>2u?0:w->mod[W_FEED+i];
     /* What was let go must die: nothing goes back into a string or a skin then. */
