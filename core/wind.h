@@ -77,7 +77,7 @@ typedef struct {
 enum { BG_P_PD, BG_P_COLOR, BG_P_NOISE, BG_P_COMB, BG_P_POINT, BG_P_RING, BG_P_STIFF, BG_P_SIZE, BG_P_FOCUS, BG_P_SPREAD, BG_P_BUZZ,
        BG_P_ATTACK, BG_P_SPLIT /* two courses apart */, BG_P_ALLOY, BG_P_FLUTTER, BG_P_CHIFF };
 typedef struct {
-    int32_t last[BG_KNOBS],level,edge,body;
+    int32_t last[BG_KNOBS],cv[BG_KNOBS],level,edge,body;
     uint32_t pitch;
     uint8_t ready,armed,pressed,pad;
 } bg_motion;
@@ -114,7 +114,9 @@ typedef struct {
     uint32_t link_phase,link_step;
     int32_t link_depth;
     bg_section section;
-    uint32_t throat;
+    uint32_t throat,gust,tremolo;
+    int32_t flex[2];
+    int32_t pull,exchange;
     int32_t strike,stroke;
     bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */

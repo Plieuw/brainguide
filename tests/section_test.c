@@ -13,7 +13,36 @@ static void play(unsigned ticks){
         assert(abs(f.out1)<=16383&&abs(f.out2)<=16383);
     }
 }
+static void interactions(void){
+    static const unsigned models[]={BG_TRUMPET,BG_FLUGELHORN,BG_TUBA,BG_CONTRABASS,
+        BG_VIOLIN,BG_VIOLA,BG_RECORDER,BG_PANFLUTE,BG_TAM_TAM,BG_SITAR,BG_MANDOLIN,BG_GRAVITY_HARP};
+    for(unsigned i=0;i<sizeof models/sizeof *models;i++){
+        const unsigned m=models[i];
+        assert(bg_wind_init(&w,BG_WIND_RATE));
+        bg_panel_center(&p);p.alive=1;p.level=29000;
+        p.knob[BG_KNOB_TIMBRE]=26000;
+        bg_wind_panel(&w,&p);
+        assert(bg_wind_select(&w,m));
+        assert(bg_wind_note(&w,bg_wind_info(m)->pitch_millihz));
+        const uint32_t step=w.step;
+        int moved=0;
+        for(unsigned j=0;j<320;j++){
+            play(1);
+            assert(w.step==step);
+            if(i<6)moved|=w.pull!=0;
+            else moved|=w.exchange!=0;
+        }
+        if(!moved)fprintf(stderr,"No interaction on %s\n",bg_wind_info(m)->name);
+        assert(moved);
+        w.thrift=1;play(3);
+        assert(!w.exchange&&!w.pull);
+        w.thrift=0;play(40);
+        assert(bg_wind_select(&w,BG_TOM));
+        assert(!w.exchange&&!w.pull);
+    }
+}
 int main(void){
+    interactions();
     for(unsigned m=0;m<BG_ALL_MODELS;m++){
         assert(bg_wind_init(&w,BG_WIND_RATE));
         bg_panel_center(&p);p.alive=1;p.knob[BG_KNOB_MORPH]=0;

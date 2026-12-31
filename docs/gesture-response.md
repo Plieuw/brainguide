@@ -20,7 +20,7 @@ The two responses use the destinations, signs and time constants in
 cello moves colour and focus. Pressure affects the existing contact destination.
 The bow friction solver and wind register thresholds are unchanged.
 
-At 1500 Hz a one-eighth follower tracks each external input. The first 160
+At 1500 Hz a one-eighth follower tracks each manual input. The first 160
 counts of tracking error are ignored. Internal sources on empty TIMBRE and
 MORPH jacks do not trigger gestures. Gate closure clears motion on the next
 control tick. At thrift 1 the extra junction and pickup exchange stops.
@@ -43,3 +43,17 @@ the initial smoothing divisors are 4 ticks for pick position, 5 for lip
 distortion, 9 for bridge buzz, 35 for Anemone's mouth size and 96 for
 body focus. Larger changes also encounter slew limits. MORPH retains its
 model mappings without slowing down the entire panel.
+
+## Additional gestures
+
+* On Feather hold a gate and take positive BITE past 75% of its positive
+  range. Tremolo accelerates from 6 to about 17 strokes per second. The
+  pair stays in place, alternating softer and stronger strokes. Pick position
+  and tone shape how quickly the flexible pick follows and releases the string.
+* On Anemone, the extremes of Breath close the tongue briefly at the crest
+  of the flutter cycle. External hard sync progressively attenuates the
+  throat voice to preserve the harmonic ridge.
+* Hand movement uses the 5 ms follower. External CV uses the change since
+  the preceding control tick with a 96-count dead band. Both feed the
+  signed gesture before the macro position saturates. A patched FM jack
+  retains its existing attenuverter or hard-sync assignment.

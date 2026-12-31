@@ -37,3 +37,23 @@ the solo models.
 
 Run `make section-test` to check selection, independent voices, slide lag,
 stroke reversal, modal exchange, decay, overload fallback and reset.
+
+## Coupling across the thirteen models
+
+At each control tick the live engine reads the preceding block's energy,
+phase error or contact state. The resulting changes leave the lead pitch
+increment alone. The following paths are additional to the four sections.
+
+| Models | Interaction |
+| --- | --- |
+| Stentor, Jellyfish | Pressure pulls a slightly detuned companion towards twice or four times the lip frequency. |
+| Anemone, Roots | The lead phase is compared with twice the throat or low string phase for subharmonic locking. |
+| Neuron, Moth | The bow companion runs just above or below the octave. Contact movement changes the beat rate. |
+| Diatom, Xylem | Pressure scales a separate turbulent noise envelope. Diatom responds faster. |
+| Mitosis, Sunflower | Mitosis exchanges velocity between quadrature modes. Sunflower mixes two grid velocities according to measured vibration and hand motion. |
+| Cochlea | Above the bridge threshold the square of excess vibration increases jawari buzz. |
+| Feather, Mycelium | Contact opens Feather's junction. A slower response to vibration and residual energy narrows Mycelium's junction. |
+
+At thrift 1 the extra interactions stop. The original model and its tuning
+continue. The section test exercises all thirteen paths, checks constant lead
+pitch and resets the coupling state on model changes.
