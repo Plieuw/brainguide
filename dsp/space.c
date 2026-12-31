@@ -15,6 +15,11 @@ static int32_t fall(int64_t e){
     y=3724809-((y*f)>>16);y=16121376-((y*f)>>16);y=46516320-((y*f)>>16);y=67108864-((y*f)>>16);
     return (int32_t)((y>>(e>>16))+1024)>>11;
 }
+#if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
+#define BG_SMALL __attribute__((noinline,optimize("Os")))
+#else
+#define BG_SMALL
+#endif
 static void aim(bg_space_way *w,uint32_t q8){w->weights=bg_weights(q8&255u,256u);w->reach=q8>>8;}
 void bg_space_init(bg_space *s){
     uint8_t *p=(uint8_t *)s;for(unsigned long i=0;i<sizeof *s;++i)p[i]=0;
@@ -29,7 +34,7 @@ void bg_space_init(bg_space *s){
 void bg_space_set(bg_space *s,int32_t size,int32_t decay,int32_t tone,int32_t mix){
     s->to_size=lim(size,0,32767);s->to_decay=lim(decay,0,32767);s->to_tone=lim(tone,0,32767);s->to_mix=lim(mix,0,32767);
 }
-/* Control work, one line per two internal ticks. */
+/* Control work, one line at a time, two lines for every four samples of 24 kHz. */
 static void steer(bg_space *s){
     const unsigned i=s->turn;s->turn=(uint8_t)((i+1u)%BG_SPACE_LINES);
     if(!i){
@@ -66,95 +71,158 @@ static int16_t bend(int32_t x){
     const int32_t over=lim(m-24000,0,400000),y=24000+bent_into(over,8700);
     return (int16_t)(x<0?-y:y);
 }
-static void tank(bg_space *s,int32_t in,int32_t out[2]){
-    s->pace^=1u;
-    if(s->pace){steer(s);s->near=(uint32_t)lim(s->size,1600,32767);s->smear=(uint32_t)lim(s->size+1500,0,32767);}
+/* One sample of 24 kHz on its way in: first reflections to first, the smeared rest back. */
+static int32_t entrance(bg_space *s,int32_t in,int32_t first[2]){
     /* No rumble in the tank. */
     s->rumble+=(in*4096-s->rumble)>>8;in-=s->rumble>>12;
     in=lim(in,-32000,32000);
-    s->early[s->early_at]=(int16_t)in;
+    const unsigned now=s->early_at;const uint32_t near=s->near;
+    int16_t *const early=s->early;early[now]=(int16_t)in;
     /* First reflections shrink with the room. */
-    int32_t first[2]={0,0};
-    for(unsigned i=0;i<8u;++i){
-        const uint32_t d=1u+((uint32_t)tap[i]*s->near>>15);
-        const int32_t x=s->early[(s->early_at-d)&(BG_SPACE_EARLY-1u)]*(int32_t)(9u-i);
-        first[i&1u]+=i&2u?-x:x;
+    int32_t l=0,r=0;
+#pragma GCC unroll 2
+    for(unsigned i=0;i<8u;i+=4u){
+#define ECHO(n) early[(now-1u-((uint32_t)tap[i+n]*near>>15))&(BG_SPACE_EARLY-1u)]*(int32_t)(9u-i-n)
+        l+=ECHO(0);r+=ECHO(1);l-=ECHO(2);r-=ECHO(3);
+#undef ECHO
     }
-    first[0]/=40;first[1]/=40;
-    s->early_at=(uint16_t)((s->early_at+1u)&(BG_SPACE_EARLY-1u));
+    first[0]=l/40;first[1]=r/40;
+    s->early_at=(uint16_t)((now+1u)&(BG_SPACE_EARLY-1u));
     /* Smear the attack before it enters. */
-    int32_t x=in/2;unsigned base=0;
+    int32_t x=in/2;int16_t *base=s->diffuser;
     for(unsigned i=0;i<4u;++i){
         /* Shorter in small rooms, or their smear would outlast them. */
-        const int back=(int)(4u+((uint32_t)(diffuse[i]-5u)*s->smear>>15));
-        int from=(int)s->diffuse_at[i]-back;if(from<0)from+=diffuse[i];
-        int16_t *const cell=&s->diffuser[base+s->diffuse_at[i]];
-        const int32_t old=s->diffuser[base+(unsigned)from],v=lim(x-old*5/8,-32767,32767);
-        *cell=(int16_t)v;x=old+v*5/8;
-        base+=diffuse[i];if(++s->diffuse_at[i]>=diffuse[i])s->diffuse_at[i]=0;
+        const int size=diffuse[i],at=s->diffuse_at[i],back=(int)(4u+((uint32_t)(size-5)*s->smear>>15));
+        int from=at-back;if(from<0)from+=size;
+        const int32_t old=base[from],v=lim(x-old*5/8,-32767,32767);
+        base[at]=(int16_t)v;x=old+v*5/8;
+        base+=size;s->diffuse_at[i]=(uint16_t)(at+1>=size?0:at+1);
     }
-    x=(int32_t)((int64_t)x*s->feed>>14);
-    int32_t v[BG_SPACE_LINES];
-    if(s->pace){                          /* lengths move at half this rate */
-        s->wander+=118000u;               /* about a third of a hertz */
-        for(bg_space_way *w=s->way,*const end=w+BG_SPACE_LINES;w<end;++w){ /* most of the time they stand still */
-            const int32_t d=(int32_t)w->goal-(int32_t)w->length;
-            if(d){w->length=(uint32_t)((int32_t)w->length+(d>>10)+(d>0));aim(w,w->length);}
-        }
-        for(unsigned i=0;i<BG_SPACE_LINES;i+=5u){ /* four lines drift: no metallic ring */
-            const int32_t sway=bg_sine_q15(s->wander*(1u+i/5u)+(i<<28));
-            aim(&s->way[i],s->way[i].length+(uint32_t)(((32767+sway)*(s->size/32+60))>>15));
-        }
+    return (int32_t)((int64_t)x*s->feed>>14)*256;
+}
+/* Every fourth sample of 24 kHz, two steps. */
+static void move(bg_space *s){
+    s->wander+=2u*118000u;                /* about a third of a hertz */
+    for(bg_space_way *w=s->way,*const end=w+BG_SPACE_LINES;w<end;++w){ /* most of the time they stand still */
+        const int32_t d=(int32_t)w->goal-(int32_t)w->length;
+        if(d){w->length=(uint32_t)((int32_t)w->length+(d>>9)+(d>0));aim(w,w->length);}
     }
+    for(unsigned i=0;i<BG_SPACE_LINES;i+=5u){ /* four lines drift: no metallic ring */
+        const int32_t sway=bg_sine_q15(s->wander*(1u+i/5u)+(i<<28));
+        aim(&s->way[i],s->way[i].length+(uint32_t)(((32767+sway)*(s->size/32+60))>>15));
+    }
+}
+static int32_t seam(const int16_t *line,const bg_space_way *w,int a){    /* Q8 */
+    if(a<0)a+=w->capacity;else if(a>=w->capacity)a-=w->capacity;
+    return a?bg_pair(line+a-1,w->weights,0)
+        :line[w->capacity-1]*(int32_t)(w->weights&65535u)+line[0]*(int32_t)(w->weights>>16);
+}
+/* n samples of 24 kHz, 1 or 4. Nothing moves within four and no line is that short, so
+ * each line is fetched once for all. */
+#define ALWAYS static inline __attribute__((__always_inline__))
+#define FOR(t,n) _Pragma("GCC unroll 4") for(unsigned t=0;t<(n);++t)
+ALWAYS void store(int16_t *at,int32_t y,int32_t *carry){
+    int32_t stored=0,rest=0;                                    /* silence stays silent */
+    if((uint32_t)(y+383)>766u){const int32_t near=y-128+(int32_t)((uint32_t)y>>31)*256;stored=near>>8;rest=near&255;}
+    *carry=rest;*at=(uint32_t)(stored+23999)<47999u?(int16_t)stored:bend(stored);
+}
+ALWAYS void pass(bg_space *s,const int32_t *in,int32_t (*out)[2],unsigned n){
+    int32_t v[4][BG_SPACE_LINES],x[4],first[4][2];
+    if(!s->pace){                         /* what moves takes the steps of all four at once */
+        steer(s);s->near=(uint32_t)lim(s->size,1600,32767);s->smear=(uint32_t)lim(s->size+1500,0,32767);
+        steer(s);move(s);
+    }
+    s->pace=(uint8_t)((s->pace+n)&3u);
+    for(unsigned t=0;t<n;++t)x[t]=entrance(s,in[t],first[t]);
     const int32_t damp=s->damp*65536;
-#pragma GCC unroll 4
+#pragma GCC unroll 1
     for(unsigned i=0;i<BG_SPACE_LINES;++i){
         bg_space_way *const w=&s->way[i];
         const int16_t *const line=&s->line[w->start];
-        int a=(int)w->write-(int)w->reach;if(a<0)a+=w->capacity;
-        const int32_t r=a?bg_pair(line+a-1,w->weights,0)                    /* Q8 */
-            :line[w->capacity-1]*(int32_t)(w->weights&65535u)+line[0]*(int32_t)(w->weights>>16);
-        const int32_t low=bg_hi_add(w->low,(r-w->low)*2,damp);
+        const int a=(int)w->write-(int)w->reach;const int32_t gain=w->gain*16384;
+        int32_t low=w->low;
+        if(a>0||a+(int)n<=0){             /* all on this side of the seam */
+            const int16_t *const from=line+(a>0?a-1:a-1+(int)w->capacity);const uint32_t weights=w->weights;
+            FOR(t,n){const int32_t r=bg_pair(from+t,weights,0);low=bg_hi_add(low,(r-low)*2,damp);v[t][i]=bg_hi(low*8,gain);}
+        }else for(unsigned t=0;t<n;++t){const int32_t r=seam(line,w,a+(int)t);low=bg_hi_add(low,(r-low)*2,damp);v[t][i]=bg_hi(low*8,gain);}
         w->low=low;
-        v[i]=bg_hi(low*8,w->gain*16384);
     }
-    out[0]=((v[0]-v[3]+v[4]-v[7]+v[8]-v[11]+v[12]-v[15])>>9)+first[0];
-    out[1]=((v[1]-v[2]+v[5]-v[6]+v[9]-v[10]+v[13]-v[14])>>9)+first[1];
-    /* Every line hears all the others: radix four, twice. */
-    for(unsigned i=0;i<BG_SPACE_LINES;i+=4u){
-        const int32_t a=v[i]+v[i+1u],b=v[i]-v[i+1u],c=v[i+2u]+v[i+3u],d=v[i+2u]-v[i+3u];
-        v[i]=a+c;v[i+1u]=b+d;v[i+2u]=a-c;v[i+3u]=b-d;
-    }
-    x*=256;
-#pragma GCC unroll 4
-    for(unsigned k=0;k<4u;++k){
-        const int32_t a=v[k]+v[k+4u],b=v[k]-v[k+4u],c=v[k+8u]+v[k+12u],d=v[k+8u]-v[k+12u];
-        const int32_t mixed[4]={a+c,b+d,a-c,b-d};
-#pragma GCC unroll 4
-        for(unsigned j=0;j<4u;++j){
-            const unsigned i=k+4u*j;bg_space_way *const w=&s->way[i];
-            int32_t y=(mixed[j]>>2)+((0x9a5cu>>i)&1u?-x:x)+w->carry;
-            if(y>=384)y-=128;             /* silence stays silent */
-            else if(y<=-384)y+=128;
-            else y=0;
-            const int32_t stored=y>>8;w->carry=(int16_t)(y&255);
-            const unsigned at=w->write;
-            s->line[w->start+at]=stored<24000&&stored>-24000?(int16_t)stored:bend(stored);
-            w->write=(uint16_t)(at+1u==w->capacity?0u:at+1u);
+#pragma GCC unroll 1
+    for(unsigned t=0;t<n;++t){
+        int32_t *const m=v[t];
+        out[t][0]=((m[0]-m[3]+m[4]-m[7]+m[8]-m[11]+m[12]-m[15])>>9)+first[t][0];
+        out[t][1]=((m[1]-m[2]+m[5]-m[6]+m[9]-m[10]+m[13]-m[14])>>9)+first[t][1];
+        /* Every line hears all the others: radix four, twice. */
+#pragma GCC unroll 1
+        for(int32_t *q=m;q<m+BG_SPACE_LINES;q+=4){
+            const int32_t a=q[0]+q[1],b=q[0]-q[1],c=q[2]+q[3],d=q[2]-q[3];
+            q[0]=a+c;q[1]=b+d;q[2]=a-c;q[3]=b-d;
+        }
+#pragma GCC unroll 1
+        for(int32_t *q=m;q<m+4;++q){
+            const int32_t a=q[0]+q[4],b=q[0]-q[4],c=q[8]+q[12],d=q[8]-q[12];
+            q[0]=a+c;q[4]=b+d;q[8]=a-c;q[12]=b-d;
         }
     }
+    /* Half of the lines take the sound in upside down: first those that do not. */
+    static const uint8_t order[BG_SPACE_LINES]={0,1,5,7,8,10,13,14, 2,3,4,6,9,11,12,15};
+#pragma GCC unroll 1
+    for(const uint8_t *o=order,*const last=o+BG_SPACE_LINES;o<last;++o){
+        if(o==order+BG_SPACE_LINES/2u)for(unsigned t=0;t<n;++t)x[t]=-x[t];
+        const unsigned i=*o;bg_space_way *const w=&s->way[i];
+        int16_t *const line=&s->line[w->start];unsigned at=w->write;const unsigned size=w->capacity;
+        int32_t carry=w->carry;const int32_t *const mixed=&v[0][i];
+        if(at+n<=size){
+            FOR(t,n)store(line+at+t,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry);
+            at+=n;if(at==size)at=0;
+        }else for(unsigned t=0;t<n;++t){
+            store(line+at,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry);
+            if(++at==size)at=0;
+        }
+        w->carry=(int16_t)carry;w->write=(uint16_t)at;
+    }
 }
-void bg_space_tick(bg_space *s,int32_t io[2]){
-    const int32_t d=s->to_mix-s->mix;
-    if(d&&s->quarter&1u)s->mix+=d/512+(d>0)-(d<0);
-    if(!s->mix&&!s->to_mix)return;
+/* The mix takes its two steps, and what the tank made becomes a line to follow. */
+static inline void land(bg_space *s,const int32_t next[2],unsigned steps){
+    for(;steps--;){const int32_t d=s->to_mix-s->mix;s->mix+=d/512+(d>0)-(d<0);}
+    const int32_t wet=lim(2*s->mix,0,32767);
+    s->keep=lim(65534-2*s->mix,0,32767);
+    for(unsigned c=0;c<2u;++c){s->wet[c]=bg_scale(s->next[c]*3,wet);s->rise[c]=(bg_scale(next[c]*3,wet)-s->wet[c])>>2;s->next[c]=next[c];}
+}
+#ifndef BRAIN_WIND /* the module only ever asks for whole blocks */
+static BG_SMALL void loose(bg_space *s,int32_t io[2]){
+    if(s->quarter&1u){const int32_t d=s->to_mix-s->mix;s->mix+=d/512+(d>0)-(d<0);}
     s->held+=lim((io[0]+io[1])/2,-60000,60000);
     s->quarter=(uint8_t)((s->quarter+1u)&3u);
-    if(!s->quarter){
-        const int32_t was[2]={s->next[0],s->next[1]},wet=lim(2*s->mix,0,32767);
-        tank(s,s->held/4,s->next);s->held=0;
-        s->keep=lim(65534-2*s->mix,0,32767);
-        for(unsigned c=0;c<2u;++c){s->wet[c]=bg_scale(was[c]*3,wet);s->rise[c]=(bg_scale(s->next[c]*3,wet)-s->wet[c])>>2;}
-    }
+    if(!s->quarter){const int32_t in=s->held/4;int32_t next[1][2];s->held=0;pass(s,&in,next,1);land(s,next[0],0);}
     for(unsigned c=0;c<2u;++c){io[c]=bg_scale(io[c],s->keep)+s->wet[c];s->wet[c]+=s->rise[c];}
+}
+#endif
+static __attribute__((noinline)) void whole(bg_space *s,int32_t (*io)[2]){ /* 16 frames */
+    int32_t in[4],next[4][2];
+#pragma GCC unroll 1
+    for(unsigned t=0;t<4u;++t){
+        int32_t held=0;
+        FOR(k,4u)held+=lim((io[t*4u+k][0]+io[t*4u+k][1])/2,-60000,60000);
+        in[t]=held/4;
+    }
+    pass(s,in,next,4);
+#pragma GCC unroll 1
+    for(unsigned t=0;t<4u;++t,io+=4){
+        const int32_t l=s->wet[0],r=s->wet[1],up=s->rise[0],side=s->rise[1],keep=s->keep;
+#pragma GCC unroll 3
+        for(int32_t k=0;k<3;++k){io[k][0]=bg_scale(io[k][0],keep)+l+k*up;io[k][1]=bg_scale(io[k][1],keep)+r+k*side;}
+        land(s,next[t],2);
+        io[3][0]=bg_scale(io[3][0],s->keep)+s->wet[0];io[3][1]=bg_scale(io[3][1],s->keep)+s->wet[1];
+        s->wet[0]+=s->rise[0];s->wet[1]+=s->rise[1];
+    }
+}
+void bg_space_run(bg_space *s,int32_t (*io)[2],unsigned n){
+    while(n){
+        if(!s->mix&&!s->to_mix)return;
+#ifndef BRAIN_WIND
+        if(s->quarter||s->pace||n<16u){loose(s,*io++);--n;continue;}
+#endif
+        whole(s,io);io+=16;n-=16u;
+    }
 }

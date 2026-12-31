@@ -1,4 +1,4 @@
-# Acoustic voices (GUIDE-0.22-96K)
+# Acoustic voices (GUIDE-0.23-96K)
 
 Names below are the instruments the models take their physics from. On the
 module each has the name of what the display draws; [front panel](front-panel.md)
@@ -8,7 +8,7 @@ Goal: models that differ clearly yet sound acoustic. At 220 Hz the twenty
 GUIDE-0.5 models were measurably close: Violin and Glass Bow differed by only
 1.3 dB RMS over 16 harmonics, and open flutes had almost no even harmonics.
 
-Every model now has its own voice, one row in `voices[]` in `core/wind.c`.
+Every model now has its own voice, one `BODY` line in `core/models.h`.
 
 | Stage | Purpose |
 | --- | --- |

@@ -13,7 +13,7 @@ SECTIONS {
   .sound : { . = ALIGN(8); __sound_start = .;
              *(.text.bg_audio_irq .text.bg_audio_irq.*)
              *(.text.wind_half .text.wind_half.*)
-             *(.text.bg_wind_tick .text.bg_wind_tick.*)
+             *(.text.bg_wind_run .text.bg_wind_run.*)
              *(.text.model_tick .text.model_tick.*)
              *(.text.panel_tick .text.panel_tick.*)
              *(.text.bg_solid_tick .text.bg_solid_tick.*)
@@ -65,9 +65,13 @@ SECTIONS {
              *(.text.node .text.node.*)
              *(.text.arrive .text.arrive.*)
              *(.text.sync_ratio .text.sync_ratio.*)
-             *(.text.section_tick .text.section_tick.*)
+             *(.text.section_run .text.section_run.*)
              *(.text.hit .text.hit.*)
-             *(.text.pull_row .text.pull_row.*)
+             *(.text.ahead .text.ahead.*)
+             *(.text.steer .text.steer.*)
+             *(.text.grid_lap .text.grid_lap.*)
+             *(.text.grid_bend .text.grid_bend.*)
+             *(.text.grid_pull .text.grid_pull.*)
              *(.text.jet .text.jet.*)
              . = ALIGN(8); __sound_end = .; } > ITCM AT> AXI
   __sound_load = LOADADDR(.sound);

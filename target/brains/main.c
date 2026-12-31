@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.22-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.23-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -338,8 +338,9 @@ static void wind_half(uint32_t *to){
         lighter=0;wind.thrift=0;patience=3000;late=0;heavy=0;
         indicator(wind.model);
     }
-    for(unsigned n=0;n<HALF_FRAMES;++n){   /* the model runs at the converter's own rate */
-        const bg_frame f=bg_wind_tick(&wind);
+    bg_frame made[HALF_FRAMES];bg_wind_run(&wind,made,HALF_FRAMES); /* at the converter's own rate */
+    for(unsigned n=0;n<HALF_FRAMES;++n){
+        const bg_frame f=made[n];
         const int32_t size=f.out1<0?-f.out1:f.out1;
         if(size>loudest)loudest=(uint16_t)size;
         if(pending!=wind.model)fade=fade>32u?fade-32u:0;

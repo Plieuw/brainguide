@@ -36,5 +36,13 @@ int main(void){
     bg_space_init(&s);bg_space_set(&s,32767,32767,30000,32767);run(96000,1);run(96000*20,0);const double on=run(96000,0);assert(on>500&&on<60000);
     /* Every setting, moving fast, at full level. */
     for(unsigned i=0;i<200;++i){bg_space_set(&s,rand()&32767,rand()&32767,rand()&32767,rand()&32767);run(2400,(int)(i%3u));}
+    /* A block at a time or a sample at a time: the same. */
+    static bg_space one;static int32_t x[64][2],y[64][2];bg_space_init(&s);bg_space_init(&one);
+    for(unsigned i=0;i<4000;++i){
+        if(i%100==0){const int32_t a=rand()&32767,b=rand()&32767,c=rand()&32767,d=(rand()&32767)|1024;bg_space_set(&s,a,b,c,d);bg_space_set(&one,a,b,c,d);}
+        for(unsigned k=0;k<64;++k)for(unsigned c=0;c<2;++c)x[k][c]=y[k][c]=i%50<20?rand()%40000-20000:0;
+        bg_space_run(&s,x,64);for(unsigned k=0;k<64;++k)bg_space_tick(&one,y[k]);
+        for(unsigned k=0;k<64;++k)assert(x[k][0]==y[k][0]&&x[k][1]==y[k][1]);
+    }
     printf("Space tests passed: endless setting still at %.0f after 20 s; %zu bytes.\n",on,sizeof s);
 }

@@ -4,7 +4,7 @@ For oscillator and control work on `feature/gesture-response`, start with the [D
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.22-96K`.
+the owner says so. Version string `GUIDE-0.23-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -66,26 +66,30 @@ display are organisms. `docs/front-panel.md` lists both.
 
 ```
 converters -> ui/controls.c -> bg_panel, force, notes
-bg_wind_tick (core/wind.c)
+bg_wind_run (core/wind.c), a whole block at a time; bg_wind_tick is a run of one
+ one sample at a time, because it feeds back:
   model_tick: pipe_tick | string_tick | bg_solid_tick
     bonds_tick   three feedback points inside the model (dsp/knots.c)
   loudness correction (loudness[][], strain_level[][])
   bg_twist_tick  partner: noise, ring, shift, phase or oscillator
   bg_warp_tick   feedback network; returns into the model next sample
-  bg_space_tick  reverb
+ the rest of the block at once, because it only listens:
+  bg_sympathy_tick, section_run
+  bg_space_run   reverb, 16 frames per turn; on the module n is a multiple of 16
   ceiling        the only limiter
 target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffer
 ```
 
 | File | Role |
 |---|---|
-| `core/wind.c` | Engine, all model tables, macros, notes, force, control tick |
+| `core/models.h` | Every model in one block: all its lines, from body to pets |
+| `core/wind.c` | Engine, what the lines of a model mean, macros, notes, force, control tick |
 | `core/organism.c` | Eight coupled organs behind all parameters |
 | `core/critter.c` | What each creature on the display does, done to its sound: one table, on the clock of the drawings |
 | `dsp/vector_waveguide.c` | Scattering mesh of 3 to 5 delay lines, one shared pool |
 | `dsp/string_tail.c` | Karplus-Strong tails: four old notes ring under the new one |
 | `dsp/resonator.c` | Body formants, bowl modes, feedback partial |
-| `dsp/solid.c` | FDTD grids: skins, plates, bar, coil |
+| `dsp/solid.c`, `dsp/grid.h` | FDTD grids: skins, plates, bar, coil; their rows, two nodes at once, with the same bits in plain C (`-DGRID_PLAIN`) |
 | `dsp/warp.c` | All-pass and delay network, four wirings, and an organ (gill) in its way back |
 | `dsp/twist.c` | Partners tuned to the note |
 | `dsp/knots.c` | Three all-pass feedback points that turn each other |
@@ -104,7 +108,13 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |
 | `sim/` | The same engine and display as WebAssembly in one page |
 
-### Tables to edit in `core/wind.c`
+### What to edit in `core/models.h`
+
+One block per model, one line per table; a model without a line does not have it.
+`core/wind.c` reads the file once for each table. The lines are, in the order below:
+ABOUT or STRUCK (`presets`), STRING, BODY (`voices`), MESH (`vectors`), MADE_OF, KNOBS
+(`macros`), WORLD, TEMPER, GILL, CREASE, PETS (`sources`), BONDS, STRAIN, BEYOND, LOUDNESS,
+FORCED (`strain_level`), and further CROSS, LINK, SYNC, SECOND, GESTURE, OVERTONE.
 
 - `presets`, `strings`, `voices`, `vectors`, `materials`, `made_of`: the plain
   instruments.

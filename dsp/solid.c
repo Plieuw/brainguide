@@ -212,20 +212,12 @@ void bg_solid_strike(bg_solid *s,int32_t level,const int16_t *mod){
 /* ----------------------------------------------------------- one step --- */
 /* Factors are Q32, see fixed.h. */
 static int32_t q32(int32_t q30){return q30>=Q30/2?INT32_MAX:q30*4;}
+#include "grid.h"
 /* Where every node will be if it keeps its speed for a moment: using that in
  * the springs gives losses that grow with frequency. */
 static void ahead(bg_solid *s,unsigned y,int32_t c){
-    const unsigned a=y*W+s->first[y];const int n=(int)s->last[y]-(int)s->first[y]+1;
-    const int32_t *restrict u=s->u+a,*restrict v=s->v+a;int32_t *restrict w=s->w+a;
-    for(int i=0;i<n;++i)w[i]=bg_hi_add(u[i],v[i],c);
-}
-static void pull_row(int32_t *restrict u,int32_t *restrict v,const int32_t *restrict q,int n,int32_t k,int32_t loss){
-    int32_t left=q[-1],here=q[0];
-    for(int i=0;i<n;++i){
-        const int32_t right=q[i+1],lap=left+right+q[i+(int)W]+q[i-(int)W]-4*here,speed=v[i];
-        const int32_t now=bg_hi_add(speed,lap,k)-bg_hi(speed,loss);
-        v[i]=now;u[i]+=now;left=here;here=right;
-    }
+    const unsigned a=y*W+s->first[y];
+    grid_ahead(s->w+a,s->u+a,s->v+a,(int)s->last[y]-(int)s->first[y]+1,c);
 }
 static void skin(bg_solid *s,int32_t k){
     const int32_t c=(int32_t)lim(s->creep,0,(1<<19)-1)*4096,loss=q32(s->loss+s->brake),hard=q32(k),soft=q32((int32_t)((int64_t)k*s->load/4096));
@@ -233,30 +225,18 @@ static void skin(bg_solid *s,int32_t k){
     for(unsigned y=1;y<=s->rows;++y){
         /* Rim, loaded middle, rim. */
         const int f=s->first[y],l=s->last[y],a=s->core0[y],b=s->core1[y],r=(int)(y*W);
-        if(a>b){pull_row(s->u+r+f,s->v+r+f,s->w+r+f,l-f+1,hard,loss);continue;}
-        pull_row(s->u+r+f,s->v+r+f,s->w+r+f,a-f,hard,loss);
-        pull_row(s->u+r+a,s->v+r+a,s->w+r+a,b-a+1,soft,loss);
-        pull_row(s->u+r+b+1,s->v+r+b+1,s->w+r+b+1,l-b,hard,loss);
+        if(a>b){grid_pull(s->u+r+f,s->v+r+f,s->w+r+f,l-f+1,hard,loss);continue;}
+        grid_pull(s->u+r+f,s->v+r+f,s->w+r+f,a-f,hard,loss);
+        grid_pull(s->u+r+a,s->v+r+a,s->w+r+a,b-a+1,soft,loss);
+        grid_pull(s->u+r+b+1,s->v+r+b+1,s->w+r+b+1,l-b,hard,loss);
     }
 }
 static void plate(bg_solid *s,int32_t k,int32_t pull){
     const int32_t c=(int32_t)lim(s->creep,0,(1<<19)-1)*4096,loss=q32(s->loss+s->brake),bend=q32(k),tight=q32(pull);
     const int n=s->last[1];
     for(unsigned y=1;y<=s->rows;++y)ahead(s,y,c);
-    for(unsigned y=1;y<=s->rows;++y){
-        const int32_t *restrict q=s->w+y*W+1u;int32_t *restrict m=s->m+y*W+1u;
-        int32_t left=q[-1],here=q[0];
-        for(int i=0;i<n;++i){const int32_t right=q[i+1];m[i]=left+right+q[i+(int)W]+q[i-(int)W]-4*here;left=here;here=right;}
-    }
-    for(unsigned y=1;y<=s->rows;++y){
-        const int32_t *restrict q=s->m+y*W+1u;int32_t *restrict v=s->v+y*W+1u,*restrict u=s->u+y*W+1u;
-        int32_t left=q[-1],here=q[0];
-        for(int i=0;i<n;++i){
-            const int32_t right=q[i+1],lap=left+right+q[i+(int)W]+q[i-(int)W]-4*here,speed=v[i];
-            const int32_t now=bg_hi_add(speed,here,tight)-bg_hi(lap,bend)-bg_hi(speed,loss);
-            v[i]=now;u[i]+=now;left=here;here=right;
-        }
-    }
+    for(unsigned y=1;y<=s->rows;++y)grid_lap(s->m+y*W+1u,s->w+y*W+1u,n);
+    for(unsigned y=1;y<=s->rows;++y)grid_bend(s->u+y*W+1u,s->v+y*W+1u,s->m+y*W+1u,n,tight,bend,loss);
 }
 static void rod(bg_solid *s,int32_t k,int32_t b){
     const int n=(int)length(s),fixed=s->kind==COIL;

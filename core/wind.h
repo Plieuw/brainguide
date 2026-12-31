@@ -232,6 +232,9 @@ const char *bg_wind_knob_name(unsigned model,unsigned knob);
 void bg_wind_retrigger(bg_wind *w);
 void bg_wind_controls(bg_wind *w, int16_t pressure, int16_t color, int gate);
 bg_frame bg_wind_tick(bg_wind *w);
+/* The same samples, n at once: cheaper from 8 on. */
+#define BG_WIND_RUN 64u
+void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n);
 #ifdef __cplusplus
 }
 #endif

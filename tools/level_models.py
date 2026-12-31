@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Measure and equalize model loudness: prints the spread, or with --write
-updates the loudness table in core/wind.c. Needs numpy and a C compiler."""
+updates the LOUDNESS and FORCED lines in core/models.h. Needs numpy and a C compiler."""
 import math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+MODELS = "core/models.h"
 SOURCES = "core/wind.c core/organism.c core/critter.c core/sine.c core/allpass.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/sympathy.c dsp/fold.c".split()
 TARGET = 73.0                      # dB re 1 LSB, loudest 200 ms
 f = np.fft.rfftfreq(48000, 1 / 48000)
@@ -30,9 +31,12 @@ def measure_past():
     x = np.frombuffer(raw, "<i2").reshape(30, 2, 3, 48000).astype(float)
     l = np.array([[[loudness(v) if v.any() else np.nan for v in n] for n in m] for m in x])
     return np.nanmean(l[:, :, 1:] - l[:, :, :1], 1)     # louder than natural by, dB
-def table(source, name="loudness"):
-    i = source.index("static const int8_t %s[" % name); i = source.index("\n", i) + 1
-    return i, source.index("};", i)
+def table(kind):                         # lines LOUDNESS(...) or FORCED(...), one for each model
+    return np.array([[int(v) for v in row.split(",")] for row in re.findall(r"^%s\((.*)\)$" % kind, open(MODELS).read(), re.M)])
+def write(kind, new):
+    rows = iter(new); text = open(MODELS).read()
+    text = re.sub(r"^%s\(.*\)$" % kind, lambda _: "%s(%s)" % (kind, ",".join(map(str, next(rows)))), text, flags=re.M)
+    open(MODELS, "w").write(text)
 def show(l):
     m = np.nanmean(l, 1)
     print(f"model means {m.min():.1f} to {m.max():.1f} dB, all notes {np.nanmin(l):.1f} to {np.nanmax(l):.1f} dB")
@@ -40,22 +44,18 @@ if __name__ == "__main__":
     subprocess.check_call(["mkdir", "-p", "build"])
     l, _ = measure(); show(l)
     for _ in range(4 if "--write" in sys.argv else 0):
-        source = open("core/wind.c").read(); i, j = table(source)
-        old = np.array([[int(v) for v in re.findall(r"-?\d+", row)] for row in source[i:j].strip().splitlines()])
+        old = table("LOUDNESS")
         new = old + np.where(np.isnan(l), 0, (TARGET - l) * 8)
         for m in range(30):                  # notes out of range copy their neighbour
             good = np.flatnonzero(~np.isnan(l[m]))
             new[m] = [new[m][good[abs(good - k).argmin()]] for k in range(7)]
         new = np.clip(np.rint(new), -120, 120).astype(int)
-        rows = "\n".join("    {" + ",".join(f"{v:4d}" for v in r) + "}," for r in new)
-        open("core/wind.c", "w").write(source[:i] + rows + "\n" + source[j:])
+        write("LOUDNESS", new)
         l, _ = measure(); show(l)
     past = measure_past()
     for _ in range(4 if "--write" in sys.argv else 0):   # louder when forced, but only a little
-        source = open("core/wind.c").read(); i, j = table(source, "strain_level")
-        old = np.array([[int(v) for v in re.findall(r"-?\d+", row)] for row in source[i:j].strip().splitlines()])
+        old = table("FORCED")
         new = np.clip(np.rint(old + (np.array([1.0, 2.0]) - past) * 8), -120, 60).astype(int)
-        rows = "\n".join("    {" + ",".join(f"{v:4d}" for v in r) + "}," for r in new)
-        open("core/wind.c", "w").write(source[:i] + rows + "\n" + source[j:])
+        write("FORCED", new)
         measure(); past = measure_past()
     print("forced, against natural:", *(f"{a:+.1f}/{b:+.1f}" for a, b in past), "dB")

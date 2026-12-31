@@ -115,7 +115,7 @@ with BLEP (`dsp/blep.h`): about 35 dB less aliasing. `make source-test` checks a
 ## A second oscillator that bends the first
 
 Blown and bowed models have a second oscillator that modulates the phase of the
-one behind lip, reed, jet or bow (`seconds[]` in `core/wind.c`). It listens to
+one behind lip, reed, jet or bow (`SECOND` in `core/models.h`). It listens to
 the bore or string, to the feedback points below and in Vocal Folds also to
 itself. Each model has its own ratio, depth and amount of listening. It grows
 with the breath and with the phase distortion, so a soft note stays plain.

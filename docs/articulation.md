@@ -7,7 +7,7 @@ slow response carries into the next stroke, capped at full scale.
 Selecting another model clears both. Pitch changes through the glide API
 leave these envelopes alone.
 
-The table gestures in core/wind.c gives two control destinations, two
+The GESTURE lines in core/models.h gives two control destinations, two
 decay shifts and two signed Q15 depths per model. The nominal time
 constants run from 11 to 683 ms. The existing MORPH smoothing also acts
 on these controls. The 1.5 kHz update reuses the current control paths.
