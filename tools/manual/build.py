@@ -69,21 +69,21 @@ BOWL = {13: (("huddles together", ""), ("stretches in all directions", ""))}
 # what it sounds a bit like, and what it is like
 # What core/critter.c makes each of them do, for the ear.
 LISTEN = [
-    "the lashes beating, and a shy little shrink when you touch it", "a squeeze that travels from nose to tail", "every pulse of the bell", "arms swaying, after a moment of hiding",
+    "the lashes beating, and a shy little shrink when you touch it", "a squeeze that travels from nose to tail", "every pulse of the bell", "arms going wa-wa",
     "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "its mouth opening and closing", "tails, wriggling, and then a little rest", "teeth turning, right after the bite", "vowels wandering about, and a tremble",
     "the frond uncurling after every pluck", "a spark racing down the tail", "another ring being added", "it reaching down and bumping into things", "a note walking in at the bright end and out at the dark one",
     "a rustle, then a flutter", "wings", "it changing its mind about its shape", "one becoming two becoming one", "little messages in the threads",
     "lub, and then dub. Play faster and its heart races", "ribs rattling one after the other", "a shell in no hurry at all", "the snap, and then it slowly opening again", "seeds leaving in gusts", "spores drifting down",
     "petals opening after the knock", "the slow beat of its wings", "six small feet running off", "it winding itself up"]
 # The four whose FM jack drives a synced oscillator, syncs[] in core/wind.c.
-PLUG = {0: "It screams", 1: "It gargles", 3: "It says wow", 13: "Something talks back", 16: "The wings sing"}
+PLUG = {0: "It screams", 1: "It gargles", 13: "Something talks back", 16: "The wings sing"}
 # One of each pair that looked alike, `cross` and crosses[] in core/wind.c.
 ARGUES = (2, 7, 8, 12, 18, 22)
 ABOUT = [
     ("a trumpet", "Lives in ponds and thinks it is a brass band. Wiggles its eyelashes when you blow."),
     ("a trombone", "Late for everything. Stretches, thinks about it, then the rest of it arrives."),
     ("a flugelhorn", "Has never been in a hurry. Soft all over, even when it shouts."),
-    ("a didgeridoo", "Sat on this rock a hundred years ago and has been comfortable since."),
+    ("a didgeridoo", "Has hummed the same note for a hundred years. Never breathes in."),
     ("a recorder", "Lives in a tiny glass box with one slit in it. Very tidy. Whistles through the gap."),
     ("a pan flute", "A row of straws with bubbles going up. Always thirsty."),
     ("a clarinet", "A slipper that lost its foot. Swims like a corkscrew, bumps, backs up, tries again."),
@@ -176,7 +176,7 @@ def where(q12):
 
 def source(kind, a, b):
     if kind in ("Env", "LFO", "Drift", "Dice"):
-        slow = kind == "LFO" and (" A slow one." if a < 32 else " Quick, but it needs a moment." if b else "")
+        slow = kind == "LFO" and (" A slow one." if a < 32 else " A quick one." if b else "")
         return PETS[kind][1] + (slow or "")
     if kind == "Noise":
         return "Right: fine sand. Left: gravel."
@@ -238,12 +238,12 @@ out.append(page(b, "", 4))
 
 # walks
 b = '<h2>They do not sit still for you</h2><p>Whoever has fins, legs or a bell goes for walks. Out on one side, in again on the other, at a slant when they feel artistic. Play louder and they hurry.</p><div class="film">' + "".join(f'<figure>{screen(r + 6 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
-    ("Jellyfish", "goes up. Then it is at the bottom again. It has no idea how."), ("Manta", "turns round now and then. Yes, it has a side too."), ("Beetle", "walks backwards, pushing its ball with its hind legs. It is proud of it."),
+    ("Jellyfish", "goes up. Then it is at the bottom again. It has no idea how."), ("Manta", "turns round now and then. Yes, it has a side too."), ("Beetle", "walks backwards when it has a ball to push. When it has none it walks like everybody else."),
     ("Earthworm", "left some time ago. The rest of it is still here."), ("Anemone", "stays. One foot on the rock and it is not letting go."), ("Toadstool", "stays as well. It dances from the ankles up.")])) + '</div><p>Whoever grows on something keeps its foot on the floor. Wave LEVEL about and only the top gets excited.</p>'
 out.append(page(b, "", 5))
 
 # visitors
-b = '<h2>Sometimes there is a visitor</h2><p>Once in a couple of minutes a neighbour drops by, walks round for a good look, and leaves. Only ever one, and only somebody who really lives there.</p><div class="film guests">' + "".join(f'<figure>{screen(r + 20 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
+b = '<h2>Sometimes there is a visitor</h2><p>Once in a couple of minutes a neighbour sneaks past in the distance, turns round, and comes back right under your nose. Only ever one, and only somebody who really lives there.</p><div class="film guests">' + "".join(f'<figure>{screen(r + 20 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
     ("A volvox", "rolls past Stentor with its children inside."), ("The stirrup", "is the smallest bone you have. It knocks at Cochlea’s door."), ("A fly", "visits Flytrap. We did warn it."), ("A snail", "came for the toadstools and brought its house."),
     ("A grain of pollen", "flies into the throat. Sorry about the sneeze."), ("A woodlouse", "has fourteen feet and all of them say hello to Earthworm."), ("A grasshopper", "lands on Dandelion’s lawn."), ("Another beetle", "with another ball. Beetle’s is bigger.")])) + '</div><p>They never stay for supper. When the music gets really difficult they wait outside.</p>'
 out.append(page(b, "", 6))
@@ -270,7 +270,7 @@ for m, x in enumerate(M):
     cls = BANKS[m // 10][2]
     name = [k["name"] for k in x["knobs"]]
     b = f'<header><div><h2 id="m{m}">{x["name"]}</h2><p>sounds a bit like {ABOUT[m][0]}</p></div><span class="bank">{BANKS[m // 10][0]}, door {m % 10 + 1}</span></header>'
-    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if x["synced"] else "") + ('<p class="listen"><b>Argues with itself</b>, more so with FM to the right.</p>' if m in ARGUES else "") + '</div></div>' + (f'<p class="echo"><b>In its echo</b> {GILL[m]}.</p>' if x["gill"] else "")
+    b += f'<div class="hero">{screen(m * 9, x["name"])}<div><p>{ABOUT[m][1]}</p><p class="listen"><b>Listen for</b> {LISTEN[m]}.</p>' + (f'<p class="listen"><b>Cable in FM?</b> {PLUG[m]}.</p>' if m in PLUG else "") + ('<p class="listen"><b>Argues with itself</b>, more so with FM to the right.</p>' if m in ARGUES else "") + '</div></div>' + (f'<p class="echo"><b>In its echo</b> {GILL[m]}.</p>' if x["gill"] else "")
     for k in range(4):
         l, rr = words(m, k, 0), words(m, k, 1)
         b += f'<div class="knob">{screen(m * 9 + 1 + 2 * k, "")}<p>{"<br>".join(f"<span>{w}</span>" for w in l)}</p><div class="mid">{dial(0, both=True, size=36)}<b>{name[k]}</b><span>{PANEL[k]}</span></div><p class="r">{"<br>".join(f"<span>{w}</span>" for w in rr)}</p>{screen(m * 9 + 2 + 2 * k, "")}</div>'
