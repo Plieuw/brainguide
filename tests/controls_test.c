@@ -218,6 +218,20 @@ int main(void){
             run(60);assert(energy>200);assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
         }
     }
+    /* Noise on MODEL and a clock on TRIG: whatever is there at the beat, without waiting for it to settle. */
+    {
+        unsigned other=0;fresh(BG_CELLO);jacks=BG_JACK_TRIG;double y=0;
+        for(unsigned i=0;i<1500*20;++i){
+            y+=(rand()/(double)RAND_MAX*2-1-y)*.6;in[BG_IN_MODEL_CV]=(uint16_t)lrint(32768+y*20000);
+            const unsigned at=i%150u,old=c.wanted;in[BG_IN_TRIG]=trig(at<40);
+            const unsigned m=bg_controls_update(&c,&w,in,jacks);if(m!=w.model){assert(bg_wind_select(&w,m));bg_controls_selected(&c,&w);}
+            if(i<300)continue;
+            other+=c.wanted!=old;
+            if(at==6u)assert(!c.queued);           /* struck within 4 ms */
+            if(at>6u)assert(c.wanted==old);        /* and between the beats it stays */
+        }
+        assert(other>100);
+    }
     jacks=0;
     fresh(BG_TRUMPET);in[BG_IN_MODEL_CV]=(uint16_t)(32768+8500);run(60);assert(w.model==27);
     /* Every model over the whole pitch range: something always plays. */

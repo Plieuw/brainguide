@@ -38,7 +38,7 @@ typedef struct {
     uint16_t waiting;
     uint8_t shift,touched,slides,skipped;
     uint32_t tide;int32_t air;               /* of the reverb: a breath, and what the others have instead of it, Q27 */
-    int32_t ring[4],from[4];uint8_t home,move,choose; /* what the reverb is told, and the move from one home to the next */
+    int32_t ring[4],from[4];uint8_t home,move,choose,restless; /* what the reverb is told, and the move from one home to the next */
 } bg_controls;
 void bg_controls_init(bg_controls *c);
 /* Starts where it was switched off: the model and what was set with MODEL held. */

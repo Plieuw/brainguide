@@ -186,11 +186,14 @@ static void models(bg_controls *c,unsigned trig,int rising){
     const int32_t v=jack(c,BG_CAL_MODEL,BG_IN_MODEL_CV)*12,now=c->model_offset*ONE;
     int32_t want=c->model_offset;
     if(mag(v-now)>ONE*5/6)want=lim((v+(v<0?-ONE/2:ONE/2))/ONE,-12,12);
-    if(want!=c->model_seen){c->model_seen=(int8_t)want;c->model_wait=0;}
+    if(c->restless)--c->restless;
+    if(want!=c->model_seen){if(c->restless<120u)c->restless=(uint8_t)(c->restless+8u);c->model_seen=(int8_t)want;c->model_wait=0;}
     else if(c->model_wait<30u)++c->model_wait;
     /* A sequencer sends the trigger and the voltage at the same moment, and the voltage is the
-     * later one of the two here. So a trigger leaves the choice open for eight milliseconds. */
-    if(rising)c->choose=12;else if(c->choose)--c->choose;
+     * later one of the two here. So a trigger leaves the choice open for eight milliseconds.
+     * Noise or a fast wave never stands still: there a trigger takes what it finds, at once. */
+    if(rising&&c->restless>60u){c->model_offset=(int8_t)want;c->choose=0;}
+    else if(rising)c->choose=12;else if(c->choose)--c->choose;
     if(want!=c->model_offset&&(!trig||c->choose)){
         if(c->model_wait>=(trig?2u:30u))c->model_offset=(int8_t)want;
         else if(trig){c->queued=1;c->settle=1;}    /* the stroke is for the new one */

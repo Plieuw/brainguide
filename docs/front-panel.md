@@ -398,7 +398,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | V/OCT with TRIG on strings | A step waits for the trigger, so the ringing note does not jump. Bends under 0.8 semitone are followed |
 | FM, cable in | The FM knob sets how much of it goes to the FM knob's own effect. Stentor, Earthworm, Roots and Moth use it for oscillator sync instead: one volt an octave with the knob fully right, upside down to the left, nothing at noon |
 | LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
-| MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger; the voltage may arrive with it or up to some milliseconds later, as from a sequencer |
+| MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger; the voltage may arrive with it or up to some milliseconds later, as from a sequencer. Noise is sampled at the trigger |
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
 | MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix, and FREQ the glissando. Afterwards the knobs take over again without a jump, see below |
 | BANK held | Shows the processor load |
