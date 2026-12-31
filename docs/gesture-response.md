@@ -1,0 +1,30 @@
+# Playing with motion
+
+With the live panel enabled, the 30 models respond to the speed and direction
+of the controls. Try a slow sweep followed by a quick reversal over the same
+range. Park the controls to let the extra motion decay.
+
+* TIMBRE and BITE move the fast contact response. With a sync cable on a
+  hard-sync model, FM keeps its original sync function.
+* HARMONICS and MORPH move the slower body response and temporarily change
+  waveguide scattering. On uniform grids they also exchange velocity between
+  two pickups. The loaded tabla skips that exchange.
+* A quick LEVEL swell during a held wind or bowed note renews the onset.
+  Struck notes keep ringing without a second strike. High pressure adds a
+  contact offset that persists until LEVEL drops through a lower threshold.
+* Pitch movement leaves a signed trace in the body response. The existing
+  pitch and glide paths still set the frequency.
+
+The two responses use the destinations, signs and time constants in
+`gestures[]`. For example, violin moves bridge buzz and comb colour, while
+cello moves colour and focus. Pressure affects the existing contact destination.
+The bow friction solver and wind register thresholds are unchanged.
+
+At 1500 Hz a one-eighth follower tracks each external input. The first 160
+counts of tracking error are ignored. Internal sources on empty TIMBRE and
+MORPH jacks do not trigger gestures. Gate closure clears motion on the next
+control tick. At thrift 1 the extra junction and pickup exchange stops.
+At higher thrift settings the whole motion pass stops.
+
+Run `make gesture-test` for the control regression and
+`sh tools/bench/run.sh load` for the emulated instruction budget.
