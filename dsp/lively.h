@@ -23,7 +23,7 @@ static inline int32_t bg_lip_tick(bg_lip *p,int32_t heard){
 }
 /* Bow hair: it holds the string up to a limit, then lets go and pulls less the faster it
  * slips, and only takes hold again well below that limit. */
-typedef struct {int32_t hold;uint8_t stuck;} bg_grip;
+typedef struct {int32_t hold,way;uint8_t stuck;} bg_grip; /* way: of the bow, -32767..32767, turning round in 6 ms */
 static inline int32_t bg_grip_tick(bg_grip *g,int32_t slip,int32_t limit){
     const int32_t speed=mag(slip);
     if(g->stuck?speed>limit:speed<limit/3)g->stuck^=1u;
@@ -31,6 +31,15 @@ static inline int32_t bg_grip_tick(bg_grip *g,int32_t slip,int32_t limit){
     const int32_t slide=limit/3+(int32_t)((uint32_t)(limit/2)*3000u/(uint32_t)(3000+speed));
     const int32_t dry=slip<0?-slide:slide;
     return dry+bg_scale(lim(slip,-limit,limit)-dry,g->hold);
+}
+/* A string against a bridge that curves away: nothing until it touches, then a push that
+ * grows with the square of the depth, and less on the way out than on the way in. It only
+ * ever takes from what comes in, so it cannot feed the string. */
+static inline int32_t bg_touch(int32_t x,int32_t gap,int32_t *was){
+    const int32_t deep=x-gap,in=x>=*was;*was=x;
+    if(deep<=0)return 0;
+    const int32_t push=bg_scale(deep,lim(deep,0,2600));
+    return in?push:push-push/3;
 }
 /* A jet needs time to cross the mouth of a flute: what it met there comes out later,
  * sooner when it is blown harder. Runs at half the rate. */

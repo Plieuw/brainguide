@@ -39,21 +39,28 @@ int main(void){
         assert(r>was);was=r;
     }
     /* Hair: holds up to the limit, and is hard to catch again. */
-    bg_grip g={0,0};int32_t up=0,down=0,f=0;
+    bg_grip g;memset(&g,0,sizeof g);int32_t up=0,down=0,f=0;
     for(int i=0;i<200;i++)f=bg_grip_tick(&g,3000,12000);
     assert(g.stuck&&abs(f-3000)<200);
     for(int32_t s=0;s<30000;s+=20){for(int i=0;i<4;i++)f=bg_grip_tick(&g,s,12000);if(!up&&!g.stuck)up=s;}
     assert(f<12000);
     for(int32_t s=30000;s>0;s-=20){for(int i=0;i<4;i++)(void)bg_grip_tick(&g,s,12000);if(!down&&g.stuck)down=s;}
     printf("hair lets go at %d, takes hold at %d\n",(int)up,(int)down);assert(up>2*down&&down>0);
+    /* Bridge: takes, never gives, and gives less back on the way out. */
+    double in=0,out=0;int32_t last=0;
+    for(int i=0;i<4800;i++){
+        const int32_t x=(int32_t)(20000*sin(6.283185307*220*i/RATE)),was=last,f0=bg_touch(x,5200,&last);
+        assert(f0>=0&&f0<=(x>0?x:0)&&(x>5200||!f0));if(x>=was)in+=f0;else out+=f0;
+    }
+    printf("bridge: %.0f%% comes back\n",out/in*100);assert(out<in*.75);
     /* Jet: comes out when it was told to. */
     bg_jet j;memset(&j,0,sizeof j);j.goal=40*256+128;
     for(int i=0;i<2000;i++)(void)bg_jet_tick(&j,0);
     int32_t got[60];for(int i=0;i<60;i++)got[i]=bg_jet_tick(&j,i?0:20000);
     const double centre=(40.*got[40]+41.*got[41])/(got[40]+got[41]);printf("jet after %.2f samples\n",centre);assert(fabs(centre-j.late/256.)<.1&&centre>39);
     /* In the instruments: the lead keeps its pitch, and everything dies with the breath. */
-    static bg_wind w;static const uint8_t who[]={BG_TRUMPET,BG_VIOLIN,BG_RECORDER};
-    for(unsigned k=0;k<3;k++)for(int force=6000;force<=32000;force+=13000)for(int knob=0;knob<3;knob++){
+    static bg_wind w;static const uint8_t who[]={BG_TRUMPET,BG_VIOLIN,BG_RECORDER,BG_SITAR,BG_MANDOLIN};
+    for(unsigned k=0;k<5;k++)for(int force=6000;force<=32000;force+=13000)for(int knob=0;knob<3;knob++){
         assert(bg_wind_init(&w,96000));bg_panel p;bg_panel_center(&p);p.alive=1;p.level=(int16_t)force;p.knob[BG_KNOB_TIMBRE]=(int16_t)(knob*16383);
         bg_wind_panel(&w,&p);assert(bg_wind_select(&w,who[k])&&bg_wind_note(&w,220000));
         const uint32_t s=w.step;double re=0,im=0,all=0;

@@ -913,7 +913,8 @@ static void body_tune(bg_wind *w){
 }
 /* Nothing of the previous model's force, network or level carries over. */
 static BG_COMPACT void fresh(bg_wind *w){
-    w->tremolo=0;w->flex[0]=w->flex[1]=0;w->woken=0;bg_wipe(&w->own_way,sizeof w->own_way);
+    w->tremolo=0;w->flex[0]=w->flex[1]=0;w->woken=0;w->touch=5200;bg_wipe(&w->own_way,sizeof w->own_way);
+    if(w->model==BG_MANDOLIN)bg_resonator_band(&w->own_way.bridge,w->rate,1100000,600000);
     w->pull=w->exchange=0;w->gust=1;w->throat=0;w->strike=w->stroke=0;
     bg_wipe(&w->section,sizeof w->section);
     bg_wipe(&w->motion,sizeof w->motion);
@@ -1680,7 +1681,7 @@ static void begin_pluck(bg_wind *w,const string_profile *p){
     }
     w->pluck_level=w->pressure;
 }
-static int32_t pluck_tick(bg_wind *w,const bg_wind_preset *p,unsigned c){
+static int32_t pluck_tick(bg_wind *w,const bg_wind_preset *p,unsigned c,int32_t heard){
     if(!w->pluck_remaining[c])return 0;
     const int32_t left=w->pluck_remaining[c],n=w->pluck_total[c]-left;
     if(n<0){w->pluck_remaining[c]=(uint16_t)(left-1);return 0;} /* not there yet */
@@ -1692,6 +1693,8 @@ static int32_t pluck_tick(bg_wind *w,const bg_wind_preset *p,unsigned c){
         /* Flexible pick stores part of the force and releases at the tip. */
         w->flex[c]+=bg_scale(force-w->flex[c],4500+tone(w)/2);
         force=left==1?force-w->flex[c]/2:w->flex[c];
+        /* The string pushes back: what still rang is caught by the pick. */
+        force-=mul(heard,mul(w->woken,5000));
     }
     return force;
 }
@@ -1709,7 +1712,13 @@ static int32_t bow_tick(bg_wind *w,const bg_wind_preset *p,int32_t returned,int3
         const uint32_t whistle=w->phase*w->partial;
         seed=mix(seed,(int32_t)(whistle>>16)-32768-bg_blep(whistle,w->step*w->partial),w->split);
     }
-    const int32_t relative=lim((w->stroke<0?-1:1)*(6000+breath/5+(w->color_q8/256)/4)-velocity+mul(seed,12500),-32767,32767);
+    int32_t bow=6000+breath/5+(w->color_q8/256)/4;
+    if(w->woken&&w->model==BG_VIOLIN){   /* a hand cannot turn round at once: the hair grips in passing */
+        bg_grip *const g=&w->own_way.grip;
+        g->way=w->stroke<0?lim(g->way-57,-32767,32767):lim(g->way+57,-32767,32767);
+        bow=mul(bow,g->way);
+    }else if(w->stroke<0)bow=-bow;
+    const int32_t relative=lim(bow-velocity+mul(seed,12500),-32767,32767);
     const int32_t mag=relative<0?-relative:relative;
     int32_t friction=mul(relative,32767-mul(mag,24000));
     if(w->woken&&w->model==BG_VIOLIN)
@@ -1820,7 +1829,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     if(w->odd)wave_set(w,p,loss);
     wave_read(w,p,taps);
     int32_t a=taps[0],b=secondary?taps[1]:0;
-    int32_t inject=exciter==PLUCK?pluck_tick(w,p,0):exciter==MALLET?between(w,0)
+    int32_t inject=exciter==PLUCK?pluck_tick(w,p,0,a):exciter==MALLET?between(w,0)
         :bow_tick(w,p,a,flutter(w,w->breath_q8/256),onset);
     /* Bow hair scrape while the string locks to the bow. */
     if(exciter==BOW)inject+=mul(mul(hiss(w,w->now.chiff),onset),w->breath_q8/256)/4;
@@ -1854,17 +1863,24 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
         injection[side]=sample(bonds_back(w,SIDE));
         injection[w->mesh.count-1u]=sample(injection[w->mesh.count-1u]+bonds_back(w,FAR));
     }
+    int32_t given=0,rub=0;
+    if(exciter==PLUCK&&w->woken){
+        if(w->model==BG_MANDOLIN)         /* both courses stand on one light bridge and move it, and it moves them */
+            inject-=given=mul(lim(bg_resonator_band_tick(&w->own_way.bridge,bg_sat((a+b)/2)),-32767,32767),w->woken/32);
+        else if(w->model==BG_SITAR)
+            inject-=rub=mul(bg_touch(a,w->touch,&w->own_way.was),w->woken);
+    }
     injection[0]=sample(inject+w->warp.returned/6);
     if(secondary){
-        const int32_t excitation2=exciter==PLUCK?mul(pluck_tick(w,p,1),s->second_drive):mul(inject,s->second_drive);
-        injection[1]=sample(excitation2);
+        const int32_t excitation2=exciter==PLUCK?mul(pluck_tick(w,p,1,b),s->second_drive):mul(inject,s->second_drive);
+        injection[1]=sample(excitation2-given);
     }
     bg_vector_write(&w->mesh,taps,injection);
     const int32_t pickup=bg_vector_tap(&w->mesh,0,w->string_tap_delay_q16);
     /* Pick or finger noise knocks on the body, not on the string. */
     const int32_t tap=exciter==PLUCK&&onset?mul(mul(hiss(w,w->now.chiff),onset),w->pluck_level)/2:0;
     const int32_t comb=w->now.comb;
-    int32_t sum=a-part(pickup,comb)+tap+growl;
+    int32_t sum=a-part(pickup,comb)+tap+growl+rub*5;       /* what the bridge takes, the body gets */
     if(w->front&&w->own.fold.running){
         int32_t both[2]={sum,b};bg_fold_tick(&w->own.fold,w->step,both);sum=both[0];b=both[1];
     }
@@ -2119,6 +2135,7 @@ static BG_COMPACT void interact(bg_wind *w){
     }else if(m==BG_SITAR){
         /* Bridge force grows quadratically past the contact threshold. */
         const int32_t excess=lim(energy-4500,0,28000);
+        w->touch=5200-bg_wind_knob_value(w,BG_KNOB_BITE)/10;
         target=mul(excess,excess);
     }else if(m==BG_MANDOLIN||m==BG_GRAVITY_HARP){
         target=m==BG_MANDOLIN?(energy+w->contact)/3:(energy+w->residue)/2;

@@ -119,7 +119,8 @@ typedef struct {
     int32_t flex[2];
     int32_t pull,exchange;
     int32_t strike,stroke;
-    union {bg_lip lip;bg_grip grip;bg_jet jet;} own_way; /* what moves by itself, see dsp/lively.h; one per model */
+    union {bg_lip lip;bg_grip grip;bg_jet jet;bg_resonator bridge;int32_t was;} own_way; /* what moves by itself, see dsp/lively.h; one per model */
+    int32_t touch;            /* how far off the bridge the string of Cochlea hangs */
     int32_t woken;            /* how much of it is heard, Q15: 0 for the plain instrument */
     bg_motion motion;
     int32_t contact,residue; /* control-rate articulation */
