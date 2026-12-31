@@ -105,7 +105,7 @@ static unsigned node(const bg_solid *s,const solid *p,int32_t percent,int32_t tu
     if(xi>s->last[yi])xi=s->last[yi];
     return yi*W+xi;
 }
-uint32_t bg_solid_range(unsigned model,uint32_t f){
+BG_SELDOM uint32_t bg_solid_range(unsigned model,uint32_t f){
     const solid *p=&solids[model];
     const uint32_t top=p->kind==SKIN?(model==3u?225000u:430000u):p->kind==BAR?2400000u:p->kind==COIL?210000u:
         p->rows==7u?127000u:model==4u?99000u:107000u; /* below the note where the grid blows up */

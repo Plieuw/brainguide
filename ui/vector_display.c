@@ -11,7 +11,7 @@
 #define TURN 65536
 typedef struct {int32_t x,y;} pt;
 /* Scene inputs: h, t, m, b are -100..100, e and hit 0..100. */
-typedef struct {bg_ui *u;int32_t h,t,m,b,e,hit,n;uint32_t a,time;int32_t g,turn[4];unsigned kind,axis;int32_t c,s;} view; /* g: the organ in the feedback, +-100; turn: see deep(); kind: the model, or LUNG; axis, c, s: see turned() */
+typedef struct {bg_ui *u;int32_t h,t,m,b,e,hit,n;uint32_t a,time;int32_t g,turn[4];unsigned kind,axis;int32_t c,s,near_,aside;} view; /* g: the organ in the feedback, +-100; turn: see deep(); kind: the model, or LUNG; axis, c, s: see turned() */
 #define LUNG BG_ALL_MODELS
 static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
     if(u->count>=limit)return;
@@ -37,7 +37,7 @@ static pt bent(const bg_ui *u,pt p){
  * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
 #define FLOOR (59*PX)
 static unsigned fixed(unsigned model){
-    return model==3u||model==5u||model==10u||model==14u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+    return model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
 }
 /* Animals have depth, and move in it the way their kind does. Every point of the picture
  * gets its distance from what the body is: a hinged wing, a tail that beats, a domed
@@ -64,7 +64,6 @@ static posture stance(unsigned model){
         case 10:return (posture){1,1,3600,900,0};                /* fern */
         case 11:return (posture){1,1,3600,2600,0};               /* nerve cell */
         case 13:return (posture){1,1,3800,700,0};                /* roots */
-        case 14:return (posture){1,1,1300,500,0};                /* cochlea: carries its shell, which rocks a little */
         case 15:return (posture){1,2,3000,2600,0};               /* feather */
         case 18:return (posture){1,1,2600,1700,0};               /* cell */
         case 19:return (posture){1,1,3400,2400,0};               /* threads through the soil */
@@ -81,6 +80,19 @@ static void look_round(view *v){
     const posture q=stance(v->kind);const int32_t a=(int32_t)v->a,far=slow(v->kind)?100:60+v->e;
     const int32_t look=q.look?rs(q.look*far/100,a*q.pace)+v->b*12:0,nod=q.look?q.lean+rs(q.nod*far/100,a*q.nod_pace+9000)+v->m*12+(slow(v->kind)?0:v->hit*14):0;
     v->turn[0]=q.look?C(look):0;v->turn[1]=S(look);v->turn[2]=C(nod);v->turn[3]=S(nod);
+}
+/* The snail walks away from you, slantwise, turns round far off and comes back. near_: how
+ * large it is, Q10; the ground runs up to a horizon at SKY. Its pace is the same all the
+ * way, so far away it seems to crawl. */
+#define SKY 380
+static pt afar(const view *v,pt p){return (pt){CX+(p.x-CX)*v->near_/1024+v->aside,SKY+(p.y-SKY)*v->near_/1024};}
+static void where(view *v,int32_t far){ /* far: 0..32767 */
+    v->near_=1180*4096/(4096+far*5/16);v->aside=(far*5/64-1330)*v->near_/1024;
+}
+static void walk(view *v){
+    const int32_t t=(int32_t)(v->a/4u+5500u)&65535,back=lim((t-31000)*8,0,28672);
+    where(v,t<32768?t:65535-t);
+    const int32_t to=2048+back+(v->b+v->m/2)*30;v->turn[0]=C(to);v->turn[1]=-S(to);v->turn[2]=16384;v->turn[3]=0;
 }
 static int32_t dome(int32_t x,int32_t y,int32_t r,int32_t high){const int32_t k=r*r-x*x-y*y;return k>0?-high*(k/64)/(r*r/64):0;}
 static pt deep(const view *v,pt p){
@@ -128,6 +140,7 @@ static pt turned(const view *v,pt p){
 }
 static pt pulled(const view *v,pt p){
     const bg_ui *const u=v->u;
+    if(v->near_)return afar(v,deep(v,p));
     const unsigned at=u->shift?0u:fixed(u->model);const pt q=bent(u,deep(v,p));
     if(!at)return v->axis?turned(v,q):q;
     const int32_t far=lim(at==1u?FLOOR-p.y:at==2u?p.y-160:p.x-340,0,600);
@@ -598,6 +611,9 @@ static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ea
         else p[i]=(pt){1490-(i-17)*150,950+rs(9+v->e/12,a0*8+i*21000)};     /* waves run along its foot: that is how it walks */
     }
     const pt top=p[9],snout=p[12];
+    {   view w=*v;pt from={0,0};const int32_t t=(int32_t)(v->a/4u+5500u)&65535,end=t<32768?t:32768; /* the trail shines */
+        for(int32_t i=0;i<=8;++i){where(&w,end*i/8);const pt q=afar(&w,(pt){CX,940});if(i)add(v->u,BG_UI_SEGMENTS,from,q,1);from=q;}
+    }
     for(int32_t k=0;k<2;++k){                                              /* long feelers, that see, and short ones, that taste */
         pt t=limb(v,(pt){top.x-50+k*80,top.y+16},51000+k*4200,(270-k*20)*(100-lim(shy/3,0,60))/100,1500+v->b*20,900+v->t*12,a0*3+k*9000,5,0);
         round_(v,t,22,22,8,1,0);
@@ -1171,8 +1187,8 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
     int32_t k4[4];for(unsigned i=0;i<4u;++i)k4[i]=in->shift?(2*in->space[i]-32767)*100/32767:u->knob[i]*100/32767;
     view v={u,k4[0],k4[1],k4[2],k4[3],
-        (still?u->calm:u->energy)*100/16384,still?0:u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time,in->shift?0:u->gill*100/32767,{0,0,0,0},in->shift?LUNG:u->model,0,16384,0};
-    look_round(&v);
+        (still?u->calm:u->energy)*100/16384,still?0:u->hit*100/16384,in->notes>5?5:in->notes,u->turn,u->time,in->shift?0:u->gill*100/32767,{0,0,0,0},in->shift?LUNG:u->model,0,16384,0,0,0};
+    look_round(&v);if(v.kind==14u)walk(&v);
     if(!in->shift&&g->axis==3u){const int32_t a=heading(u->model,u->time);v.axis=3;v.c=C(a);v.s=S(a);}
     else if(!in->shift&&g->axis&&u->spin>REST){ /* starts and stops softly */
         const int32_t t=(int32_t)((u->spin-REST)*256u/SPIN),a=t*t*(768-2*t)/65536*256;v.axis=g->axis;v.c=C(a);v.s=S(a);

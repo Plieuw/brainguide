@@ -49,7 +49,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
 };
 #undef L
 void bg_critter_clear(bg_critter *c){*c=(bg_critter){0,0,0,0,3000,0,0,0,0};}
-void bg_critter_touch(bg_critter *c,unsigned model,int32_t force){
+BG_SELDOM void bg_critter_touch(bg_critter *c,unsigned model,int32_t force){
     const bg_critter_kind *k=&bg_critters[model];
     c->flinch=c->curled=32767*256;
     c->gap=lim(c->since,0,3000);c->since=0;

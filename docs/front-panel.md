@@ -461,8 +461,8 @@ Lamprey and Tortoise lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
 when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and LEVEL sets how far apart: quiet is one lump, loud is all over the pond. What has roots, or is part of somebody, stays.
 
-What is rooted has a foot that never moves, however LEVEL is modulated: Anemone and
-Cochlea stand on their own foot, Flytrap in the soil, Fern, Dandelion and Toadstool (a
+What is rooted has a foot that never moves, however LEVEL is modulated: Anemone
+stands on its own foot, Flytrap in the soil, Fern, Dandelion and Toadstool (a
 group of liberty caps) rise from the edge of the picture without any ground, Roots hang
 from the soil and Tendril holds on to its stem. They bend more the further they are from there.
 
@@ -483,6 +483,10 @@ mouth about, the jellyfish tips over and shows its underside, Stentor spins abou
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
 rock with every step, Beetle walks backwards on six stepping legs and rolls its ball with the hind ones one time in three, and otherwise walks after its head without a ball, an arm of the amoeba lifts, the heart wrings itself out,
 Paramecium goes in a corkscrew, and the tadpoles come up for air.
+
+Cochlea walks away from you: it comes in large at the front, crawls slantwise into the distance,
+turns right round there and comes back past you, along its own shining trail. A minute and a half at
+rest, faster when played loud.
 
 What stays in its place sways, and shows that it is round: the cochlea is a cone of two
 and a half turns, the feather has two vanes on a

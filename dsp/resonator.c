@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "resonator.h"
+#include "fixed.h"
 #define ONE30 (INT64_C(1)<<30)
 #define FRAC 14
 static int64_t m30(int64_t a,int64_t b){return (a*b)>>30;}
@@ -21,7 +22,7 @@ static void poles(bg_resonator *r,int64_t half,int64_t loss){
     r->a2=(int32_t)(m30(radius,radius)>>1);
 }
 void bg_resonator_clear(bg_resonator *r){r->y1=r->y2=r->x1=r->x2=0;}
-void bg_resonator_band(bg_resonator *r,uint32_t rate,uint32_t millihz,uint32_t bandwidth){
+BG_SELDOM void bg_resonator_band(bg_resonator *r,uint32_t rate,uint32_t millihz,uint32_t bandwidth){
     poles(r,half_angle(rate,millihz),half_angle(rate,bandwidth));
     r->b=((INT32_C(1)<<29)-r->a2)/2;
 }

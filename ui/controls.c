@@ -22,7 +22,7 @@ void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[BG_ROO
 /* The knobs of the space layer, in the order size, tone, decay, mix, glissando. */
 static const uint8_t layer[BG_ROOM]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT,BG_IN_FREQ};
 #define FULL (65535*256)
-int bg_controls_shift(bg_controls *c,int held){
+BG_SELDOM int bg_controls_shift(bg_controls *c,int held){
     if(!held==!c->shift)return 0;
     const int used=c->touched!=0;
     c->shift=held!=0;c->touched=0;
@@ -150,7 +150,7 @@ static uint32_t fit(const bg_wind *w,int32_t semitones){
  * at once when it is pushed out. The band is as wide as this knob needs; it is
  * learned from how much three readings in a row are off a straight line, so that
  * turning does not count as noise. */
-static void turn(bg_controls *c,unsigned k,int32_t x){
+static BG_SELDOM void turn(bg_controls *c,unsigned k,int32_t x){
     const int32_t bend=mag(x-2*c->pot[k].one+c->pot[k].two),most=4*c->pot[k].rough+64*256,d=x-c->pot[k].fast;
     c->pot[k].two=c->pot[k].one;c->pot[k].one=x;
     if(mag(d)<300*256)c->pot[k].rough+=((bend>most?most:bend)-c->pot[k].rough)/32;
@@ -218,7 +218,7 @@ static int32_t sounding(const bg_wind *w,int32_t held,int32_t rest){
 }
 /* The note as it sounds on its way to c->held. Every step takes the same time,
  * whatever its size: 20 ms to two seconds. Bends and vibrato are followed at once. */
-static int32_t slid(bg_controls *c,const bg_wind *w){
+static BG_SELDOM int32_t slid(bg_controls *c,const bg_wind *w){
     const unsigned way=bg_controls_gliss(w->model);const int32_t v=c->space[4],was=c->goal;
     c->goal=c->held;
     if(!way||v<1600||!c->slides){c->at=c->held;c->lift=0;c->slides=1;return c->held;}
@@ -232,7 +232,7 @@ static int32_t slid(bg_controls *c,const bg_wind *w){
     const int32_t left=c->at-to;
     return way==1u?c->at:to+(left+(left<0?-SEMI/2:SEMI/2))/SEMI*SEMI;
 }
-void bg_controls_selected(bg_controls *c,bg_wind *w){
+BG_SELDOM void bg_controls_selected(bg_controls *c,bg_wind *w){
     const uint32_t f=fit(w,c->held+tune(c)+natural(w));
     (void)bg_wind_pitch(w,f);
     c->applied=c->held+tune(c);c->slides=0;
