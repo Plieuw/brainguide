@@ -16,7 +16,7 @@ All model default pitches are deliberately fixed in this hardware preview.
 | 1 | Trumpet | Bb3 | Bright nonlinear lip aperture, periodic tube, bell radiation |
 | 2 | Trombone | Bb2 | Broader lip waveform, longer periodic tube, slower attack |
 | 3 | Flugelhorn | F3 | Softer lip drive, warmer return damping |
-| 4 | Tuba | Bb1 | Low resonant pitch, strong high-frequency damping, slow breath rise |
+| 4 | Didgeridoo (a tuba before GUIDE-0.19) | C#2 | Tube closed at the lips, a mouth that rings at every slap, a voice sung along |
 | 5 | Recorder flute | C5 | Edge/jet nonlinearity, open bore |
 | 6 | Panflute | G4 | Airy jet, inverted half-period return (stopped pipe) |
 | 7 | Clarinet | A3 | Beating-reed nonlinear drive, inverted half-period return, odd harmonics |

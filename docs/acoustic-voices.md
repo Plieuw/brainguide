@@ -21,7 +21,7 @@ Every model now has its own voice, one row in `voices[]` in `core/wind.c`.
 
 | Family | What separates the members |
 | --- | --- |
-| Brass | Bell formants move down from Trumpet to Tuba; Flugelhorn has shallow PD and a breathy, slower start |
+| Brass | Bell formants move down from Trumpet to Trombone; Flugelhorn has shallow PD and a breathy, slower start |
 | Flutes | Recorder has a hard chiff; Transverse flute a stronger octave and air; Panflute is stopped and very breathy |
 | Reeds | Clarinet is hollow; Brass Reed has the nasal 1 and 2.9 kHz peaks of a shawm |
 | Breath Prism | Vowel-like formants (0.69, 1.18, 2.6, 3.4 kHz) instead of a second flute |

@@ -45,7 +45,7 @@ int main(void){
             (void)bg_controls_update(&c,&w,in,BG_JACK_FM);for(int i=0;i<64;++i)(void)bg_wind_tick(&w);
         }
     }
-    assert(synced==4);
+    assert(synced==5);
     /* Everyone else keeps the FM knob's own effect behind the jack. */
     (void)play(BG_TRANSVERSE_FLUTE,2,1,BG_JACK_FM,&off);assert(bg_wind_knob_value(&w,BG_KNOB_BITE)>3000);
     return 0;

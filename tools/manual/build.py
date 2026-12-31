@@ -76,14 +76,14 @@ LISTEN = [
     "lub, and then dub. Play faster and its heart races", "ribs rattling one after the other", "a shell in no hurry at all", "the snap, and then it slowly opening again", "seeds leaving in gusts", "spores drifting down",
     "petals opening after the knock", "the slow beat of its wings", "six small feet running off", "it winding itself up"]
 # The four whose FM jack drives a synced oscillator, syncs[] in core/wind.c.
-PLUG = {0: "It screams", 1: "It gargles", 13: "Something talks back", 16: "The wings sing"}
+PLUG = {0: "It screams", 1: "It gargles", 3: "It says wow", 13: "Something talks back", 16: "The wings sing"}
 # One of each pair that looked alike, `cross` and crosses[] in core/wind.c.
 ARGUES = (2, 7, 8, 12, 18, 22)
 ABOUT = [
     ("a trumpet", "Lives in ponds and thinks it is a brass band. Wiggles its eyelashes when you blow."),
     ("a trombone", "Late for everything. Stretches, thinks about it, then the rest of it arrives."),
     ("a flugelhorn", "Has never been in a hurry. Soft all over, even when it shouts."),
-    ("a tuba", "Sat on this rock a hundred years ago and has been comfortable since."),
+    ("a didgeridoo", "Sat on this rock a hundred years ago and has been comfortable since."),
     ("a recorder", "Lives in a tiny glass box with one slit in it. Very tidy. Whistles through the gap."),
     ("a pan flute", "A row of straws with bubbles going up. Always thirsty."),
     ("a clarinet", "A slipper that lost its foot. Swims like a corkscrew, bumps, backs up, tries again."),
@@ -287,7 +287,7 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>TRIG</th><td>About 5 volts is an ordinary poke. Higher is harder.</td></tr>
 <tr><th>LEVEL</th><td>Nice until about 3.6 volts. After that, see “Too much!”</td></tr>
 <tr><th>HARMONICS in</th><td>Is added to the knob.</td></tr>
-<tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. For Stentor, Earthworm, Roots and Moth, turn that knob up: the note stays, and the colours run up and down.</td></tr>
+<tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. For Stentor, Earthworm, Anemone, Roots and Moth, turn that knob up: the note stays, and the colours run up and down.</td></tr>
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
 <h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Far too much thinking. It puts its toys away one by one, first its dotted coat, last of all the lungs. They come back when it calms down.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>

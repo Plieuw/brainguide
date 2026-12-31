@@ -18,7 +18,7 @@ static const bg_wind_preset presets[BG_MODEL_COUNT] = {
  {"Stentor",          233082,LIP,  0,0, 4200,27800,11500,25500,346,18500,   0,4096,8,9,32767},
  {"Earthworm",        116541,LIP,  0,0, 6800,28600, 8500,20200,382,11000,   0,4096,11,10,32767},
  {"Jellyfish",         174614,LIP,  0,0,13500,28200,10100,12200,1446, 4500,   0,4096,10,12,32767},
- {"Anemone",            58270,LIP,  0,0,15100,28900, 9600, 8500,597, 3200,   0,4096,12,11,32767},
+ {"Anemone",            69296,LIP,  1,0, 5200,28900, 9600,15000,700,14000,   0,4096,10,11,32767},
  {"Diatom",           523251,JET,  0,0, 6000,27600,10500,16500,1352, 3000,   0,4096,6,8,24000},
  {"Xylem",            392000,JET,  1,0,12500,28000, 9200, 9200,4836, 1800,   0,4096,9,10,32767},
  {"Paramecium",            220000,REED, 1,0, 3600,28500, 9700,24000,256, 6500,   0,4096,8,9,32767},
@@ -69,7 +69,7 @@ static const macro macros[BG_ALL_MODELS][BG_KNOBS]={
  /* trumpet */ {{"Mute",{{SIZE,70,-70},{COMB,-20,70},{FOCUS,-40,70}}},{"Lip",{{COLOR,-100,100},{ATTACK,40,-50},{SIZE,0,-40}}},{"Growl",{{FLUTTER,-70,90},{NOISE,0,11}}},{"Blare",{{PD,-100,60},{COMB,0,60},{FOCUS,0,50}}}},
  /* trombone */ {{"Bell",{{SIZE,100,-100}}},{"Lip",{{COLOR,-100,100},{CHIFF,-60,60}}},{"Plunger",{{FOCUS,70,100},{SIZE,100,-60},{COMB,-40,60}}},{"Rasp",{{PD,-80,30},{BUZZ,0,28}}}},
  /* flugelhorn */ {{"Velvet",{{FOCUS,100,-100},{SIZE,80,-100},{COMB,-40,80}}},{"Air",{{NOISE,-100,22},{COLOR,-100,60}}},{"Bloom",{{ATTACK,-80,100},{CHIFF,60,-100},{RING,-40,60}}},{"Duet",{{PD,-100,20},{ALLOY,0,100}}}},
- /* tuba */ {{"Bore",{{SIZE,-100,100},{RING,-50,60}}},{"Lip",{{COLOR,-100,100},{ATTACK,-50,50}}},{"Pedal",{{ALLOY,0,-100},{FOCUS,-70,60},{RING,-60,60}}},{"Blat",{{PD,-100,40},{FLUTTER,0,60},{BUZZ,0,14}}}},
+ /* didgeridoo */ {{"Tree",{{COMB,-70,70},{RING,-50,60},{COLOR,-60,50}}},{"Mouth",{{SIZE,75,-60},{PD,-100,45},{COLOR,-60,60}}},{"Breath",{{FLUTTER,-100,80},{NOISE,-60,14}}},{"Voice",{{FOCUS,-60,60},{COMB,-40,0},{ALLOY,0,95}}}},
  /* recorder */ {{"Window",{{POINT,-90,60},{COMB,100,-80},{SIZE,80,-30}}},{"Breath",{{NOISE,-100,19},{COLOR,-70,70}}},{"Chiff",{{CHIFF,-100,100},{ATTACK,100,-80},{COMB,0,60}}},{"Split",{{PD,-80,100},{RING,-40,70}}}},
  /* panflute */ {{"Pipe",{{SIZE,100,-90},{RING,-60,90},{FOCUS,60,40}}},{"Air",{{NOISE,-100,32},{COLOR,-100,60},{COMB,-40,0}}},{"Puff",{{ATTACK,90,-90},{CHIFF,-100,100},{FOCUS,0,100}}},{"Hollow",{{PD,0,100},{COMB,-100,60}}}},
  /* clarinet */ {{"Register",{{COMB,-90,90},{POINT,-50,90}}},{"Reed",{{COLOR,-100,100},{SIZE,30,-40},{NOISE,-40,19}}},{"Flutter",{{FLUTTER,-90,90},{SIZE,-30,30}}},{"Squawk",{{PD,-100,40},{BUZZ,0,22},{SIZE,0,-70}}}},
@@ -109,7 +109,7 @@ static const world worlds[BG_ALL_MODELS]={
  /* trumpet */ {BG_WARP_NEST,3,2531,{{{W_FEED,-60,75},{W_BEND,-100,100},{W_GEOM,-60,80}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_FOLD,40,90}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-50,45}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
  /* trombone */ {BG_WARP_TWIN,1,6627,{{{W_FEED,70,-75},{W_BEND,-100,100},{W_GEOM,60,-70}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-60,90}},{{W_FEED,85,80},{W_SPAN,70,100},{W_SHIFT,-100,15}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
  /* flugelhorn */ {BG_WARP_SPRING,5,4096,{{{W_FEED,70,-70},{W_BEND,100,-100},{W_GEOM,-90,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_SHIFT,10,58}},{{W_FEED,85,85},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
- /* tuba */ {BG_WARP_BRAID,7,2731,{{{W_FEED,-80,75},{W_BEND,-100,100},{W_GEOM,-80,60}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,50,100}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-100,30}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
+ /* didgeridoo */ {BG_WARP_BRAID,7,2731,{{{W_FEED,-80,75},{W_BEND,-100,100},{W_GEOM,-80,60}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_FOLD,50,100}},{{W_FEED,80,85},{W_SPAN,70,100},{W_SHIFT,-100,30}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
  /* recorder */ {BG_WARP_TWIN,1,2531,{{{W_FEED,-70,75},{W_BEND,100,-100},{W_GEOM,90,-60}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_SHIFT,58,100}},{{W_FEED,60,80},{W_SPAN,70,100},{W_SHIFT,-42,58}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
  /* panflute */ {BG_WARP_NEST,2,3277,{{{W_FEED,80,-80},{W_BEND,-100,100},{W_GEOM,50,70}},{{W_FEED,55,60},{W_SPAN,-100,-75},{W_BEND,-90,90}},{{W_FEED,75,75},{W_SPAN,70,100},{W_SHIFT,-12,58}},{{W_FEED,-30,35},{W_BACK,100,100},{W_FOLD,80,100}}}},
  /* clarinet */ {BG_WARP_BRAID,4,5461,{{{W_FEED,-75,75},{W_BEND,-100,100},{W_GEOM,-60,90}},{{W_FEED,55,60},{W_SPAN,-75,-100},{W_BACK,-70,80}},{{W_FEED,80,80},{W_SPAN,70,100},{W_SHIFT,-20,25}},{{W_FEED,-30,35},{W_BACK,-100,100},{W_FOLD,80,100}}}},
@@ -196,7 +196,7 @@ static const strain_route strains[BG_ALL_MODELS][4]={
  /* trumpet */ {{COLOR,-80,50,100},{RING,-30,70,90},{FOCUS,0,70,-30},{SIZE,20,-20,-60}},
  /* trombone */ {{COLOR,-80,40,90},{RING,-30,60,90},{COMB,-20,80,-60},{BUZZ,0,2,22}},
  /* flugelhorn */ {{NOISE,60,-20,20},{RING,-30,60,100},{COMB,-40,90,10},{COLOR,-60,30,90}},
- /* tuba */ {{FLUTTER,0,60,10},{RING,-30,60,100},{COLOR,-70,40,100},{SIZE,20,-50,50}},
+ /* didgeridoo */ {{ALLOY,0,0,40},{RING,-30,60,100},{COLOR,-70,40,100},{SIZE,30,-20,-45}},
  /* recorder */ {{NOISE,70,-20,30},{RING,-30,80,100},{COMB,0,90,-80},{FOCUS,-20,50,80}},
  /* panflute */ {{NOISE,60,10,45},{RING,-30,80,100},{FOCUS,-30,80,100},{COMB,-30,-70,60}},
  /* clarinet */ {{COLOR,-90,40,100},{RING,-20,80,100},{SIZE,0,30,-70},{FLUTTER,0,50,0}},
@@ -236,7 +236,7 @@ static const int8_t strain_level[BG_ALL_MODELS][2]={
     {  60,  41},
     { -11,  18},
     {  -4, -10},
-    {  13,  60},
+    { -42, -43},
     {   9,  17},
     { -15,  13},
     { -21, -44},
@@ -304,7 +304,7 @@ static const vector_profile vectors[BG_MODEL_COUNT]={
     {{2048,1365,0},{ 1800,-1200,0},28500,4400}, /* trumpet */
     {{3072,1638,0},{ 1700, 1000,0},27800,4000}, /* trombone */
     {{2731,2048,0},{ 1300,-1000,0},28000,3600}, /* flugelhorn */
-    {{3072,2048,0},{ 1800,  900,0},28200,4400}, /* tuba */
+    {{3072,2048,0},{ 1800,  900,0},28200,4400}, /* didgeridoo */
     {{2048,1024,0},{ 1250,-1000,0},27000,3200}, /* recorder */
     {{3072,1365,0},{ 1400, 1000,0},27500,4200}, /* panflute */
     {{2731,1638,0},{ 1200,-1300,0},28000,3700}, /* clarinet */
@@ -341,7 +341,7 @@ static const voice_profile voices[BG_MODEL_COUNT]={
  {31565,-9000, 9000, 6500, 2200, 9, 9000,2351,{{1150,700,22000},{2300,1100,26000},{3600,1800,17000},{480,500,9000}}}, /* trumpet */
  {19170,-9000, 7000, 8200, 1800,10,11000,2437,{{520,260,26000},{1050,500,22000},{1900,900,14000},{240,180,12000}}}, /* trombone */
  { 9000,-4000, 3000,10000, 3000,11,19000,1368,{{400,240,24000},{760,420,14000},{1500,900,5000},{0,0,0}}}, /* flugelhorn */
- {15105,-9000, 6000, 7000, 1600,11,11000,1952,{{115,80,20000},{235,130,26000},{430,240,20000},{800,500,9000}}}, /* tuba */
+ {12000,-9000, 6000, 7000, 3500,10, 5000,4000,{{170,160,12000},{560,140,20000},{1550,170,30000},{2500,320,18000}}}, /* didgeridoo: the player's mouth, not a bell */
  /* Air jets: open pipes keep their octave, stopped pipes only odd partials. */
  { 8850,12000,-7000,14500,15000,10,24000,1892,{{1100,900,8000},{2700,900,9000},{4800,1600,12000},{620,400,6000}}}, /* recorder */
  { 2120, 9000,    0, 8000,30000,11,22000,1680,{{900,700,7000},{2100,1500,15000},{4200,3000,15000},{0,0,0}}}, /* panflute */
@@ -388,7 +388,7 @@ static void bowl_tune(bg_wind *w,uint32_t pitch){
  * measured on real samples. */
 enum { NONE, STEEL, PIANO_WIRE, NYLON, GUT, BRONZE_WOUND, PHOSPHOR_BRONZE,
        YELLOW_BRASS, GOLD_BRASS, NICKEL_SILVER, SILVER, BELL_BRONZE, ALUMINIUM,
-       PEARWOOD, GRENADILLA, BAMBOO, GLASS, SPRUCE, CEDAR, MAPLE, GOURD, BIRCH };
+       PEARWOOD, GRENADILLA, BAMBOO, EUCALYPTUS, GLASS, SPRUCE, CEDAR, MAPLE, GOURD, BIRCH };
 typedef struct {const char *name;uint16_t damping,t60_ms,stiffness,body,grain;} material;
 static const material materials[]={
  [NONE]           ={"-",               256,   0,  0,256,  0},
@@ -407,6 +407,7 @@ static const material materials[]={
  [PEARWOOD]       ={"pearwood",        360,   0,  0,300,350},
  [GRENADILLA]     ={"grenadilla",      285,   0,  0,265,100},
  [BAMBOO]         ={"bamboo",          430,   0,  0,390,900},
+ [EUCALYPTUS]     ={"eucalyptus",      330,   0,  0,280,120},
  [GLASS]          ={"glass",           110,   0,  0,190,  0},
  [SPRUCE]         ={"spruce",          256,   0,  0,150,  0},
  [CEDAR]          ={"cedar",           256,   0,  0,240,  0},
@@ -416,7 +417,7 @@ static const material materials[]={
 };
 /* String or bore, then body. Winds use one material for both. */
 static const uint8_t made_of[BG_MODEL_COUNT][2]={
-    {YELLOW_BRASS,YELLOW_BRASS},{NICKEL_SILVER,YELLOW_BRASS},{GOLD_BRASS,GOLD_BRASS},{NICKEL_SILVER,NICKEL_SILVER},
+    {YELLOW_BRASS,YELLOW_BRASS},{NICKEL_SILVER,YELLOW_BRASS},{GOLD_BRASS,GOLD_BRASS},{EUCALYPTUS,EUCALYPTUS},
     {PEARWOOD,PEARWOOD},{BAMBOO,BAMBOO},{GRENADILLA,GRENADILLA},{SILVER,SILVER},
     {YELLOW_BRASS,YELLOW_BRASS},{GLASS,GLASS},
     {NYLON,CEDAR},{STEEL,SPRUCE},{STEEL,MAPLE},{GUT,SPRUCE},{STEEL,GOURD},
@@ -453,8 +454,8 @@ typedef struct {uint16_t ratio;int8_t index,onset,bore,self,cross;} second;
 static const second seconds[BG_STRING_MODELS+BG_WIND_MODELS]={
  /* trumpet: an octave that opens with the bore */ {8192,8,0,90,0,0},
  /* trombone: a rasp a twelfth up that hears its own slide */ {12288,33,0,30,0,0},
- /* flugelhorn: a small bell two octaves up, each rings in the other, against Tuba */ {16384,45,40,0,0,50},
- /* tuba: every other swing differs a little, a hint of the pedal note */ {2048,20,20,60,0,0},
+ /* flugelhorn: a small bell two octaves up, each rings in the other */ {16384,45,40,0,0,50},
+ /* didgeridoo: an octave from loose lips, the even partials a closed tube lacks */ {8192,12,30,70,0,0},
  /* recorder: a thin edge two octaves up */ {16384,13,20,0,0,0},
  /* panflute: only where the pipe answers, and with the knobs */ {8192,2,0,90,0,0},
  /* clarinet: high odd partials */ {16384,32,0,0,0,0},
@@ -483,7 +484,9 @@ typedef struct {uint16_t rest,reach;uint8_t note;} synced;
 static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
  /* trumpet: a blare that climbs with the breath, against Flute and Trombone */ {6144,36000,40},
  /* trombone: hardly climbs, a fixed throat, against Trumpet and Flugelhorn */ {6144,6000,30},
- {0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},
+ {0,0,0},
+ /* didgeridoo: every slap of the lips rings the mouth, whose pitch the tongue moves, against Jellyfish */ {12288,65000,50},
+ {0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},{0,0,0},
  {0,0,0},{0,0,0},{0,0,0},
  /* contrabass: the string slips twice and a bit in every period, against Flugelhorn */ {9216,16000,40},
  {0,0,0},{0,0,0},
@@ -520,7 +523,7 @@ static const source sources[BG_ALL_MODELS][2]={
  /* trumpet: a flash of lip; growl that throbs */ {{ENV,7,0},{LFO,88,350}},
  /* trombone: metal against Tuba; a hand that waves the plunger */ {{PHASE_SRC,4096,2048},{LFO,38,0}},
  /* flugelhorn: breath that wanders; a second horn a fourth below or an octave */ {{DRIFT,24,0},{SHIFT_SRC,3069,2048}},
- /* tuba: lip; pedal an octave down, or a fifth up */ {{ENV,8,0},{SHIFT_SRC,2048,6137}},
+ /* didgeridoo: a mouth that says wa-wa; the player sings along a fifth up, or growls below */ {{LFO,45,300},{OSC_SRC,6144,2048}},
  /* recorder: breath vibrato; two notes at once, against Flute */ {{LFO,75,400},{RING_SRC,6144,11305}},
  /* panflute: air through the whole note; puff */ {{NOISE_SRC,1,9},{ENV,7,0}},
  /* clarinet: vibrato of the reed; squawk that keeps the odd partials */ {{LFO,82,450},{PHASE_SRC,8192,6144}},
@@ -1150,7 +1153,7 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     {  50,  20,  -4, -22, -30,   3,   0},
     {  73,  42,  11, -18, -24, -21,  -2},
     {  67,  42,  34,  35,  34,  48,  51},
-    { 120,  59,   8,  -9,   6,  26,  41},
+    {  56,  56,  47,  27,  10,  73,  46},
     { 120,  81,  59,  49,  34,  25,  20},
     { 120,  84,  61,  52,  40,  18, -11},
     { 113,  76,  51,  30,  14,  18,   3},
@@ -1453,7 +1456,7 @@ static const bond bonds[BG_ALL_MODELS][BG_KNOTS]={
  /* trumpet */ {{HT,OUTER,MOUTH,1,30,60,80},{HM,SIDE,PRIME,5,-40,70,60},{TB,PRIME,FAR,3,20,-80,90}},
  /* trombone */ {{HB,PRIME,MOUTH,2,-30,70,90},{TM,OUTER,SIDE,7,50,-60,70},{HM,FAR,PRIME,3,10,80,60}},
  /* flugelhorn */ {{HM,OUTER,PRIME,9,40,50,50},{TB,FAR,MOUTH,1,-20,70,70},{HT,PRIME,SIDE,4,60,-70,60}},
- /* tuba */ {{HB,OUTER,MOUTH,4,20,-70,80},{TM,PRIME,FAR,11,-50,60,70},{HT,SIDE,PRIME,2,30,70,90}},
+ /* didgeridoo */ {{HB,OUTER,MOUTH,4,20,-70,80},{TM,PRIME,FAR,11,-50,60,70},{HT,SIDE,PRIME,2,30,70,90}},
  /* recorder */ {{HT,PRIME,MOUTH,1,-40,80,70},{MB,OUTER,FAR,3,30,60,90},{TM,SIDE,PRIME,2,50,-60,80}},
  /* panflute */ {{TB,OUTER,PRIME,6,50,60,60},{HM,PRIME,MOUTH,3,-20,-80,80},{HT,FAR,SIDE,1,10,70,90}},
  /* clarinet */ {{HB,PRIME,MOUTH,2,30,70,100},{HT,FAR,PRIME,7,-60,50,70},{TM,OUTER,SIDE,4,20,-70,80}},
@@ -1846,7 +1849,7 @@ static const articulation gestures[BG_ALL_MODELS]={
     [BG_TRUMPET]          ={PD,COLOR,5,7, 7800, 3200},
     [BG_TROMBONE]         ={COLOR,FOCUS,6,8, 3200,-4700},
     [BG_FLUGELHORN]       ={COLOR,FOCUS,7,9,-5100, 5100},
-    [BG_TUBA]             ={NOISE,COMB,6,9, 1900, 4500},
+    [BG_TUBA]             ={CHIFF,SIZE,5,9, 5200,-7000},
     [BG_RECORDER]         ={CHIFF,PD,4,7, 6900,-3600},
     [BG_PANFLUTE]         ={NOISE,COMB,5,8, 3300, 6100},
     [BG_CLARINET]         ={COLOR,PD,5,7,-3900, 6300},

@@ -9,7 +9,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* stentor: cilia beat; touched, the bell shrinks back */ {{{L,BG_WAVE,14,36},{BG_P_NOISE,BG_WAVE,14,44},{BG_P_SIZE,BG_FLINCH,0,-45}},0,0},
  /* earthworm: a squeeze travels along it */ {{{BG_P_SIZE,BG_WAVE,6,26},{BG_P_FOCUS,BG_WAVE,6,18},{L,BG_WAVE,6,12}},0,0},
  /* jellyfish: pulses */ {{{L,BG_GULP,4,56},{BG_P_COLOR,BG_GULP,4,40},{BG_P_SIZE,BG_GULP,4,-22}},0,0},
- /* anemone: arms sway; touched, it hides them */ {{{BG_P_COMB,BG_WAVE,4,24},{BG_P_COLOR,BG_FLOW,3,18},{BG_P_FOCUS,BG_FLINCH,0,-40}},0,0},
+ /* anemone: its arms are the tongue of the player; touched, it hides them */ {{{BG_P_SIZE,BG_WAVE,9,34},{BG_P_COLOR,BG_FLOW,4,18},{L,BG_FLINCH,0,-30}},0,0},
  /* diatom: glass ribs shimmer */ {{{BG_P_COMB,BG_WAVE,8,60},{BG_P_NOISE,BG_WAVE,8,36},{L,BG_FLOW,8,34}},0,0},
  /* xylem: bubbles rise */ {{{BG_P_SIZE,BG_RISE,5,-34},{BG_P_NOISE,BG_RISE,3,24},{L,BG_RISE,5,12}},0,0},
  /* paramecium: its mouth opens and closes */ {{{BG_P_FOCUS,BG_WAVE,5,-30},{L,BG_WAVE,5,14},{BG_P_COLOR,BG_CURLED,0,-24}},0,0},

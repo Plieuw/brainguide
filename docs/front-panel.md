@@ -28,7 +28,7 @@ instrument its physics comes from.
 | Stentor | trumpet | Mute | Lip | Growl | Blare | yellow brass | yellow brass |
 | Earthworm | trombone | Bell | Lip | Plunger | Rasp | nickel silver | yellow brass |
 | Jellyfish | flugelhorn | Velvet | Air | Bloom | Duet | gold brass | gold brass |
-| Anemone | tuba | Bore | Lip | Pedal | Blat | nickel silver | nickel silver |
+| Anemone | didgeridoo | Tree | Mouth | Breath | Voice | eucalyptus | eucalyptus |
 | Diatom | recorder flute | Window | Breath | Chiff | Split | pearwood | pearwood |
 | Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
 | Paramecium | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
@@ -74,7 +74,7 @@ half in Neuron, Heart and Fishbone and at three eighths in Amoeba, Flytrap, Mant
 | Stentor | Env | LFO |
 | Earthworm | Phase | LFO |
 | Jellyfish | Drift | Shift |
-| Anemone | Env | Shift |
+| Anemone | LFO | Osc |
 | Diatom | LFO | Ring mod |
 | Xylem | Noise | Env |
 | Paramecium | LFO | Phase |
@@ -136,6 +136,15 @@ is tuned to the newest. FM to the right opens the cross modulation further.
 In thirteen models a sine at a ratio to the note also modulates the loudness of what
 sounds, by how hard it was hit, how loud and how bright it is; see
 [articulation.md](articulation.md).
+
+### Anemone as a didgeridoo
+
+A tube closed at the lips, so mostly odd partials over a low drone. Every slap of the lips
+rings the mouth: a hard-synced oscillator whose pitch, with the four mouth formants after
+it, makes the vowel. Mouth goes from a dark oo to a sharp ee, and the arms of the anemone
+do the same slowly by themselves. Tree is how hollow the trunk is, Breath a slow swell or
+a flutter, Voice a second voice sung into the tube. TIMBRE without a cable says wa-wa,
+MORPH adds a sung fifth or a growl an octave below. Played too hard it toots.
 
 ### Feather as a mandolin
 
@@ -382,8 +391,8 @@ turning FREQ by itself stays as it was. How it goes is up to the instrument:
 
 | | Models |
 | --- | --- |
-| Slide | Earthworm, Paramecium, Lamprey, Vocal Folds, Neuron, Tree Rings, Roots, Cochlea, Moth, Amoeba, Tortoise, Flytrap, Manta, Tendril |
-| Steps, by half tones | Stentor, Jellyfish, Anemone, Diatom, Xylem, Tadpoles, Fern, Feather, Mycelium |
+| Slide | Earthworm, Anemone, Paramecium, Lamprey, Vocal Folds, Neuron, Tree Rings, Roots, Cochlea, Moth, Amoeba, Tortoise, Flytrap, Manta, Tendril |
+| Steps, by half tones | Stentor, Jellyfish, Diatom, Xylem, Tadpoles, Fern, Feather, Mycelium |
 | No slide | Mitosis, Heart, Fishbone, Dandelion, Toadstool, Sunflower, Beetle |
 
 The display names which of the three it is while FREQ is turned.
@@ -507,7 +516,7 @@ with GCC 13.2, or the addresses will not match.
 ### Oscillator sync
 
 Four models lie close to another one, so their source is no longer a phase that
-bends but a hard-synced oscillator: Stentor and Earthworm in the mouth of the pipe,
+bends but a hard-synced oscillator: Stentor, Earthworm and Anemone in the mouth of the pipe,
 Roots and Moth in the bow. It runs faster than the note and starts again with
 every period of the note, with some plain sine
 of the note underneath. The note stays in tune; a ridge of overtones moves.

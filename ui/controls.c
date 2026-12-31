@@ -190,11 +190,11 @@ static void models(bg_controls *c,unsigned trig,int rising){
     if(want!=c->model_offset&&(trig?rising:c->model_wait>=30u))c->model_offset=(int8_t)want;
     c->wanted=(uint8_t)((c->anchor+c->model_offset+2*(int)BG_ALL_MODELS)%(int)BG_ALL_MODELS);
 }
-/* As the instrument does it, and only where it can: a trombone, a bow, a voice, a
+/* As the instrument does it, and only where it can: a trombone, a bow, a voice, loose lips, a
  * bent string or a pressed skin slides; keys, valves, frets, pipes and a harp go by
  * half tones; a bowl, a cymbal or an anvil is the size it is. */
 unsigned bg_controls_gliss(unsigned model){
-    static const uint8_t way[BG_ALL_MODELS]={2,1,2,2,2,2,1,2,1,1, 2,1,1,1,1,2,1,1,0,2, 0,0,1,1,0,0,0,1,0,1};
+    static const uint8_t way[BG_ALL_MODELS]={2,1,2,1,2,2,1,2,1,1, 2,1,1,1,1,2,1,1,0,2, 0,0,1,1,0,0,0,1,0,1};
     return model<BG_ALL_MODELS?way[model]:0u;
 }
 /* The same note in the octave where it will sound: too low is played higher, and what
