@@ -85,6 +85,8 @@ typedef struct {
 typedef struct {
     uint32_t phase,step,drift;
     int32_t level;
+    /* Ringing: a turning pair and its next push. Sustained: x and y are the lip, the air or
+     * the hair, impulse is this player's own breath, cosine the way of the bow. */
     int32_t x,y,cosine,sine,delay,impulse,beat;
     uint32_t noise;
 } bg_player;
@@ -92,6 +94,8 @@ typedef struct {
     bg_player player[3];
     uint32_t pitch,active;
     int32_t mix,colour,link,next[2],out[2];
+    int32_t held,share;                     /* how loud the lead was while it played */
+    uint8_t gate;
 } bg_section;
 typedef struct {
     bg_vector_mesh mesh;

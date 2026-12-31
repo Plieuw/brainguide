@@ -108,8 +108,16 @@ int main(void){
             assert(bg_wind_glide(&w,w.pitch_millihz*3/2,120));
             play(90);assert(w.section.pitch<w.step);
         }
+        if(m!=BG_SINGING_BOWL){
+            /* Everybody comes in and leaves alone: once the lead is gone they still sound,
+             * each for a time of its own, and then it is quiet. */
+            bg_wind_controls(&w,BG_NATURAL,16384,0);play(130);
+            assert(w.section.active&&v[0].level&&v[1].level>v[0].level/2&&v[0].impulse<v[1].impulse);
+            play(3600);assert(!w.section.active);
+            bg_wind_controls(&w,BG_NATURAL,16384,1);assert(bg_wind_note(&w,w.pitch_millihz));play(260);
+        }
         w.thrift=1;play(2);assert(!w.section.active);
-        w.thrift=0;play(20);assert(w.section.active);
+        w.thrift=0;play(m==BG_SINGING_BOWL?20:200);assert(w.section.active);
         assert(bg_wind_select(&w,BG_TRUMPET));assert(!w.section.active);
     }
     puts("Section controls passed");

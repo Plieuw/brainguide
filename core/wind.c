@@ -1974,7 +1974,7 @@ static int32_t memory(int32_t old,int32_t x,unsigned shift){
 /* Loud is not just more: a brass bore steepens the wave, a gong wakes its small
  * waves, a felt or a leaf gets duller. In 45ths of what is played above or below
  * medium loud. Only colour moves, never tension, so the pitch stays. */
-static const int8_t overtones[BG_ALL_MODELS]={34,14,24,-14,9,-9,20,11,27,-18, 22,18,-12,13,28,20,-15,-20,15,11,
+static const int8_t overtones[BG_ALL_MODELS]={34,5,24,-14,9,-9,20,11,27,-18, 22,18,-12,13,28,20,-15,-20,15,11,
     13,26,11,-14,30,18,32,24,11,20};
 static BG_COMPACT void overtone(bg_wind *w,int32_t goal[BG_MODS]){
     int32_t want=0;
@@ -1984,7 +1984,7 @@ static BG_COMPACT void overtone(bg_wind *w,int32_t goal[BG_MODS]){
         /* What is shrill already gets damped, whatever the model: no way to run away. */
         const int32_t shrill=(int32_t)((uint32_t)lim(w->band[2],0,65535)*32767u/(uint32_t)(all+64));
         want-=lim(shrill-11000,0,16000)/2;
-        if(all<200)want=0;
+        want=all<200?0:mul(want,w->woken);
     }
     w->band[0]=w->band[1]=w->band[2]=0;
     w->overtone+=(want*16-w->overtone)/24;                  /* 16 ms */
@@ -2093,7 +2093,9 @@ static const ensemble *section_for(unsigned model){
 static BG_COMPACT void interact(bg_wind *w){
     w->pull=0;
     const int plain=!w->panel.alive||w->thrift;
-    w->woken+=plain?-(w->woken/8+(w->woken>0)):(32767-w->woken+7)/8;
+    /* What is synced from outside keeps time with that, not with itself. */
+    const int32_t free=(plain?0:32767-lim(mag(w->panel.sync)*8,0,32767))-w->woken;
+    w->woken+=(free+(free<0?-7:7))/8;
     if(plain){w->exchange=0;return;}
     if(w->model==BG_MANDOLIN){
         const int32_t rate=bg_wind_knob_value(w,BG_KNOB_BITE)-24576;
@@ -2166,6 +2168,8 @@ static BG_COMPACT void conduct(bg_wind *w){
     w->strike=modal&&morph&&(hit||w->strike)?-1:0;
     if(!s->active&&!morph)return;
     if(!s->active)s->pitch=w->step;
+    if(w->gate)s->held+=(loud-s->held)/16;
+    int32_t air=0;
     s->active=0;
     s->colour=e->colour*(128+touch/128);
     s->link=lock/4;
@@ -2211,14 +2215,27 @@ static BG_COMPACT void conduct(bg_wind *w){
             continue;
         }
         if(!p->noise)p->noise=(i+1)*UINT32_C(2654435761);
-        const int32_t target=mul(mul(loud,seat),band);
+        /* Everybody breathes alone: comes in a little later than the next one, never
+         * presses quite the same, and stops in an own time, whatever the lead does. */
+        if(w->gate&&!s->gate)p->delay=(int32_t)(p->noise>>16)%18+(int32_t)i*20;
+        if(!w->gate)p->delay=0;
+        if(p->delay)--p->delay;
+        const int32_t blow=w->gate&&!p->delay?w->pressure-(int32_t)i*900+mul(vibrato,2600):w->gate?p->impulse:0;
+        p->impulse+=(blow-p->impulse)/(int32_t)(blow>p->impulse?14u+i*9u:40u+i*34u);
+        if(!w->gate&&p->impulse<128)p->impulse=0;
+        /* The bow of each follows the lead's turn in its own time. */
+        const int32_t way=w->stroke<0?-32767:32767;
+        p->cosine+=lim(way-p->cosine,-3600+(int32_t)i*900,3600-(int32_t)i*900);
+        air+=p->impulse;
+        const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?14:w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
         const int32_t d=target-p->level;
-        const unsigned shift=(d>0?e->attack:e->release)+i;
+        const unsigned shift=(d>0?e->attack-1u:4u)+(i+1u)/2u;     /* the slow part is the breath above */
         p->level+=(d+(d<0?1-(1<<shift):(1<<shift)-1))/(1<<shift);
-        s->active|=p->level!=0;
+        s->active|=p->level!=0||p->delay||p->impulse;
     }
     s->pitch=(uint32_t)((int32_t)s->pitch+((int32_t)w->step-(int32_t)s->pitch)/12);
-    s->mix+=(morph-s->mix)/16;
+    s->mix+=(morph-s->mix)/16;s->gate=w->gate;
+    s->share=w->model==BG_PANFLUTE?lim(38000-air/8,0,32767):32767; /* the pipes drink from one bag of air */
     if(modal&&s->active){
         /* Equal and opposite transfer between neighbouring velocity states. */
         for(unsigned i=1;i<3;i++){
@@ -2255,20 +2272,23 @@ static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2]){
                 const uint32_t phase=p->phase+((uint32_t)bg_scale(drive,s->link)<<15);
                 const int32_t wave=bg_sine_q15(phase);
                 if(w->model==BG_FLUGELHORN){
-                    /* Asymmetric lip closure and pressure-dependent phase pulling. */
-                    p->phase+=(uint32_t)bg_scale((int32_t)(p->step/64),bg_scale(drive,w->pressure));
-                    drive=wave+bg_scale(bg_scale(wave,wave)-16384,s->colour);
+                    /* Lips that swing by themselves, each on its own breath. The one before
+                     * pulls them along: the harder they blow, the closer they lock. */
+                    bg_lip lip={p->x,p->y,0,0,0};
+                    bg_lip_set(&lip,p->step,6000+p->impulse/2,(s->link+p->impulse)/9);
+                    const int32_t swing=bg_lip_tick(&lip,drive);p->x=lip.x;p->y=lip.v;
+                    drive=swing+bg_scale(bg_scale(swing,swing)-13000,s->colour);
                 }else if(w->model==BG_PANFLUTE){
                     p->noise=p->noise*1664525u+1013904223u;
                     p->x+=((int32_t)(p->noise>>16)-32768-p->x)/4;
                     const int32_t jet=bg_scale(p->x,s->colour*2);
-                    drive=wave+jet+bg_scale(bg_sine_q15(phase*2u),lim((w->pressure-24500)*2,0,16000));
+                    drive=wave+jet+bg_scale(bg_sine_q15(phase*2u),lim((bg_scale(p->impulse,s->share)-20500-(int32_t)i*1300)*3,0,16000)); /* the long one jumps up first */
                 }else{
                     /* A bowed course builds strain until it slips. */
                     const int32_t ramp=(int32_t)(phase>>16)-32768;
                     const int32_t edge=ramp-bg_blep(phase,p->step);
                     const int32_t friction=bg_scale(edge,s->colour);
-                    p->x+=((w->stroke<0?-friction:friction)-p->x)/3;
+                    p->x+=(bg_scale(friction,p->cosine)-p->x)/3;
                     drive=wave+p->x;
                 }
                 drive=lim(drive,-32767,32767);
