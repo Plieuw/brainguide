@@ -137,6 +137,7 @@ typedef struct {
     bg_critter critter;int32_t sway;  /* what the creature does, and what that does to the gain, Q12 */
     bg_organism life;         /* ties all parameters and the sound together */
     int32_t sum_level,sum_edge,last_out;
+    int32_t under[2],band[3],overtone; /* what lies below 500 Hz and 2.5 kHz; energy below, between and above; what that does */
     uint32_t todo;            /* parameters that moved, still to be applied */
     struct {int32_t value,from,to,age;uint32_t phase;} source[2]; /* what moves TIMBRE and MORPH without a cable */
     uint32_t dice;

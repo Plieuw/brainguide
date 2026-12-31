@@ -923,7 +923,7 @@ static BG_COMPACT void fresh(bg_wind *w){
     sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
     w->split=w->split_goal=w->hit=w->effort=0;w->partial=w->partial_goal=w->step_up=w->cycle=0;
     w->howl_step=0;w->howl_level=0;bg_resonator_clear(&w->howl);bg_warp_clear(&w->warp);
-    w->gain_note=w->gain_goal=0;bg_organism_grow(&w->life,w->model);w->sum_level=w->sum_edge=w->last_out=0;w->todo=0;w->beat=0;
+    w->gain_note=w->gain_goal=0;bg_organism_grow(&w->life,w->model);w->sum_level=w->sum_edge=w->last_out=w->overtone=0;for(unsigned i=0;i<3u;++i)w->band[i]=w->under[i/2u]=0;w->todo=0;w->beat=0;
     for(unsigned i=0;i<BG_MODS;++i)w->strain[i]=0;
     if(w->panel_on)strain(w,1);
 }
@@ -1955,6 +1955,26 @@ static int32_t memory(int32_t old,int32_t x,unsigned shift){
     const int32_t mask=(1<<shift)-1;
     return old-(old+(old<0?-mask:mask))/(1<<shift);
 }
+/* Loud is not just more: a brass bore steepens the wave, a gong wakes its small
+ * waves, a felt or a leaf gets duller. In 45ths of what is played above or below
+ * medium loud. Only colour moves, never tension, so the pitch stays. */
+static const int8_t overtones[BG_ALL_MODELS]={34,14,24,-14,9,-9,20,11,27,-18, 22,18,-12,13,28,20,-15,-20,15,11,
+    13,26,11,-14,30,18,32,24,11,20};
+static BG_COMPACT void overtone(bg_wind *w,int32_t goal[BG_MODS]){
+    int32_t want=0;
+    if(w->woken&&!w->thrift){
+        const int32_t all=w->band[0]+w->band[1]+w->band[2];
+        want=(lim(all*2,0,30000)-9000)*overtones[w->model]/45;
+        /* What is shrill already gets damped, whatever the model: no way to run away. */
+        const int32_t shrill=(int32_t)((uint32_t)lim(w->band[2],0,65535)*32767u/(uint32_t)(all+64));
+        want-=lim(shrill-11000,0,16000)/2;
+        if(all<200)want=0;
+    }
+    w->band[0]=w->band[1]=w->band[2]=0;
+    w->overtone+=(want*16-w->overtone)/24;                  /* 16 ms */
+    const unsigned to=is_solid(w)?BG_S_AIR:COLOR;
+    if(w->overtone)goal[to]=lim(goal[to]+w->overtone/16,-32767,32767);
+}
 static BG_COMPACT void respond(bg_wind *w,int32_t goal[BG_MODS]){
     bg_motion *m=&w->motion;
     if(!w->panel.alive||!w->gate||w->thrift>1u){
@@ -2274,7 +2294,7 @@ static void panel_tick(bg_wind *w){
         if(w->model==BG_RECORDER||w->model==BG_PANFLUTE)
             goal[NOISE]=lim(goal[NOISE]+w->exchange,-32767,32767);
     }
-    respond(w,goal);
+    respond(w,goal);overtone(w,goal);
     articulate(w,goal);
     /* Time constants in 1/1500 s ticks. Keep the offline path identical. */
     static const uint8_t pipe[16]={5,12,8,22,4,70,42,82,96,55,9,4,18,60,14,4};
@@ -2364,6 +2384,10 @@ bg_frame bg_wind_tick(bg_wind *w){
     if(w->panel_on&&w->odd){ /* the model hears itself */
         const int32_t x=lim(wide[0],-32767,32767)/4,step=x-w->last_out;w->last_out=x;
         w->sum_level+=x<0?-x:x;w->sum_edge+=step<0?-step:step;
+        if(w->woken){
+            const int32_t low=w->under[0]+=(x-w->under[0])/16,most=w->under[1]+=(x-w->under[1])/3;
+            w->band[0]+=mag(low);w->band[1]+=mag(most-low);w->band[2]+=mag(x-most);
+        }
     }
     if(w->open.count&&(w->open.goal|w->open.depth>>5))bg_sympathy_tick(&w->open,wide);
     if(w->section.active)section_tick(w,wide);
