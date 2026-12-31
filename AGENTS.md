@@ -1,5 +1,7 @@
 # BrainGuide: hand-over for agents
 
+For oscillator and control work on `feature/gesture-response`, start with the [DSP handoff](docs/oscillator-handoff.md). It covers the seven sections, implementation limits, experiments and validation at `7c9b8ff`.
+
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
 the owner says so. Version string `GUIDE-0.21-96K`.
@@ -195,7 +197,7 @@ behaviour sanitizers. Run the sanitizer line from
 real overflows in the grids.
 
 - `links[]` and `gestures[]` in `core/wind.c`: thirteen modulators that follow the note, and
-  what a stroke does to each model; see `docs/articulation.md`, and `docs/gesture-response.md` and `docs/sections.md` for movement and for the four models that play in a group.
+  what a stroke does to each model; see `docs/articulation.md`, and `docs/gesture-response.md` and `docs/sections.md` for movement and for the seven models that play in a group.
 - `bg_controls_gliss` says which models slide, step or do neither. The time is the fifth
   value behind MODEL and is stored with the space; zero, as older records have, is off.
 
