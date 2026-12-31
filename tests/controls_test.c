@@ -85,15 +85,43 @@ int main(void){
     {
         static bg_space room;static const int16_t at[4]={0,10000,16384,32767};
         for(unsigned m=0;m<BG_ALL_MODELS;++m){
-            fresh(m);w.space=&room;int32_t was=0;
+            fresh(m);bg_space_init(&room);w.critter.energy=0;w.space=&room;for(unsigned i=0;i<200;++i)(void)bg_controls_update(&c,&w,in,0); /* it has arrived */int32_t was=0;
             for(unsigned i=0;i<4;++i){
                 c.space[2]=at[i];(void)bg_controls_update(&c,&w,in,0);const int32_t d=room.to_decay;
-                if(bg_wind_leafy(m)){assert(d<=29500&&(!i||d<was));if(i==1)assert(abs(d-at[i])<200);if(!i)assert(d>29400);}
-                else assert(d==at[i]);
+                if(bg_wind_home(m)==BG_TREE){assert(d<=29500&&(!i||d<was));if(i==1)assert(abs(d-at[i])<200);if(!i)assert(d>29400);}
+                else if(bg_wind_home(m)!=BG_DREAM)assert(abs(d-at[i])<100);
                 was=d;
             }
-            assert(!bg_wind_leafy(m)||!was);w.space=0;
+            assert(bg_wind_home(m)!=BG_TREE||!was);w.space=0;
         }
+    }
+    /* Everyone rings where it lives. The sea comes and goes; a colony rings longer when there are many;
+     * toadstools fall asleep in silence and a stroke wakes them. None of them rings for ever. */
+    {
+        static bg_space room;int32_t low=40000,high=0;
+        for(unsigned m=0;m<BG_ALL_MODELS;++m){
+            const unsigned home=bg_wind_home(m);assert(home<=BG_DREAM&&(home!=BG_DREAM||m==25u));
+            for(unsigned loud=0;loud<2;++loud){
+                fresh(m);bg_space_init(&room);w.space=&room;c.space[2]=16384;c.space[3]=16384;
+                for(unsigned i=0;i<16000;++i){w.critter.energy=loud?16384:0;(void)bg_controls_update(&c,&w,in,0);assert(room.to_decay<=29500);if(home==BG_SEA&&!loud&&i>200){if(room.to_mix<low)low=room.to_mix;if(room.to_mix>high)high=room.to_mix;}}
+                if(home==BG_LUNGS)assert(abs(room.to_decay-16384)<3&&abs(room.to_mix-16384)<3);
+                if(home==BG_COLONY)assert(loud?room.to_decay>26000:room.to_decay<16500);
+                if(home==BG_DREAM)assert(loud?room.to_decay<17000:room.to_decay>25000&&room.to_mix>18000);
+                c.space[3]=0;(void)bg_controls_update(&c,&w,in,0);assert(!room.to_mix);
+            }
+            w.space=0;
+        }
+        assert(low<14500&&high>18000&&low>8000);
+        /* From one home to the next in an eighth of a second, without a jump. */
+        fresh(10);bg_space_init(&room);w.space=&room;c.space[2]=0;for(unsigned i=0;i<400;++i)(void)bg_controls_update(&c,&w,in,0);
+        int32_t was=room.to_decay;assert(was>29000);assert(bg_wind_select(&w,9));c.anchor=9;
+        for(unsigned i=0;i<200;++i){(void)bg_controls_update(&c,&w,in,0);assert(abs(room.to_decay-was)<200);was=room.to_decay;}
+        assert(!was);
+        /* Changing instruments: it is gone within 3 ms, and the room rings on. */
+        c.space[0]=c.space[2]=20000;c.space[3]=32767;run(3000);w.leaving=1;double left=0,loudest=0;
+        for(unsigned i=0;i<960;++i){const int v=bg_wind_tick(&w).out1;if(i>=300)left+=abs(v);else loudest+=abs(v);}
+        assert(w.hush==32768u&&left>1000&&loudest>1000);w.space=0;run(1);assert(energy==0);
+        w.leaving=0;run(6);assert(!w.hush&&energy>0);
     }
     /* The glissando: MODEL held and FREQ. It never moves the tuning by itself, takes
      * the same time for any step, and goes as the instrument would. */

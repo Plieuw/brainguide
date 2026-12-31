@@ -8,6 +8,11 @@
 #ifndef BG_FIXED_H
 #define BG_FIXED_H
 #include <stdint.h>
+#if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
+#define BG_SELDOM __attribute__((noinline,optimize("Os","no-unroll-loops","no-peel-loops"))) /* small rather than fast */
+#else
+#define BG_SELDOM
+#endif
 typedef uint32_t __attribute__((__may_alias__)) bg_word; /* clears any memory quickly */
 static inline int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 static inline int32_t mag(int32_t v){return v<0?-v:v;}

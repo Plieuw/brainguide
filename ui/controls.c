@@ -3,11 +3,12 @@
  * (Nuno Zimas, MIT), which read them from the stock 1.0.3 program. */
 #include "controls.h"
 #include "../dsp/fixed.h"
+#include "../core/sine.h"
 #define ONE 4096
 #define SEMI 4096
 static const int32_t offsets[BG_CALS]={102,105308,0,0,0,0,1638,2007};
 static const int32_t slopes[BG_CALS]={-4219,-245760,-245760,-4096,-6554,-6554,-2458,-2458};
-void bg_controls_init(bg_controls *c){
+BG_SELDOM void bg_controls_init(bg_controls *c){
     uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
     for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
     c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
@@ -63,7 +64,7 @@ static int32_t q12(const uint8_t *p){
     v=e>=0?(int32_t)(m<<e):e>-31?(int32_t)(m>>-e):0;
     return b>>31?-v:v;
 }
-int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]){
+BG_SELDOM int bg_controls_calibrate(bg_controls *c,const uint8_t raw[BG_CAL_BYTES]){
     int32_t o[BG_CALS],s[BG_CALS];
     for(unsigned i=0;i<BG_CALS;++i){
         o[i]=q12(raw+10u*i);s[i]=q12(raw+10u*i+4u);
@@ -253,6 +254,30 @@ static int16_t force(int32_t x){
     x=lim(x,0,8192);
     return (int16_t)(x<=4096?BG_NATURAL*x/4096:BG_NATURAL+(32767-BG_NATURAL)*(x-4096)/4096);
 }
+/* Everyone rings where it lives: what the loudness does to the reverb, and what DECAY means.
+ * As it wakes up all of them are the same small room, as long as nobody plays loud or long. */
+static BG_SELDOM void place(bg_controls *c,const bg_wind *w){
+    int32_t size=c->space[0],decay=c->space[2],mix=c->space[3];const unsigned home=bg_wind_home(w->model);
+    const int32_t loud=w->critter.energy,left=lim(29490-decay,0,29490)/128; /* up to where it would ring by itself */
+    if(home!=c->home){c->home=(uint8_t)home;c->move=192;c->sleep=0;for(unsigned i=0;i<3u;++i)c->from[i]=c->ring[i];}
+    switch(home){
+    case BG_TREE:{ /* every layer of leaves takes its share: bare it rings longest */
+        const int32_t bare=32767-decay;decay=(((bare*bare)>>15)*bare>>15)*9/10;break;}
+    case BG_SEA:{ /* a swell: it comes and goes, and bends the echoes a little */
+        const int32_t swell=bg_sine_q15(c->tide+=409000u)/128;size+=swell*4;mix+=mix*swell/768;break;}
+    case BG_COLONY: /* bacteria count each other: only when there are enough of them they all join in */
+        decay+=left*lim(loud-1800,0,5120)/50;break;
+    case BG_DREAM: /* silence puts it to sleep, and what still sounds goes on and on; a stroke wakes it */
+        c->sleep=lim(c->sleep+(loud>1200?-c->sleep/256-1:(32767-c->sleep)/4096+1),0,32767);
+        decay+=left*(c->sleep/256)*4/5;mix+=(32767-mix)/128*(c->sleep/256)/4;break;
+    default:break;
+    }
+    /* Another home: an eighth of a second to get there. The knobs themselves never wait. */
+    const int32_t to[3]={size,decay,mix};
+    for(unsigned i=0;i<3u;++i)c->ring[i]=to[i]+(c->from[i]-to[i])/192*c->move;
+    if(c->move)--c->move;
+    bg_space_set(w->space,c->ring[0],c->ring[1],c->space[1],c->space[3]<400?0:c->ring[2]);
+}
 unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUTS],unsigned jacks){
     smooth(c,in);
     const unsigned trig=jacks&BG_JACK_TRIG;
@@ -290,12 +315,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     models(c,trig,rising);
 
     int32_t set[BG_ROOM];for(unsigned i=0;i<BG_ROOM;++i)set[i]=own(c,i);
-    int32_t decay=c->space[2];
-    if(bg_wind_leafy(w->model)){ /* the other way round: every layer of leaves takes its share. Bare it rings
-                                  * longest, though never by itself; a small room is the same in both. */
-        const int32_t bare=32767-decay;decay=(((bare*bare)>>15)*bare>>15)*9/10;
-    }
-    if(w->space)bg_space_set(w->space,c->space[0],decay,c->space[1],c->space[3]<400?0:c->space[3]);
+    if(w->space)place(c,w);
     bg_panel p;bg_panel_center(&p);p.alive=1;
     for(unsigned i=0;i<3u;++i){ /* noon is noon, three percent to either side, and leaving it is no jump */
         const int32_t x=centred(set[i]),edge=1966,y=mag(x)<edge?0:(int32_t)((int64_t)(mag(x)-edge)*16384/(65535-edge));

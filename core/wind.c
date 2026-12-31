@@ -254,6 +254,7 @@ static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
 #define SYNC(id,...) [id]={__VA_ARGS__},
 #include "models.h"
 };
+BG_SELDOM unsigned bg_wind_home(unsigned model){return (unsigned)"302231322010110003310201141201"[model]&7u;}
 int bg_wind_synced(unsigned model){return model<BG_MODEL_COUNT&&syncs[model].rest!=0;}
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
     const bg_panel *p=&w->panel;
@@ -621,7 +622,7 @@ static BG_COMPACT void fresh(bg_wind *w){
     for(unsigned i=0;i<BG_MODS;++i)w->strain[i]=0;
     if(w->panel_on)strain(w,1);
 }
-static void voice_select(bg_wind *w){
+static BG_SELDOM void voice_select(bg_wind *w){
     w->flutter_phase=0;w->panel_count=0;
     fresh(w);
     arrive(w);
@@ -1046,7 +1047,7 @@ int bg_wind_note(bg_wind *w,uint32_t pitch){
     bg_wind_retrigger(w);
     return 1;
 }
-int bg_wind_fits(const bg_wind *w,uint32_t pitch){
+BG_SELDOM int bg_wind_fits(const bg_wind *w,uint32_t pitch){
     if(is_solid(w))return pitch>=16000u&&pitch<=4200000u; /* octaves fold inside */
     /* The same limits as tuning(), without its arithmetic. */
     if(w->model>=BG_MODEL_COUNT||pitch<30000u||pitch>4000000u)return 0;
@@ -2061,6 +2062,12 @@ static inline __attribute__((__always_inline__)) void inside(bg_wind *w,int32_t 
 }
 /* The rest only listens, so it may take a whole stretch at a time: strings that ring
  * along, the other players, the room, and the one ceiling over it all. */
+static BG_SELDOM void leave(bg_wind *w,int32_t (*wide)[2],unsigned n){ /* 2.7 ms and it is gone; what it said to the room stays */
+    for(;n--;++wide){
+        w->hush=(uint16_t)(w->leaving?w->hush<32768u?w->hush+128u:32768u:w->hush?w->hush-128u:0u);
+        for(unsigned c=0;c<2u;++c)(*wide)[c]=bg_hi((*wide)[c]*128,(int32_t)(32768u-w->hush)*1024);
+    }
+}
 void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
     int32_t wide[BG_WIND_RUN][2];
     while(n){
@@ -2072,6 +2079,7 @@ void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
             if(w->open.count)for(unsigned i=from;i<done&&(w->open.goal|w->open.depth>>5);++i)bg_sympathy_tick(&w->open,wide[i]);
             if(w->section.active)section_run(w,wide+from,done-from,odd);
         }
+        if(w->leaving||w->hush)leave(w,wide,most);
         if(w->space)bg_space_run(w->space,wide,most);
         for(unsigned i=0;i<most;++i)out[i]=(bg_frame){ceiling(wide[i][0]),ceiling(wide[i][1])};
         out+=most;n-=most;

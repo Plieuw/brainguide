@@ -8,7 +8,7 @@ static const uint8_t reach[3]={1,7,3};
 /* From a tenth of a second to several: touch and breath are quick, body and
  * space slow. */
 static const uint16_t natural[BG_ORGANS]={900,110,700,240,70,130,90,520};
-void bg_organism_grow(bg_organism *o,unsigned kind){
+BG_SELDOM void bg_organism_grow(bg_organism *o,unsigned kind){
     uint32_t r=UINT32_C(0x9e3779b9)*(kind+3u);
     for(unsigned i=0;i<BG_ORGANS;++i){
         o->state[i]=0;

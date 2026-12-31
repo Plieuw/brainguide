@@ -388,7 +388,7 @@ void bg_solid_tick(bg_solid *s,const int16_t *mod,int32_t out[2]){
         out[c]=sum/2; /* the caller sets the level and the ceiling */
     }
 }
-void bg_solid_shape(const bg_solid *s,int8_t to[81]){
+BG_SELDOM void bg_solid_shape(const bg_solid *s,int8_t to[81]){
     const solid *p=&solids[s->model];
     for(unsigned i=0;i<81u;++i){
         unsigned at;

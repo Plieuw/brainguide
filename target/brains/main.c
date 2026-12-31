@@ -66,7 +66,7 @@ extern void sim_set(uint32_t a, uint32_t v);
 typedef uint32_t __attribute__((__may_alias__)) bg_fill_word;
 void *memset(void *to, int value, __SIZE_TYPE__ n);
 void *memcpy(void *restrict to, const void *restrict from, __SIZE_TYPE__ n);
-__attribute__((used)) void *memset(void *to, int value, __SIZE_TYPE__ n)
+__attribute__((used,optimize("no-unroll-loops","no-peel-loops"))) void *memset(void *to, int value, __SIZE_TYPE__ n)
 {
     unsigned char *d = to;
     while (n && ((uint32_t)d & 3u)) {*d++ = (unsigned char)value; --n;}
@@ -77,7 +77,7 @@ __attribute__((used)) void *memset(void *to, int value, __SIZE_TYPE__ n)
     while (n--) *d++ = (unsigned char)value;
     return to;
 }
-__attribute__((used)) void *memcpy(void *restrict to, const void *restrict from, __SIZE_TYPE__ n)
+__attribute__((used,optimize("no-unroll-loops","no-peel-loops"))) void *memcpy(void *restrict to, const void *restrict from, __SIZE_TYPE__ n)
 {
     unsigned char *d = to;
     const unsigned char *s = from;
@@ -183,7 +183,6 @@ static uint32_t slot(int16_t sample)
 /* Public BRAINIAC panel evidence: PD10/PD9 active-low buttons; PE4/PE6/PE12
  * latch/data/clock of the 10 model indicators. */
 static bg_wind wind;
-static uint32_t fade;
 /* Written by the audio interrupt, read by the display in the foreground. */
 static volatile uint32_t halves;
 static volatile uint16_t loudest;
@@ -330,10 +329,11 @@ static int16_t scale(int32_t v){
 static void wind_half(uint32_t *to){
     if(converters)read_inputs();
     pending=bg_controls_update(&controls,&wind,reading,jacks);
-    if(pending!=wind.model&&fade==0){
+    wind.leaving=pending!=wind.model; /* only the instrument goes: the reverb rings on */
+    if(wind.leaving&&wind.hush==32768u){
         bg_wind_select(&wind,pending);
         bg_controls_selected(&controls,&wind);
-        fade=32767u;  /* the new model starts from silence */
+        wind.leaving=0;wind.hush=0;  /* the new model starts from silence, and at once */
         if(eased)rinse=1;  /* and may have everything back */
         lighter=0;wind.thrift=0;patience=3000;late=0;heavy=0;
         indicator(wind.model);
@@ -343,10 +343,7 @@ static void wind_half(uint32_t *to){
         const bg_frame f=made[n];
         const int32_t size=f.out1<0?-f.out1:f.out1;
         if(size>loudest)loudest=(uint16_t)size;
-        if(pending!=wind.model)fade=fade>32u?fade-32u:0;
-        else fade=fade<32735u?fade+32u:32767u;
-        to[2u*n]=slot(scale((int32_t)f.out1*(int32_t)fade/32768));
-        to[2u*n+1u]=slot(scale((int32_t)f.out2*(int32_t)fade/32768));
+        to[2u*n]=slot(scale(f.out1));to[2u*n+1u]=slot(scale(f.out2));
     }
     clean_region(to,HALF_FRAMES*2u);
 }
@@ -354,7 +351,7 @@ static int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
-    pending=0;fade=0;wind_fault=0;late=0;heavy=0;lighter=0;patience=3000;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
+    pending=0;wind_fault=0;late=0;heavy=0;lighter=0;patience=3000;turns=0;rinse=0;crash_test=0;film=1;converters=0;jacks=0;jack_turn=0;
     /* Until the converters run: all knobs at noon, nothing patched, C3. */
     bg_controls_init(&controls);
     for(unsigned i=0;i<BG_INPUTS;++i)reading[i]=32768u;

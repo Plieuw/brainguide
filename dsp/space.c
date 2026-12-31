@@ -16,7 +16,7 @@ static int32_t fall(int64_t e){
     return (int32_t)((y>>(e>>16))+1024)>>11;
 }
 #if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
-#define BG_SMALL __attribute__((noinline,optimize("Os")))
+#define BG_SMALL __attribute__((noinline,optimize("Os","no-unroll-loops","no-peel-loops")))
 #else
 #define BG_SMALL
 #endif

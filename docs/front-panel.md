@@ -341,11 +341,22 @@ down by octaves. OUT 1 and OUT 2 listen at different points.
 `dsp/space.c`: sixteen delay lines of 42 to 151 ms that all feed each other
 through a 16 x 16 matrix, at half rate. From 0.12 s in a box of a few
 milliseconds to about 28 s in a huge hall; the last tenth of DECAY goes past
-unity and sustains itself without running away. For what grows (`bg_wind_leafy()`: Xylem, Fern,
-Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Toadstool, Sunflower and Tendril) DECAY works the
-other way round, as a wood does: bare it rings for about 28 s, in full leaf it hushes. Every layer
-of leaves takes its share, so it is a curve. It never sustains itself, and the setting it wakes up
-with sounds the same in both. `make space-test` measures it.
+unity and sustains itself without running away. `make space-test` measures it.
+
+Everyone rings where it lives (`bg_wind_home()` in `core/wind.c`, `place()` in `ui/controls.c`).
+The network is the same; what drives it is not:
+
+| Home | Who | What it does |
+| --- | --- | --- |
+| Lungs | everyone else: who breathes air, and the organs | the knobs as they are |
+| Tree | Xylem, Fern, Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Sunflower, Tendril | DECAY the other way round: bare it rings for about 28 s, in full leaf it hushes, and it never sustains itself |
+| Sea | Jellyfish, Anemone, Tadpoles, Lamprey, Fishbone, Manta | a swell of seven seconds moves size and mix |
+| Colony | Stentor, Diatom, Paramecium, Amoeba, Mitosis | the louder you play, the more there are and the longer they ring together |
+| Dream | Toadstool only | silence puts it to sleep: what still sounds goes on longer and comes closer. A stroke wakes it |
+
+A new model takes over the reverb in an eighth of a second and what was ringing rings on; the
+instrument itself changes within 3 ms.
+
 If the processor load passes 90 percent the reverb switches off and says so.
 
 ## Loudness
@@ -365,10 +376,12 @@ a trumpet, the Earthworm reaches and gathers like a slide, the Lamprey is a
 mouth that is all reed. Each moves as it does in nature: cilia beat, sap rises, a
 nerve fires, a cell divides. In the third bank the body is bent by the surface
 of the simulated object itself. The reverb is a pair of lungs whose airways
-branch further with DECAY; for the plants, the roots and the fungi it is a tree
-that breathes in while lungs breathe out. With MODEL held the display says which
-of the two it is and names the knobs after it: Chest, Tone, Breath and Mix for the lungs,
-Crown, Light, Leaves and Mix for the tree (size, tone, decay and mix). All four knobs, loudness, attacks and the number of notes shape it. A
+branch further with DECAY; for the plants it is a tree
+that breathes in while lungs breathe out, for who lives in water the sea, for microbes a colony in
+a dish, and for the toadstools their own dream, in half the dots. With MODEL held the display says
+which it is and names the knobs (size, tone, decay) after it: Chest, Tone, Breath; Crown, Light,
+Leaves; Depth, Light, Swell; Dish, Stain, Growth; World, Haze, Sleep.
+The fourth is always Mix. All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.
 

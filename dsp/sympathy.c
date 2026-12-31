@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sympathy.h"
 #include "fixed.h"
-void bg_sympathy_set(bg_sympathy *s,uint32_t rate,const uint8_t note[BG_SYMPATHY],uint32_t t60_ms){
+BG_SELDOM void bg_sympathy_set(bg_sympathy *s,uint32_t rate,const uint8_t note[BG_SYMPATHY],uint32_t t60_ms){
     static const uint32_t top[12]={8372018,8869844,9397273,9956063,10548082,11175303,11839822,12543854,13289750,14080000,14917240,15804266}; /* C9, millihertz */
     bg_wipe(s,sizeof *s);
     for(unsigned i=0;i<BG_SYMPATHY&&note[i];++i){
