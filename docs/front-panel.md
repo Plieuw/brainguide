@@ -428,7 +428,7 @@ the latest. The same holds for the space when MODEL is pressed again.
 
 Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
 Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
-Beetle go straight across, slowly, head first except Beetle: half a minute or so to come round. Louder playing hurries them. Every ten
+Beetle go straight across, slowly, head first except Beetle when it pushes a ball: half a minute or so to come round. Louder playing hurries them. Every ten
 seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
 Lamprey and Tortoise lie flat and are seen from above, so they only turn in the
 plane, as in a dish; the diatom glides along its slit. They start in the middle
@@ -445,7 +445,7 @@ Everything has depth and moves in it the way its kind does (`stance()` and `deep
 it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
 mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
-rock with every step, Beetle walks backwards on six stepping legs, rolls its ball with the hind ones and never turns round, an arm of the amoeba lifts, the heart wrings itself out,
+rock with every step, Beetle walks backwards on six stepping legs and rolls its ball with the hind ones one time in three, and otherwise walks after its head without a ball, an arm of the amoeba lifts, the heart wrings itself out,
 Paramecium goes in a corkscrew, and the tadpoles come up for air.
 
 What stays in its place sways, and shows that it is round: the cochlea is a cone of two
@@ -456,6 +456,15 @@ keeps its foot where it is. The lungs have three lobes on their right and two on
 with room for the heart.
 
 Louder playing makes it wider and quicker, a stroke startles, and MORPH and FM lean it over.
+
+### In front or behind, never through
+
+Nobody is made of glass. The list of lines runs from the back to the front, a filled body
+hides what it covers, and a thread, a leg or a stem gets a dark edge first (`apart()`,
+`channel()`), so where two cross you see which one is on top. The small one, the visitor in
+the distance and whoever still leaves the screen are drawn before the one that lives here;
+a visitor close by goes over it as a whole, wings and all. `ui-test` draws every scene and
+every visitor before a white sheet and checks that nothing shines through.
 
 ### Fifty shades of grey
 
@@ -471,7 +480,8 @@ tadpoles stay solid.
 Whoever goes round has one small copy of itself, half a round behind: the same picture,
 three eighths the size. The tadpoles are a heap already, and what is rooted or part of
 somebody stands alone. There are hardly any visitors: about once in two
-minutes one comes round in depth, for some ten seconds, and it is somebody who lives there
+minutes one passes, small and far away behind whoever lives here, and then comes back large
+and in front, some fifteen seconds in all. It is somebody who lives there
 (`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Fern, a copepod
 at Jellyfish, Diatom and Fishbone, a fish at Anemone, Lamprey and Manta, an aphid at Xylem,
 Didinium, who eats them, at Paramecium, a snail at Tadpoles, Tortoise and Toadstool, a grain

@@ -22,23 +22,26 @@ typedef struct {
     int16_t gill;        /* the organ in the feedback, see bg_wind_gill */
     uint8_t gliss;       /* what this model does for a glissando: nothing, slide, half tones */
 } bg_ui_input;
-typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,light;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey */
+typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,light;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey, 254 a thread begins, 255 clears between two lines */
 typedef struct {
     bg_ui_segment line[BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS];
     uint8_t frame[BG_UI_WIDTH*BG_UI_HEIGHT/8]; /* page order, bit 0 on top */
-    uint16_t scene,count,drawn,young; /* young: lines of the small one that goes along */
+    uint16_t scene,count,drawn,stage,ball; /* ball: the first so many lines are what the beetle pushes */
     uint32_t turn,time;
     uint32_t path,spin;  /* how far a creature that can move has gone round, and since when it last turned */
     int32_t energy,hit;  /* smoothed level and onset flash, 0..16384 */
     int16_t knob[4],shown[7],room[5];
     const char *notice;
+    int16_t box[4];      /* where the frame is not empty: left, right, top, bottom */
+    int16_t reach[4];    /* the same of the scene, in 1/16 pixel */
     int8_t surface[81];
     int32_t effort,gill;
     uint16_t label_ms;
-    uint8_t model,label,ready,shift,plain;
+    uint8_t model,label,ready,shift,plain,lap; /* lap: times it has come round */
 } bg_ui;
 void bg_ui_init(bg_ui *u);
-/* Advances the animation by ms and builds the line list; clears the frame. */
+/* Advances the animation by ms and builds the line list; clears the frame. What is put
+ * into the frame between this and the first raster call lies behind the scene. */
 void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms);
 /* Shows a short message for two seconds; the text must stay valid. */
 void bg_ui_notice(bg_ui *u,const char *text);

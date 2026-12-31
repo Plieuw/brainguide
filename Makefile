@@ -186,9 +186,9 @@ build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h ui/guests.c ui/gu
 ui-test: build/ui_test
 	./build/ui_test
 
-build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/canvas.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/guests.c ui/guests.h ui/canvas.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
 	mkdir -p build
-	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
+	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c ui/guests.c ui/canvas.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
 
 overlap-test: build/overlap_test
 	./build/overlap_test

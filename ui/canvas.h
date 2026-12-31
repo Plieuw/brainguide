@@ -21,6 +21,8 @@ static inline int32_t bg_raster(int32_t x,int32_t y){
     const int32_t q=x^y;
     return (q&1)<<5|(y&1)<<4|(q&2)<<2|(y&2)<<1|(q&4)>>1|(y&4)>>2;
 }
+/* If set, 1024 bytes that remember which dots were drawn, light or dark. */
+extern uint8_t *bg_cover;
 void bg_dot(uint8_t *f,int32_t x,int32_t y,int on);
 void bg_ink(uint8_t *f,int32_t x,int32_t y,int32_t shade); /* 0 dark to 64 white */
 void bg_line(uint8_t *f,int32_t x,int32_t y,int32_t x1,int32_t y1);

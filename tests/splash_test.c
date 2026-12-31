@@ -19,11 +19,12 @@ int main(void){
     }
     assert(length==18200&&!lit()&&!bg_splash_draw(f,4000000000u)&&still<12&&most<4000);
     /* One visitor for every model, now and then. */
+    static uint8_t work[2048];
     for(unsigned m=0;m<32u;++m){
         unsigned there=0;
         for(uint32_t t=0;t<240000u;t+=133u){
-            memset(f,0,1024);bg_guests_draw(f,m,t);there+=lit()>0;
-            memset(f,255,1024);bg_guests_draw(f,m,t*53687u);         /* any moment at all */
+            memset(f,0,1024);bg_guests_draw(f,m,t,0);bg_guests_draw(f,m,t,work);there+=lit()>0;
+            memset(f,255,1024);bg_guests_draw(f,m,t*53687u,t&1u?work:0);         /* any moment at all */
         }
         assert(m<30u?there>60u&&there<260u:!there);
     }

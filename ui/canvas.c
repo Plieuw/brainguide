@@ -3,9 +3,11 @@
 #pragma GCC optimize("Os")
 #endif
 #include "canvas.h"
+uint8_t *bg_cover;
 void bg_dot(uint8_t *f,int32_t x,int32_t y,int on){
     if((uint32_t)x>127u||(uint32_t)y>63u)return;
     uint8_t *const at=&f[(y>>3)*128+x];const uint8_t bit=(uint8_t)(1u<<(y&7));
+    if(bg_cover)bg_cover[at-f]|=bit;
     *at=on?(uint8_t)(*at|bit):(uint8_t)(*at&~bit);
 }
 void bg_line(uint8_t *f,int32_t x,int32_t y,int32_t x1,int32_t y1){

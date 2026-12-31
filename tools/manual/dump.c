@@ -38,7 +38,7 @@ static void walk(FILE *f,unsigned m,unsigned pixels,unsigned spin,int gill){
 static void visit(FILE *f,unsigned m,unsigned when){
     bg_ui_input in={{0},{0},5000,(uint8_t)m,2,0,{0},0,0,0,0,0};bg_ui_init(&ui);
     for(unsigned i=0;i<62u;++i){ui.path=ui.spin=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
-    bg_guests_draw(ui.frame,m,40000u+when);
+    bg_guests_draw(ui.frame,m,40000u+when,(uint8_t *)ui.line);
     fwrite(ui.frame,1,1024,f);
 }
 int main(int argc,char **argv){
@@ -69,7 +69,7 @@ int main(int argc,char **argv){
     for(unsigned i=0;i<6u;++i)walk(f,who[i],far[i],turn[i],0);
     static const uint8_t organ[4]={6,23,1,20};
     for(unsigned i=0;i<4u;++i)for(int k=-1;k<2;k+=2)walk(f,organ[i],0,0,k*(i==1u?21000:27000));
-    static const uint8_t host[8]={0,14,23,25,9,1,24,28};static const uint16_t when[8]={7600,6700,6900,7300,7300,6300,3400,9400};
+    static const uint8_t host[8]={0,14,23,25,9,1,24,28};static const uint16_t when[8]={12900,11600,11900,12900,12900,11400,3400,12700};
     for(unsigned i=0;i<8u;++i)visit(f,host[i],when[i]);
     return fclose(f)!=0;
 }

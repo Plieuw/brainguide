@@ -19,6 +19,19 @@ static void stick(uint8_t *f,const eye_ *e,int32_t x,int32_t y,int32_t z,int32_t
 static void chain(uint8_t *f,const eye_ *e,const int8_t (*p)[3],int32_t n,int32_t side){
     for(int32_t i=0;i+1<n;++i)stick(f,e,p[i][0],p[i][1],p[i][2]*side,p[i+1][0],p[i+1][1],p[i+1][2]*side);
 }
+/* The skin of a wing or a fin: it hides what is behind it. */
+static void sheet(uint8_t *f,const eye_ *e,const int8_t (*p)[3],int32_t n,int32_t side){
+    solid_ q[8];for(int32_t i=0;i<n;++i)q[i]=seen(e,p[i][0],p[i][1],p[i][2]*side);
+    for(int32_t y=0;y<64;++y){
+        int32_t from=200,to=-200;
+        for(int32_t i=0;i+1<n;++i){
+            const solid_ a=q[i],b=q[i+1];if((a.y<=y)==(b.y<=y))continue;
+            const int32_t x=a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y);if(x<from)from=x;if(x>to)to=x;
+        }
+        for(int32_t x=lim(from,0,128);x<=to&&x<128;++x)bg_dot(f,x,y,0);
+    }
+    chain(f,e,p,n,side);
+}
 /* One slice of a body: white at the edge, grey inside, lit from the left above, and
  * dark around it so that it comes loose from the picture. */
 static void bead(uint8_t *f,int32_t x,int32_t y,int32_t w,int32_t h,int part){ /* 0 the dark, 1 the edge, 2 the inside */
@@ -76,17 +89,17 @@ static void grasshopper(uint8_t *f,const eye_ *e,int32_t air,int32_t t){
         const int8_t feeler[3][3]={{-32,-6,3},{-42,(int8_t)(-20+rs(3,t*37)),7},{-55,(int8_t)(-26+rs(5,t*37)),14}};chain(f,e,feeler,3,s);
         if(air>40){ /* the wings, out only in the air, and beating */
             const int32_t up=rs(14,t*700);const int8_t wing[6][3]={{-13,-8,4},{-6,(int8_t)(-16-up),30},{12,(int8_t)(-15-up),36},{26,(int8_t)(-9-up/2),20},{16,-6,5},{-13,-8,4}};
-            chain(f,e,wing,6,s);stick(f,e,-13,-8,4*s,12,-15-up,36*s);stick(f,e,-13,-8,4*s,26,-9-up/2,20*s);
+            sheet(f,e,wing,6,s);stick(f,e,-13,-8,4*s,12,-15-up,36*s);stick(f,e,-13,-8,4*s,26,-9-up/2,20*s);
         }else{static const int8_t cover[3][3]={{-14,-9,3},{33,-6,3},{30,1,5}};chain(f,e,cover,3,s);} /* folded away */
         if(pass||mag(e->c)<9000){const solid_ o=seen(e,-29,-4,6*s);bg_disc(f,o.x,o.y,e->far<200?2:1,1);}
     }
 }
 /* A beetle on the ground (y 0), backwards and head down, pushing its ball with its
  * hind legs. */
-static void beetle(uint8_t *f,const eye_ *e,int32_t t){
+static void beetle(uint8_t *f,const eye_ *e,int32_t t,int ball){
     static const int8_t b[6][4]={{-25,-4,3,5},{-18,-7,6,9},{-10,-10,8,12},{2,-14,10,14},{13,-18,9,12},{21,-20,2,4}};
     const int32_t roll=t*22;
-    if(e->s>0)globe(f,e,43,-16,16,roll);
+    if(ball&&e->s>0)globe(f,e,43,-16,16,roll);
     for(int32_t pass=0;pass<2;++pass){
         const int32_t s=(e->c<0)==pass?1:-1,g=rs(4,t*150+(s>0?0:32768)),up=lim(rc(4,t*150+(s>0?0:32768)),0,4);
         if(pass){
@@ -96,15 +109,16 @@ static void beetle(uint8_t *f,const eye_ *e,int32_t t){
         }
         const int8_t front[3][3]={{-14,(int8_t)(b[1][1]+3),8},{-20,-9,17},{(int8_t)(-24+g),(int8_t)-up,20}};chain(f,e,front,3,s);
         const int8_t middle[3][3]={{-3,-6,11},{-5,-13,21},{(int8_t)(-6-g),(int8_t)(up-4),25}};chain(f,e,middle,3,s);
-        const int8_t hind[3][3]={{12,-13,9},{21,-27,16},{(int8_t)(31+g/2),(int8_t)(-27+g),8}};chain(f,e,hind,3,s);
+        const int8_t hind[3][3]={{12,-13,9},{21,(int8_t)(ball?-27:-20),16},{(int8_t)(31+g/2),(int8_t)(ball?-27+g:-up),(int8_t)(ball?8:18)}};chain(f,e,hind,3,s);
         if(pass&&e->far<200){const solid_ o=seen(e,-23,b[0][1]-2,5*s);bg_disc(f,o.x,o.y,1,1);}
     }
-    if(e->s<=0)globe(f,e,43,-16,16,roll);
+    if(ball&&e->s<=0)globe(f,e,43,-16,16,roll);
 }
-static void leaps(uint8_t *f,int32_t t){
-    static const int16_t stop[4][3]={{-330,720,19600},{-60,270,19600},{4,108,21500},{230,96,31000}}; /* across, how far, which way */
+/* It lands beside the plant, behind it, and from there leaps to the front. */
+static void leaps(uint8_t *f,int32_t t,int front){
+    static const int16_t stop[4][3]={{-330,720,19600},{-135,270,19600},{4,108,21500},{230,96,31000}}; /* across, how far, which way */
     static const int16_t when[3][2]={{0,1300},{1900,3000},{6200,7600}};
-    if(t>=7600)return;
+    if(t>=7600||(t>=1900)!=(front!=0))return;
     const int32_t leg=t<1900?0:t<6200?1:2,k=ease(t,when[leg][0],when[leg][1]),flat=lim((t-when[leg][0])*256/(when[leg][1]-when[leg][0]),0,256);
     const int32_t far=stop[leg][1]+(stop[leg+1][1]-stop[leg][1])*flat/256,x=stop[leg][0]+(stop[leg+1][0]-stop[leg][0])*flat/256,arc=flat*(256-flat)/64;
     const int32_t turn=leg==0?19600:leg==1?19600+(21500-19600)*k/256+ease(t,3300,5900)*(65536+9500)/256:31000;
@@ -161,16 +175,16 @@ static void creature(uint8_t *f,const eye_ *e,const kin *k,int32_t t){
         }
         if(k->has&FEELERS)stick(f,e,head,top,2*s,head-11,top-9+rs(2,t*60),6*s);
         if((k->has&EYES)&&(pass||mag(e->c)<9000)){const solid_ o=seen(e,head+3,r[0][1]-2,(r[1][3]*2/3+1)*s);bg_disc(f,o.x,o.y,k->ring==fly&&near_?3:1,k->ring==fly);if(near_)bg_dot(f,o.x,o.y,k->ring==fly);}
-        if(k->has&WINGS){const int32_t up=rs(13,t*900);const int8_t w[5][3]={{-6,-20,3},{2,(int8_t)(-24-up),24},{17,(int8_t)(-22-up),30},{18,(int8_t)(-20-up/2),14},{-6,-20,3}};chain(f,e,w,5,s);stick(f,e,-6,-20,3*s,17,-22-up,30*s);}
+        if(k->has&WINGS){const int32_t up=rs(13,t*900);const int8_t w[5][3]={{-6,-20,3},{2,(int8_t)(-24-up),24},{17,(int8_t)(-22-up),30},{18,(int8_t)(-20-up/2),14},{-6,-20,3}};sheet(f,e,w,5,s);stick(f,e,-6,-20,3*s,17,-22-up,30*s);}
         if(k->has&OARS){const int32_t row_=lim(rs(26,t*60),-8,26);const int8_t w[4][3]={{-20,-3,5},{(int8_t)(-20+row_/3),-9,17},{(int8_t)(-14+row_),-10,30},{(int8_t)(-6+row_),-8,40}};chain(f,e,w,4,s);}
         if(k->has&HIND)stick(f,e,0,-19,3*s,22,-16-rs(9,t*900),20*s);       /* a bee has four wings, a fly two */
         if(k->has&HORNS)stick(f,e,12,-23,5*s,20,-32,7*s);                 /* where an aphid keeps its alarm */
-        if(k->has&FINS){stick(f,e,-12,3,5*s,-3,9+rs(2,t*70),15*s);stick(f,e,-3,9+rs(2,t*70),15*s,-4,4,5*s);}
+        if(k->has&FINS){const int8_t w[4][3]={{-12,3,5},{-3,(int8_t)(9+rs(2,t*70)),15},{-4,4,5},{-12,3,5}};sheet(f,e,w,4,s);}
         if((k->has&SPOTS)&&(pass||mag(e->c)<9000))for(int32_t i=0;i<3;++i){const solid_ o=seen(e,-8+i*9,-15+i%2*4,(i%2?12:9)*s);if(near_)bg_disc(f,o.x,o.y,1,1);}
         if(k->has&TAIL){const int32_t z=wag(38,k->bend,phase);stick(f,e,27,0,wag(27,k->bend,phase),40,8*s,z+(k->bend?0:4*s));if(k->bend)stick(f,e,40,8*s,z,35,0,wag(35,k->bend,phase));}
     }
     if(k->ring==copepod){const solid_ o=seen(e,-25,-3,0);bg_disc(f,o.x,o.y,1,1);} /* one eye, in the middle */
-    if(k->ring==fish){stick(f,e,-10,-11,0,4,-18,0);stick(f,e,4,-18,0,9,-8,0);}
+    if(k->ring==fish){static const int8_t fin[5][3]={{-10,-11,0},{4,-18,0},{9,-8,0},{0,-9,0},{-10,-11,0}};sheet(f,e,fin,5,1);}
     if(k->ring==barrel)for(int32_t b=0;b<2;++b)for(int32_t i=0;i<16;++i){ /* two belts of cilia */
         const int32_t a=i*4096+t*30,x=b?8:-14,R=14;if(rc(R,a)*e->c/16384+(x*e->s)/16384>3)continue;
         const int32_t l=5+rs(2,t*160+i*9000);stick(f,e,x,rs(R,a),rc(R,a),x+l,rs(R+l,a),rc(R+l,a));
@@ -209,22 +223,36 @@ static void thing(uint8_t *f,const eye_ *e,unsigned who,int32_t t){
         tube(f,e,e->s>0?one:two,5);tube(f,e,e->s>0?two:one,5);
     }
 }
-/* In from one side in the distance, once round right in front of you, and on. */
-static void round_you(uint8_t *f,unsigned who,int32_t t){
-    const int32_t takes=who==BEETLE?15000:11000;if(t>=takes)return;
-    const int32_t part=t*1000/takes,on=part<240?part:part<760?240:part-520,a=lim(part-240,0,520)*65536/520;
-    const int32_t x=(on-240)*250/240+rs(78,a),far=180+rc(78,a);
-    if(who==BEETLE){ /* who rolls a ball goes tail first */
-        const eye_ e={64+x*100/far,28+31*100/far,far,rc(16384,a),rs(-16384,a)};beetle(f,&e,t);
-    }else if(who>=KINS){
+/* Past you twice: small and far away, behind whoever lives here, and then back, large
+ * and in front. It turns round out of sight, so it never goes through anybody. */
+static void round_you(uint8_t *f,unsigned who,int32_t t,int ball,int front){
+    const int32_t pass=front?t-8000:t,takes=front?8500:7000;if(pass<0||pass>=takes)return;
+    const int32_t part=pass*1024/takes,way=front?-1:1,far=front?116:250,x=way*(part-512)*120/512*far/100;
+    const int32_t look=rs(9000,part*64)+(front?0:32768); /* it has a look at you as it passes */
+    if(who>=KINS&&who!=BEETLE){
         const int32_t tip=t*9;const eye_ e={64+x*100/far,30+rs(4,t*17),far+20,C(tip),S(tip)};thing(f,&e,who,t);
+    }else if(who==BEETLE){ /* who rolls a ball goes tail first */
+        const int32_t b=look+(ball?32768:0);const eye_ e={64+x*100/far,28+31*100/far,far,C(b),-S(b)};beetle(f,&e,t,ball);
     }else{
-        const kin *const k=&kins[who];const int32_t b=a+32768+rs(1500,t*30),low=k->way==WALKS?31:rs(6,t*(k->way==FLIES?60:21));
+        const kin *const k=&kins[who];const int32_t b=look+rs(1500,t*30),low=k->way==WALKS?31:rs(6,t*(k->way==FLIES?60:21));
         const eye_ e={64+x*100/far,28+low*100/far,far,C(b),-S(b)};creature(f,&e,k,k->has&OARS?t*2:t);
     }
 }
-void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms){
+static void visit(uint8_t f[1024],unsigned model,uint32_t ms,int front){
     const int32_t t=(int32_t)((ms+80000u)%120000u);
-    if(model>=30u)return;
-    if(lives[model]==HOPPER)leaps(f,t);else round_you(f,lives[model],t);
+    if(lives[model]==HOPPER)leaps(f,t,front);else round_you(f,lives[model],t,(ms+80000u)/120000u%2u!=0,front);
+}
+void bg_guests_draw(uint8_t f[1024],unsigned model,uint32_t ms,uint8_t *work){
+    if(model>=30u||(ms+80000u)%120000u>=16500u)return;
+    if(!work){visit(f,model,ms,0);return;}
+    /* On a sheet of its own first, which then goes on top with a dark edge round it. */
+    uint8_t *const sheet_=work,*const cover=work+1024;
+    for(unsigned i=0;i<1024u;++i)sheet_[i]=cover[i]=0;
+    bg_cover=cover;visit(sheet_,model,ms,1);bg_cover=0;
+    for(unsigned i=0;i<1024u;++i){
+        unsigned hidden=0;
+        for(unsigned k=i&127u?i-1u:i;k<=((i&127u)<127u?i+1u:i);++k)
+            hidden|=cover[k]|(unsigned)cover[k]<<1|(unsigned)cover[k]>>1|(k>=128u?(unsigned)cover[k-128u]>>7:0u)|(k<896u?(unsigned)cover[k+128u]<<7:0u);
+        f[i]=(uint8_t)((f[i]&~hidden)|sheet_[i]);
+    }
 }

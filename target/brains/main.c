@@ -546,7 +546,7 @@ static int opening(uint32_t ms){
 /* The error screen, from whatever state the program is in. frame: what the
  * processor put on the stack, or zero. Stays until the power goes. */
 #ifndef HOST
-uint8_t bg_crash_stack[2048] __attribute__((aligned(8),section(".bss.axi.crash")));
+uint8_t bg_crash_stack[2048] __attribute__((aligned(8),section(".bss.crash")));
 #endif
 static void crash(unsigned code,const uint32_t *frame,unsigned detail){
 #ifndef HOST
@@ -634,11 +634,12 @@ int bg_display_service(void){
     }else if(eased==1u){eased=2;bg_ui_notice(&ui,"REVERB OFF");}
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
+    if(!in.shift&&!plain)bg_guests_draw(ui.frame,in.model,ui.time,0);
     while(bg_ui_raster(&ui,32u)){}
     if(!in.shift&&!plain){                  /* a visitor now and then, but never on top of a word */
         static uint8_t words[256];
         for(unsigned i=0;i<256u;++i)words[i]=ui.frame[768u+i];
-        bg_guests_draw(ui.frame,in.model,ui.time);
+        bg_guests_draw(ui.frame,in.model,ui.time,(uint8_t *)ui.line); /* those lines are drawn by now */
         if(ui.label_ms)for(unsigned i=0;i<256u;++i)ui.frame[768u+i]=words[i];
     }
     oled_send();

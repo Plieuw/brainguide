@@ -96,7 +96,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `ui/crash.c` | The error screen, for a photograph. Codes in `docs/front-panel.md` |
 | `ui/keep.c` | What survives switching off, and the spare calibration |
 | `ui/splash.c` | The opening film, a pure function of time; `ui/crash.c` goes before it |
-| `ui/guests.c` | Now and then one visitor in depth, who lives where the model lives; anatomy has to be right |
+| `ui/guests.c` | Now and then one visitor in depth, who lives where the model lives, first behind the picture and then in front of it; anatomy has to be right. Nothing may show through anything: `apart()`, `channel()` and `hide()` in `ui/vector_display.c` |
 | `ui/canvas.c` | Dots, lines, discs and the grey raster for all who draw on pixels |
 | `ui/vector_display.c` | Thirty organisms plus the lungs of the reverb. `hide` clears a body so it covers what is behind |
 | `target/brains/` | Registers, DMA, OLED, startup, link, build |

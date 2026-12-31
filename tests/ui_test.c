@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "../ui/vector_display.h"
+#include "../ui/guests.h"
 #include "../core/wind.h"
 #include <assert.h>
 #include <stdio.h>
@@ -10,7 +11,43 @@ static unsigned lit(const uint8_t *f){unsigned n=0;for(unsigned i=0;i<1024;++i)f
 static unsigned differ(const uint8_t *a,const uint8_t *b){unsigned n=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)n+=((a[i]^b[i])>>k)&1u;return n;}
 static int roam;   /* zero: hold the travellers in the middle, to compare pictures */
 static void frames(bg_ui_input *in,unsigned n){while(n--){if(!roam)u.path=u.spin=0;bg_ui_begin(&u,in,33);while(bg_ui_raster(&u,8)){}}}
+static int on(const uint8_t *f,int x,int y){return x<0||x>127||y<0||y>63?-1:f[y/8*128+x]>>(y%8)&1;}
+/* Dots lit in what lies in front, next to which something from behind shines through. */
+static unsigned leaks(const uint8_t *alone,const uint8_t *over){
+    unsigned n=0;
+    for(int y=0;y<64;++y)for(int x=0;x<128;++x)if(on(alone,x,y)>0){
+        int bad=!on(over,x,y);
+        for(int k=0;k<9;++k)bad|=on(alone,x+k%3-1,y+k/3-1)==0&&on(over,x+k%3-1,y+k/3-1)==1;
+        n+=(unsigned)bad;
+    }
+    return n;
+}
+/* Nobody is made of glass: the same scene before nothing, and before a white sheet. */
+static void solid_(void){
+    static uint8_t alone[1024],over[1024],work[2048];
+    for(unsigned m=0;m<BG_ALL_MODELS;++m)for(int i=0;i<4;++i){
+        const bg_ui_input in={{(int16_t)(i*9000-14000),(int16_t)(14000-i*9000),9000,0},{0},(uint16_t)(i*5000),(uint8_t)m,2,0,{0},0,0,0,0,0};
+        for(int k=0;k<2;++k){
+            bg_ui_init(&u);u.time=(uint32_t)i*7777u;for(int j=0;j<90;++j){u.path=u.spin=0;bg_ui_begin(&u,&in,33);if(j==89&&k)memset(u.frame,255,1024);while(bg_ui_raster(&u,32)){}}
+            memcpy(k?over:alone,u.frame,1024);
+        }
+        const unsigned n=leaks(alone,over);if(n>lit(alone)/12)fprintf(stderr,"%s: %u of %u leak\n",bg_wind_info(m)->name,n,lit(alone));
+        assert(n<=lit(alone)/12);
+        const uint32_t ms=40000u+(m==24u?2500u:10700u)+(uint32_t)i*1000u; /* the visitor, in front */
+        memset(alone,0,1024);bg_guests_draw(alone,m,ms,work);memset(over,255,1024);bg_guests_draw(over,m,ms,work);
+        if(lit(alone)<6||leaks(alone,over))fprintf(stderr,"visitor of %s at %u: %u lit, %u leak\n",bg_wind_info(m)->name,ms,lit(alone),leaks(alone,over));
+        assert(lit(alone)>5&&!leaks(alone,over));
+    }
+    /* The beetle has a ball one time, and then it has not. */
+    const bg_ui_input in={{0},{0},5000,28,2,0,{0},0,0,0,0,0};static uint8_t with[1024];
+    for(unsigned lap=0;lap<4u;++lap){
+        bg_ui_init(&u);for(int j=0;j<60;++j){u.path=u.spin=0;u.lap=(uint8_t)lap;bg_ui_begin(&u,&in,33);while(bg_ui_raster(&u,32)){}}
+        if(!lap)memcpy(with,u.frame,1024);
+        assert(lap%3u?differ(with,u.frame)>600u:differ(with,u.frame)==0);
+    }
+}
 int main(void){
+    solid_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0};
@@ -54,8 +91,8 @@ int main(void){
                     const unsigned n=y/8*128+x,b=y%8;on+=(keep[0][n]>>b)&1u;off+=((keep[0][n]^u.frame[n])>>b)&1u;
                 }
             }
-            printf("%s: foot %u pixels, %u changed in 400 frames\n",bg_wind_info(foot[r].model)->name,on/400u,off);
-            assert(on>400u*2u&&off*20u<on);
+            printf("%s: foot %u pixels, %u changed in 400 frames\n",bg_wind_info(foot[r].model)->name,on/400u,off);fflush(stdout);
+            assert(on>400u*2u&&off*(foot[r].model==24u?10u:20u)<on); /* a loose seed may pass in front */
         }
     }
     /* Whoever can move goes round and is never quite gone; the rest stays put. */
