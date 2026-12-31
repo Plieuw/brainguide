@@ -41,6 +41,6 @@ int main(void){
         assert(!bg_wind_sympathy(&w)&&w.open.depth<32);
         const uint32_t turn=w.open.turn;for(int i=0;i<64;++i)(void)bg_wind_tick(&w);assert(w.open.turn==turn); /* it costs nothing then */
     }
-    assert(have==7);
+    assert(have==8);
     puts("Strings that ring along: tuned, quiet between, silent in the end. Passed.");return 0;
 }

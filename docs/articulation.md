@@ -44,7 +44,7 @@ switching have not been verified on the module yet.
 
 ## Coupled modulation on the live panel
 
-Fourteen voices add a pitch-tracking sine before the existing audio partner
+Thirteen voices add a pitch-tracking sine before the existing audio partner
 and feedback network. Its amplitude depends on the voice's measured level,
 one of its two slow sources and one additional signal. The previous block
 provides level and brightness, so the sound feeds back into the modulation.
@@ -61,7 +61,6 @@ CV routing still work independently of this internal coupling.
 | Neuron | 3.600 | LFO | brightness |
 | Tree Rings | 0.750 | envelope | body rise |
 | Cochlea | 6.636 | envelope | brightness |
-| Feather | 3.580 | LFO | contact |
 | Moth | 1.663 | drift | body rise |
 | Amoeba | 0.189 | envelope | inverse brightness |
 | Mitosis | 2.375 | dice | inverse brightness |
@@ -74,6 +73,9 @@ control update. Its phase continues across glides. Between 12 and 18 kHz
 at 96 kHz the target fades to zero to limit high sidebands. This cannot
 remove aliasing from all the nonlinear paths. Load shedding at level 2
 also fades it out. The model selector clears phase, step and depth.
+
+Feather had one as well, at 3.580. It made an acoustic mandolin sound out of tune and
+was taken out in GUIDE-0.19; the figures below still include it.
 
 ### Reproduce the comparison
 

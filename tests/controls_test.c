@@ -159,7 +159,7 @@ int main(void){
     for(unsigned m=0;m<BG_ALL_MODELS;m+=m==10?1:2){
         double before=0;const double v[4]={.2,.4,.62,1.};
         for(unsigned i=0;i<4;++i){
-            fresh(m);jacks=BG_JACK_TRIG;run(400);in[BG_IN_TRIG]=height(v[i]);run(12);
+            fresh(m);jacks=BG_JACK_TRIG;run(1600);in[BG_IN_TRIG]=height(v[i]);run(12); /* what rang before has died */
             if(i==2)assert(w.pressure==BG_NATURAL&&w.effort>-1200&&w.effort<1200);
             if(i<2)assert(w.pressure<BG_NATURAL*3/4);
             if(i==3)assert(w.pressure>32000);

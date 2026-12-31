@@ -21,7 +21,7 @@ const bg_critter_kind bg_critters[BG_ALL_MODELS]={
  /* tree rings: grows slowly, layer on layer */ {{{BG_P_SIZE,BG_GROW,0,26},{BG_P_COMB,BG_WAVE,6,18},{BG_P_COLOR,BG_FLOW,1,16}},0,0},
  /* roots: reach down, and rattle what they meet */ {{{BG_P_SIZE,BG_GROW,0,34},{BG_P_BUZZ,BG_FLOW,3,22},{BG_P_COMB,BG_FLOW,2,18}},0,0},
  /* cochlea: hears high at the door, low at the heart */ {{{BG_P_COLOR,BG_CURLED,0,36},{BG_P_SIZE,BG_CURLED,0,-24},{BG_P_BUZZ,BG_WAVE,20,22}},0,0},
- /* feather: rustles at the touch, then flutters */ {{{BG_P_CHIFF,BG_FLINCH,0,55},{L,BG_WAVE,9,16},{BG_P_COLOR,BG_WAVE,9,18}},0,0},
+ /* feather: rustles at the touch, then flutters */ {{{BG_P_CHIFF,BG_FLINCH,0,15},{L,BG_WAVE,9,16},{BG_P_COLOR,BG_WAVE,9,18}},0,0},
  /* moth: wings */ {{{L,BG_WAVE,6,30},{BG_P_NOISE,BG_WAVE,6,24},{BG_P_COLOR,BG_WAVE,6,18}},0,0},
  /* amoeba: flows */ {{{BG_P_SIZE,BG_FLOW,2,40},{BG_P_FOCUS,BG_FLOW,3,26},{L,BG_GULP,3,14}},0,0},
  /* mitosis: one becomes two, back and forth */ {{{BG_P_SPLIT,BG_WAVE,2,46},{L,BG_WAVE,2,16},{BG_P_COLOR,BG_CURLED,0,20}},0,0},

@@ -86,7 +86,7 @@ half in Neuron, Heart and Fishbone and at three eighths in Amoeba, Flytrap, Mant
 | Tree Rings | Drift | Env |
 | Roots | Env | Osc |
 | Cochlea | Env | Phase |
-| Feather | LFO | Ring mod |
+| Feather | LFO | Pitch shift |
 | Moth | Drift | Shift |
 | Amoeba | Osc | Env |
 | Mitosis | Dice | Ring mod |
@@ -127,19 +127,27 @@ Of two models that lay close together, one has two sources that bend each other.
 In Jellyfish, Tadpoles, Lamprey and Tree Rings the second oscillator also listens
 to the first (`cross` in `seconds[]`). It is phase modulation both ways at
 whole ratios to the note, so the note stays put.
-Feather, Mitosis and Tortoise have no oscillator: there the object itself is one
+Mitosis and Tortoise have no oscillator: there the object itself is one
 of the two and a sine the other (`dsp/cross.c`, `crosses[]`). The sine listens to
 the object, and the object is read through a short delay that follows the sine.
 Loud it clangs, dying it turns plain. All ringing notes share that one sine, which
 is tuned to the newest. FM to the right opens the cross modulation further.
 
-In fourteen models a sine at a ratio to the note also modulates the loudness of what
+In thirteen models a sine at a ratio to the note also modulates the loudness of what
 sounds, by how hard it was hit, how loud and how bright it is; see
 [articulation.md](articulation.md).
 
+### Feather as a mandolin
+
+The plectrum crosses two strings, so it leaves the second 2 to 5 milliseconds after the
+first, sooner in a harder stroke. The pair stays within a few cents, also when hit hard.
+Metal brightens and stiffens the string without turning it into a bar. The body has an air
+resonance at 205 Hz, wood at 445 and 800 and a hill near 3 kHz. Nothing synthetic stands
+between the strings and the network, and it does not howl like an electric guitar.
+
 ### Strings that ring along
 
-Seven instruments have strings that nobody plays (`dsp/sympathy.c`, `open_strings()`).
+Eight instruments have strings that nobody plays (`dsp/sympathy.c`, `open_strings()`).
 They have a tuning of their own, at A = 440, and wake only when the note or one of its
 partials is theirs; a note between stays dry. They ring on after the note has ended.
 At noon they are modest. The knob mutes them to the left and opens them to the right.
@@ -151,6 +159,7 @@ At noon they are modest. The knob mutes them to the left and opens them to the r
 | Tree Rings | C3 D3 G3 A3 | HARMONICS |
 | Roots | D2 E2 G2 A2 | HARMONICS |
 | Cochlea | C4 D4 E4 G4 A4, as the taraf of a sitar | HARMONICS |
+| Feather | G3 D4 A4 E5 | MORPH |
 | Moth | A3 D4 F#4 A4 D5, as a viola d'amore | MORPH |
 | Mycelium | C4 D4 E4 G4 A4 | FM |
 

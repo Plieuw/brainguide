@@ -63,7 +63,7 @@ static void links(void){
         assert(bg_wind_select(&w,(m+1)%BG_ALL_MODELS));
         assert(!w.link_phase&&!w.link_step&&!w.link_depth);
     }
-    assert(count==14);
+    assert(count==13);
 }
 int main(void){
     links();

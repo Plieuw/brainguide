@@ -50,5 +50,5 @@ int main(void){
         bg_panel p;bg_panel_center(&p);bg_wind_panel(&w,&p);for(int i=0;i<2000;++i)(void)bg_wind_tick(&w);
         assert(w.cross_depth==rest);printf("%s ",bg_wind_info(k)->name);
     }
-    puts("");assert(crossed==3);return 0;
+    puts("");assert(crossed==2);return 0;
 }

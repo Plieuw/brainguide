@@ -31,7 +31,7 @@ static const bg_wind_preset presets[BG_MODEL_COUNT] = {
  {"Tree Rings",       130813,BOW,  0,0, 9000,30300, 3800,18500,740, 4500,   0,4096,10,12,32767},
  {"Roots",             82407,BOW,  0,0,14000,30200, 4100,16000,918, 1800,   0,4096,11,11,32767},
  {"Cochlea",          220000,PLUCK,0,1, 3000,32450,27000,  0,2500, 8000, 200,2731,7,10,32767},
- {"Feather",          391995,PLUCK,0,1, 3800,32350,27000,  0,6000, 8500, 320,4100,7,10,32767},
+ {"Feather",          391995,PLUCK,0,1, 3800,32350,27000,  0,1800, 8500, 320,4100,7,10,32767},
  {"Moth",             261626,BOW,  0,0, 6900,30100, 3900,19000,910, 7000,   0,4096,10,10,32767},
  {"Amoeba",55000,PLUCK,0,1,10500,31600,27500,  0,1800, 1200, 600,8192,8,11,32767},
  /* A struck metal bowl: inharmonic, slowly beating modes over its air cavity. */
@@ -81,7 +81,7 @@ static const macro macros[BG_ALL_MODELS][BG_KNOBS]={
  /* cello */ {{"Body",{{SIZE,-100,55},{FOCUS,20,20}}},{"Ponticello",{{POINT,100,-100},{NOISE,-60,14},{COLOR,-100,100}}},{"Swell",{{ATTACK,-90,100},{FLUTTER,0,-80},{COMB,-60,40}}},{"Grit",{{BUZZ,0,28},{FOCUS,90,0},{COLOR,-90,0}}}},
  /* contrabass */ {{"Body",{{SIZE,-100,70},{RING,-50,60},{FOCUS,40,70}}},{"Bow point",{{POINT,100,-100},{COLOR,-100,100},{COMB,-90,60}}},{"Growl",{{FLUTTER,-80,90},{NOISE,-40,16}}},{"Rattle",{{BUZZ,0,28},{FOCUS,-100,40}}}},
  /* sitar */ {{"Sympathy",{{SPREAD,-100,100},{DETUNE,-60,60},{FOCUS,-50,100}}},{"Mizrab",{{POINT,90,-80},{COLOR,-70,80},{CHIFF,-80,60}}},{"Sustain",{{RING,-65,90}}},{"Jawari",{{BUZZ,-100,22},{STIFF,-60,60},{COLOR,-50,30}}}},
- /* mandolin */ {{"Courses",{{DETUNE,-60,14},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,100},{SIZE,30,-50}}}},
+ /* mandolin */ {{"Courses",{{DETUNE,-2,9},{SPREAD,-100,100},{SIZE,40,-30}}},{"Pick",{{POINT,80,-90},{CHIFF,-100,80},{COLOR,-60,60}}},{"Sustain",{{RING,-65,90}}},{"Metal",{{STIFF,-100,25},{COMB,-30,60},{SIZE,30,-70}}}},
  /* viola */ {{"Wood",{{FOCUS,-100,90},{SIZE,40,-50}}},{"Bow point",{{POINT,100,-90},{COLOR,-100,80}}},{"Halo",{{COMB,-90,90},{RING,-60,100},{FLUTTER,0,-80}}},{"Husk",{{NOISE,-100,26},{SIZE,80,0},{BUZZ,0,11}}}},
  /* boombass */ {{"Mass",{{STIFF,-100,65},{SIZE,-70,60}}},{"Hammer",{{COLOR,-100,100},{CHIFF,-100,100},{POINT,50,-90}}},{"Decay",{{RING,-65,80}}},{"Rumble",{{BUZZ,-100,28},{SIZE,-100,50},{FOCUS,80,-40}}}},
  /* singing bowl */ {{"Alloy",{{ALLOY,-100,100}}},{"Mallet",{{COLOR,-100,100},{CHIFF,-100,100}}},{"Ring",{{RING,-65,60}}},{"Beat",{{DETUNE,-100,100}}}},
@@ -208,7 +208,7 @@ static const strain_route strains[BG_ALL_MODELS][4]={
  /* cello */ {{NOISE,70,-20,25},{POINT,40,-90,10},{COLOR,-70,90,10},{FOCUS,-20,60,80}},
  /* contrabass */ {{NOISE,60,-10,30},{POINT,40,-80,20},{COLOR,-60,90,-10},{FLUTTER,0,10,60}},
  /* sitar */ {{BUZZ,-60,20,40},{SPREAD,-30,60,100},{RING,-20,30,60},{COLOR,-70,20,60}},
- /* mandolin */ {{DETUNE,-20,25,45},{STIFF,0,12,25},{RING,-20,30,60},{COLOR,-80,40,60}},
+ /* mandolin */ {{DETUNE,0,2,4},{CHIFF,-50,30,60},{RING,-20,30,60},{COLOR,-80,40,60}},
  /* viola */ {{NOISE,80,-30,25},{POINT,40,-80,0},{COMB,-40,80,-60},{COLOR,-70,70,30}},
  /* boombass */ {{COLOR,-80,50,100},{BUZZ,0,15,40},{SIZE,0,-60,50},{RING,-30,30,50}},
  /* singing bowl */ {{COLOR,-90,50,80},{RING,-10,20,40},{ALLOY,0,-10,25},{DETUNE,-20,35,60}},
@@ -248,7 +248,7 @@ static const int8_t strain_level[BG_ALL_MODELS][2]={
     {  38, -22},
     {  28,  39},
     { -31, -42},
-    {   8,  14},
+    {  -3,  -9},
     {  32,  -1},
     { -28,   1},
     {   2,  -4},
@@ -355,7 +355,7 @@ static const voice_profile voices[BG_MODEL_COUNT]={
  {    0,    0,15000, 4200, 8000,12, 9000,9184,{{98,30,24000},{175,40,28000},{225,60,24000},{1500,900,14000}}}, /* cello */
  {    0,    0,11000, 6000, 7000,12,12000,5894,{{62,24,24000},{102,34,28000},{165,60,20000},{650,500,12000}}}, /* contrabass */
  {    0,    0,14000, 3000,16000, 6, 9000,8676,{{140,60,12000},{520,140,18000},{1300,400,26000},{3600,1600,28000}}}, /* sitar */
- {    0,    0,12000, 4100,18000, 6,11000,8288,{{210,60,14000},{480,90,22000},{980,220,26000},{3000,1500,26000}}}, /* mandolin */
+ {    0,    0,12000, 4100, 7000, 5,11000,8288,{{205,30,15000},{445,100,17000},{800,200,22000},{2900,1500,26000}}}, /* mandolin */
  {    0,    0,16000, 5200, 9000,12, 7000,5852,{{222,75,20000},{350,95,23000},{430,120,20000},{1150,420,24000}}}, /* viola */
  {    0,    0, 7500, 7500,20000, 9,24000,3436,{{46,24,24000},{84,36,20000},{170,120,12000},{0,0,0}}}, /* cinematic sub */
  {    0,    0,    0, 8000, 4000, 7,32767,2848,{{0,0,0},{0,0,0},{0,0,0},{0,0,0}}}, /* singing bowl */
@@ -532,7 +532,7 @@ static const source sources[BG_ALL_MODELS][2]={
  /* cello: a bow that wanders; one long swell */ {{DRIFT,18,0},{ENV,10,0}},
  /* contrabass: bite of the bow; a saw or square that growls an octave below, against Cello */ {{ENV,8,0},{OSC_SRC,2048,2048}},
  /* sitar: mizrab; wire that turns to metal, against Guitar */ {{ENV,7,0},{PHASE_SRC,12288,5793}},
- /* mandolin: a sweeping pick; bell plates, against Guitar */ {{LFO,14,0},{RING_SRC,11305,5793}},
+ /* mandolin: a sweeping pick; the pair in octaves, as on a bigger sister */ {{LFO,14,0},{SHIFT_SRC,8192,2048}},
  /* viola: a bow that wanders; a halo a fifth or an octave up */ {{DRIFT,30,0},{SHIFT_SRC,6137,8192}},
  /* boombass: a sub oscillator: saw at the note, square below; decay */ {{OSC_SRC,4096,2048},{ENV,9,0}},
  /* singing bowl: a mallet that varies; a cracked bowl, against Guitar */ {{DICE,0,0},{RING_SRC,5793,2896}},
@@ -558,7 +558,7 @@ typedef struct {uint16_t ratio,depth;} crossed;
 static const crossed crosses[BG_ALL_MODELS]={
  {0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},{0,0},
  {0,0},{0,0},{0,0},{0,0},{0,0},
- /* mandolin: a small bright bell a twelfth up, in tune, against Guitar, Sitar and Singing bowl */ {12288,7000},
+ {0,0},
  {0,0},{0,0},
  /* singing bowl: two bells in one, against Mandolin */ {5793,8000},
  {0,0},
@@ -576,11 +576,12 @@ static const open_set *open_strings(unsigned model){
         cello={{48,55,50,57,0},BG_KNOB_HARMONICS,2200,6000,20000},                  /* C G D A */
         bass={{40,45,38,43,0},BG_KNOB_HARMONICS,2600,6000,20000},                   /* E A D G */
         sitar={{60,62,64,67,69},BG_KNOB_HARMONICS,4000,14000,32000},                /* the taraf, a scale without a sour note */
+        mandolin={{55,62,69,76,0},BG_KNOB_MORPH,1200,6000,20000},                   /* G D A E, short */
         damore={{57,62,66,69,74},BG_KNOB_MORPH,3500,11000,30000},                   /* viola d'amore: A D F# A D */
         harp={{60,62,64,67,69},BG_KNOB_BITE,3500,9000,26000};
     switch(model){
         case BG_GUITAR:return &guitar;case BG_VIOLIN:return &violin;case BG_CELLO:return &cello;
-        case BG_CONTRABASS:return &bass;case BG_SITAR:return &sitar;case BG_VIOLA:return &damore;
+        case BG_CONTRABASS:return &bass;case BG_SITAR:return &sitar;case BG_VIOLA:return &damore;case BG_MANDOLIN:return &mandolin;
         case BG_GRAVITY_HARP:return &harp;default:return 0;
     }
 }
@@ -777,7 +778,6 @@ static const link_profile links[BG_ALL_MODELS]={
     [BG_VIOLIN]            ={14746,14000,0,EDGE},
     [BG_CELLO]             ={ 3072,17000,1,RISE},
     [BG_SITAR]             ={27182,26400,0,EDGE},
-    [BG_MANDOLIN]          ={14665,24000,0,IMPACT},
     [BG_VIOLA]             ={ 6811,14000,0,RISE},
     [BG_SINGING_BOWL]      ={ 9728,16000,0,DARK},
     [BG_KICK]              ={ 2457,19000,0,IMPACT},
@@ -1162,7 +1162,7 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
     { 120, 116,  86,  25,  -6,  15,   8},
     { 116,  78,  66,  38,  34,  44,  65},
     { 120,  99,  79, 103,  73,  94, 120},
-    {  90,  90,  84,  78,  67,  66, 120},
+    { 100, 100, 100,  90,  98,  94, 100},
     { 120, 120, 110,  58,  45,  12,  43},
     { 114, 114, 107, 119, 120, 120, 120},
     { 103,  82,  74,  82, 103, 117, 106},
@@ -1620,11 +1620,15 @@ static void begin_pluck(bg_wind *w,const string_profile *p){
         w->pluck_fall[c]=(int32_t)(INT32_C(1073709056)/(w->pluck_total[c]-w->pluck_position[c]));
         w->pluck_fade[c]=(int32_t)(presets[w->model].noise*INT32_C(32768)/w->pluck_total[c]);
     }
+    /* A plectrum crosses a pair of strings: it leaves the second one a moment
+     * later, 5 ms in a slow stroke and 2 in a fast one. */
+    if(w->model==BG_MANDOLIN)w->pluck_remaining[1]=(uint16_t)(w->pluck_total[1]+w->rate/1000u*(uint32_t)(5*32768-3*w->pressure)/32768u);
     w->pluck_level=w->pressure;
 }
 static int32_t pluck_tick(bg_wind *w,const bg_wind_preset *p,unsigned c){
     if(!w->pluck_remaining[c])return 0;
     const int32_t left=w->pluck_remaining[c],n=w->pluck_total[c]-left;
+    if(n<0){w->pluck_remaining[c]=(uint16_t)(left-1);return 0;} /* not there yet */
     const int32_t tri=(n<w->pluck_position[c]?n*w->pluck_rise[c]:left*w->pluck_fall[c])>>15;
     const int32_t pick=(part(noise(w),(left*w->pluck_fade[c])>>15)*181)>>7;
     w->pluck_remaining[c]=(uint16_t)(left-1);
@@ -1763,7 +1767,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
         w->jet=(int16_t)mix(w->jet,lim(mul(inject,w->step_up*120)*20,-32767,32767),2172); /* low, not harsh */
         growl=w->jet;
     }
-    if(exciter==PLUCK&&w->panel_on&&(w->effort>0||w->howl_level>255)){
+    if(exciter==PLUCK&&w->model!=BG_MANDOLIN&&w->panel_on&&(w->effort>0||w->howl_level>255)){
         /* As a guitar before its own loudspeaker: one partial comes back, held
          * at a level instead of clipped. */
         const int32_t size=(a<0?-a:a)*256;
