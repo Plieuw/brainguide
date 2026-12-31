@@ -1584,7 +1584,11 @@ static bg_frame pipe_tick(bg_wind *w){
     if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive&&!w->thrift){
         /* Independently voiced throat, pulled by the bore return. */
         w->throat+=w->step/2u+(uint32_t)w->pull+(uint32_t)bg_scale((int32_t)w->step,w->mod[COLOR]/5);
-        const int32_t voice=bg_scale(bg_sine_q15(w->throat+((uint32_t)a<<13)),32767-lim(mag(w->panel.sync)*7,0,29000));
+        /* Low Mouth settings leave the drone bare. Pressure opens the
+         * throat into a second source. Hard sync takes precedence. */
+        const int32_t coupling=lim(21000+w->mod[COLOR]+(breath-BG_NATURAL)/2,0,32767);
+        const int32_t blend=mul(coupling,32767-lim(mag(w->panel.sync)*7,0,29000));
+        const int32_t voice=bg_scale(bg_sine_q15(w->throat+((uint32_t)a<<13)),blend);
         s=lim(s+bg_scale(voice,breath/5)+bg_scale(s,voice/5),-32767,32767);
     }
     w->first_out=s;
@@ -1772,7 +1776,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
         if(w->panel_on&&w->panel.alive){
             if(w->model==BG_MANDOLIN||exciter==BOW)
                 w->stroke=mag(w->motion.edge)>8000?(w->motion.edge>0?1:-1):(w->stroke>0?-1:1);
-            if(exciter==MALLET)w->strike=w->pressure;
+            if(exciter==MALLET||w->model==BG_MANDOLIN)w->strike=w->pressure;
         }else w->stroke=0;
         if(exciter==PLUCK)begin_pluck(w,s);
         if(exciter==MALLET){
@@ -2015,8 +2019,14 @@ static const ensemble *section_for(unsigned model){
     static const ensemble brass={{16324,16462,0},33,32,4,6,36,157},
         air={{16290,16500,32705},61,75,3,5,9,124},
         strings={{16303,16439,16497},47,89,5,7,55,148},
+        bass={{16292,0,0},19,28,6,8,42,145},
+        courses={{16342,16442,16495},8,0,2,7,0,88},
+        plates={{14320,22140,38610},4,14,2,8,0,84},
         bowls={{16466,24520,43745},5,8,2,9,4,70};
     switch(model){
+        case BG_CONTRABASS:return &bass;
+        case BG_MANDOLIN:return &courses;
+        case BG_STEEL_SHEET:return &plates;
         case BG_FLUGELHORN:return &brass;
         case BG_PANFLUTE:return &air;
         case BG_VIOLA:return &strings;
@@ -2037,7 +2047,7 @@ static BG_COMPACT void interact(bg_wind *w){
             w->stroke=-w->stroke;
             begin_pluck(w,&strings[BG_MANDOLIN-BG_WIND_MODELS]);
             w->pluck_level=(int16_t)mul(w->pressure,w->stroke<0?22500:28800);
-            w->contact=w->pluck_level;w->residue=lim(w->contact+w->residue/2,0,32767);
+            w->strike=w->contact=w->pluck_level;w->residue=lim(w->contact+w->residue/2,0,32767);
         }
     }
     const int32_t energy=lim(w->sum_level/2,0,32767);
@@ -2071,6 +2081,9 @@ static BG_COMPACT void interact(bg_wind *w){
     const int32_t d=target-w->exchange;
     w->exchange+=d/(m==BG_RECORDER?3:m==BG_GRAVITY_HARP?72:12)+(d>0)-(d<0);
 }
+static int modal_section(unsigned m){
+    return m==BG_SINGING_BOWL||m==BG_MANDOLIN||m==BG_STEEL_SHEET;
+}
 static BG_COMPACT void conduct(bg_wind *w){
     bg_section *s=&w->section;
     const ensemble *e=section_for(w->model);
@@ -2085,10 +2098,10 @@ static BG_COMPACT void conduct(bg_wind *w){
     const int32_t touch=(bg_wind_knob_value(w,BG_KNOB_TIMBRE)+32767)/2;
     const int32_t lock=(bg_wind_knob_value(w,BG_KNOB_BITE)+32767)/2;
     const int32_t loud=lim(w->sum_level*e->gain_q7/1024,0,18000);
-    const int bowl=w->model==BG_SINGING_BOWL;
+    const int modal=modal_section(w->model),pick=w->model==BG_MANDOLIN;
     /* Opening MORPH over a ringing solo transfers energy only once. */
     const int32_t hit=w->strike>0?w->strike/3:(!w->strike&&!s->active?loud:0);
-    w->strike=bowl&&morph&&(hit||w->strike)?-1:0;
+    w->strike=modal&&morph&&(hit||w->strike)?-1:0;
     if(!s->active&&!morph)return;
     if(!s->active)s->pitch=w->step;
     s->active=0;
@@ -2096,10 +2109,12 @@ static BG_COMPACT void conduct(bg_wind *w){
     s->link=lock/4;
     for(unsigned i=0;i<3&&e->ratio[i];i++){
         bg_player *p=&s->player[i];
-        p->drift+=(e->rate+i*7u)*286331u;
+        /* For paired strings, cos(delta*t) times the carrier gives two
+         * equal sidebands. Give each pair its own width in Hz. */
+        p->drift+=pick?(6u+i*5u+(uint32_t)spread/900u)*286331u:(e->rate+i*7u)*286331u;
         const int32_t vibrato=bg_sine_q15(p->drift);
         const int32_t width=4096+spread/2+mul(morph,morph);
-        const int32_t base=e->ratio[i],centre=base>21000?base:16384;
+        const int32_t base=e->ratio[i],centre=base>21000||w->model==BG_STEEL_SHEET?base:16384;
         const int32_t ratio=centre+mul(base-centre,width)+mul(vibrato,e->depth);
         /* Different lag during slides, without disturbing the lead. */
         const int32_t pitch=(int32_t)w->step+((int32_t)s->pitch-(int32_t)w->step)*(int32_t)(i+1)/4;
@@ -2107,14 +2122,23 @@ static BG_COMPACT void conduct(bg_wind *w){
         p->step=step*2u;
         const int32_t seat=lim((morph-(int32_t)i*5600)*3,0,32767);
         const int32_t band=lim((INT32_C(805306368)-(int32_t)step)/4096,0,32767);
-        if(bowl){
+        if(modal){
             /* Contractive complex rotation at half rate. Q8 histories
              * keep quiet tails audible. Strike once, never follow RMS. */
             p->cosine=bg_sine_q15(p->step+UINT32_C(0x40000000));
             p->sine=bg_sine_q15(p->step);
-            p->x=lim(p->x+mul(mul(hit,seat),band)*256,-6000000,6000000);
+            if(hit){
+                p->delay=pick?(int32_t)(w->stroke<0?2-i:i)*(4+touch/2400):0;
+                p->impulse=mul(mul(hit,seat),band)*256;
+                if(pick)p->drift=0;
+            }
+            if(p->delay)--p->delay;
+            else if(p->impulse){
+                p->x=lim(p->x+p->impulse,-6000000,6000000);p->impulse=0;
+            }
+            if(pick)p->beat=bg_sine_q15(p->drift+UINT32_C(0x40000000));
             p->level=mag(p->x)+mag(p->y);
-            s->active|=p->level>2048;
+            s->active|=p->level>2048||p->impulse!=0;
             continue;
         }
         if(!p->noise)p->noise=(i+1)*UINT32_C(2654435761);
@@ -2126,11 +2150,11 @@ static BG_COMPACT void conduct(bg_wind *w){
     }
     s->pitch=(uint32_t)((int32_t)s->pitch+((int32_t)w->step-(int32_t)s->pitch)/12);
     s->mix+=(morph-s->mix)/16;
-    if(bowl&&s->active){
+    if(modal&&s->active){
         /* Equal and opposite transfer between neighbouring velocity states. */
         for(unsigned i=1;i<3;i++){
             bg_player *a=&s->player[i-1],*b=&s->player[i];
-            const int32_t t=bg_scale(a->x-b->x,32+s->link/8);
+            const int32_t t=bg_scale(a->x-b->x,32+s->link/8+(pick?w->exchange/16:0));
             a->x-=t;b->x+=t;
         }
     }
@@ -2145,12 +2169,13 @@ static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2]){
         for(unsigned i=0;i<3;i++){
             bg_player *p=&s->player[i];
             int32_t sample;
-            if(w->model==BG_SINGING_BOWL){
+            if(modal_section(w->model)){
                 const int32_t x=bg_scale(p->x,p->cosine)-bg_scale(p->y,p->sine);
                 const int32_t y=bg_scale(p->y,p->cosine)+bg_scale(p->x,p->sine);
                 p->x=x-x/(16384>>(int)i);
                 p->y=y-y/(16384>>(int)i);
                 sample=p->y/256;
+                if(w->model==BG_MANDOLIN)sample=bg_scale(sample,p->beat);
             }else{
                 if(!p->level)continue;
                 p->phase+=p->step;
@@ -2221,7 +2246,8 @@ static void panel_tick(bg_wind *w){
     const int32_t legacy=w->panel.alive?0:8+lim(bg_wind_knob_value(w,BG_KNOB_MORPH),0,32767)/800;
     for(unsigned i=0;i<BG_MODS;++i){
         const int32_t slow=legacy?legacy:i>=16?24:is_solid(w)?solid[i]:
-            (w->model==BG_TUBA&&i==SIZE?35:pipe[i]);
+            (w->model==BG_TUBA&&i==SIZE?35:i==SPREAD&&section_for(w->model)?60:
+             i==BUZZ&&presets[w->model].exciter==BOW?27:pipe[i]);
         const int32_t d=goal[i]-w->mod[i];
         /* Too small to hear, unless it is the last step home. */
         if(!d||(goal[i]&&d<48&&d>-48))continue;
@@ -2313,7 +2339,7 @@ static void model_tick(bg_wind *w,int32_t wide[2]){
     /* Smooth timbre continuously (~2.7 ms), not the pluck event. */
     if(w->panel_on&&w->odd)panel_tick(w);
     if(is_solid(w)){
-        if(w->gate&&(!w->string_gate||w->pluck_pending)){sources_begin(w);bg_solid_strike(&w->solid,w->pressure,w->mod);}
+        if(w->gate&&(!w->string_gate||w->pluck_pending)){sources_begin(w);if(w->model==BG_STEEL_SHEET)w->strike=w->pressure;bg_solid_strike(&w->solid,w->pressure,w->mod);}
         w->solid.over=(int16_t)(w->panel_on?past(w):0);
         w->string_gate=w->solid.gate=w->gate;w->pluck_pending=0;w->phase+=w->step;
         w->solid.push=w->warp.returned;

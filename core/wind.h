@@ -84,7 +84,7 @@ typedef struct {
 typedef struct {
     uint32_t phase,step,drift;
     int32_t level;
-    int32_t x,y,cosine,sine;
+    int32_t x,y,cosine,sine,delay,impulse,beat;
     uint32_t noise;
 } bg_player;
 typedef struct {

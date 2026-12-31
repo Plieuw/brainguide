@@ -14,6 +14,7 @@ SECTIONS {
              *(.text.bg_audio_irq .text.bg_audio_irq.*)
              *(.text.wind_half .text.wind_half.*)
              *(.text.bg_wind_tick .text.bg_wind_tick.*)
+             *(.text.model_tick .text.model_tick.*)
              *(.text.panel_tick .text.panel_tick.*)
              *(.text.bg_solid_tick .text.bg_solid_tick.*)
              *(.text.slow_sources .text.slow_sources.*)

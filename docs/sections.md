@@ -1,11 +1,14 @@
-# Four sections on the live panel
+# Seven sections on the live panel
 
 | Display | Section | Players including the lead |
 | --- | --- | --- |
 | Jellyfish | Brass Choir | Three close pitches, slow lip drift |
-| Xylem | Air Choir | Two nearby pipes and a fourth near the octave |
+| Xylem | Air Choir | Three nearby pipes and a fourth near the octave |
 | Moth | Chamber Strings | Four bows with independent vibrato and staggered swells |
 | Mitosis | Resonant Cluster | A bowl with companions near 1.005, 1.497 and 2.67 times its frequency |
+| Roots | Bass Section | A second low bow with slow pitch drift |
+| Feather | Plucked Ensemble | The original two strings plus three virtual pairs |
+| Manta | Metal Orchestra | The steel sheet plus three inharmonic plate modes |
 
 With MORPH CV and the internal modulator at zero, turn MORPH fully left
 for the original solo sound. Sweep clockwise to introduce the other players
@@ -30,7 +33,19 @@ Each section has a different excitation path.
   the pair sum stays fixed and the difference shrinks by a factor 1 - 2k
   before rounding. Energy cannot grow from this exchange.
 
-The three sustained sections follow the measured lead level. The stereo sum
+* Roots uses a slower, darker bow beside the main string. Both hear the
+  shared lead output. The low companion oscillator inside the lead still
+  tracks half the fundamental.
+* Feather staggers three additional pairs in stroke order. TIMBRE changes
+  the time between pairs. HARMONICS adjusts each beat rate. Multiplying
+  one ringing mode by a slow cosine produces two sidebands equidistant
+  from the centre of each pair. The pairs exchange energy through a common
+  junction driven by the measured response and attack. For repeated attacks
+  hold a gate and move BITE near its positive limit.
+* Manta uses three coupled plate modes near 0.874, 1.351 and 2.357 times
+  the note. For the strongest comparison set MORPH before striking.
+
+The four sustained sections follow the measured lead level. The stereo sum
 enters the existing space processor. Thrift mode drops the section before
 the main model. The reference engine with the live panel disabled keeps
 the solo models.
@@ -42,7 +57,7 @@ stroke reversal, modal exchange, decay, overload fallback and reset.
 
 At each control tick the live engine reads the preceding block's energy,
 phase error or contact state. The resulting changes leave the lead pitch
-increment alone. The following paths are additional to the four sections.
+increment alone. The following paths are additional to the seven sections.
 
 | Models | Interaction |
 | --- | --- |

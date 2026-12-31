@@ -47,6 +47,11 @@ const bg_solid_info *bg_solid_about(unsigned m){return m<BG_SOLID_MODELS?&about[
  * nodes, and the round skin with its middle at 1/8 to 8/8 of the normal ease. */
 static const int32_t bar_low[35]={423536093,227709509,133051183,82856989,54258318,37003866,26096447,18928843,14062229,10664237,8233601,6457815,5136082,4135917,3367825,2770075,2299271,1924388,1622898,1378213,1177957,1012792,875589,760856,664316,582615,513097,453647,402563,358472,320256,287000,257951,232487,210088};
 static const int32_t skin_low[8]={13598249,25509028,35859790,44808948,52527578,59184416,64935889,69920961};
+/* Save firmware space in grid setup, outside the audio-rate solver. */
+#if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize("Os")
+#endif
 static int32_t sine(int64_t x){           /* x in Q30 radians, below 1.6 */
     const int64_t q=(x*x)>>30;
     int64_t s=Q30-q/72;s=Q30-((q*s)>>30)/42;s=Q30-((q*s)>>30)/20;s=Q30-((q*s)>>30)/6;
@@ -176,6 +181,9 @@ void bg_solid_select(bg_solid *s,unsigned m,uint32_t rate,const int16_t *mod){
     s->pick[0]=(uint16_t)node(s,p,38,1);s->pick[1]=(uint16_t)node(s,p,66,3);s->pick[2]=(uint16_t)node(s,p,66,6);
     s->strike_at=(uint16_t)node(s,p,p->where,0);
 }
+#if defined(__arm__) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
 static int32_t noise(bg_solid *s){
     uint32_t x=s->rng;x^=x<<13;x^=x>>17;x^=x<<5;s->rng=x;
     return (int32_t)(x>>16)-32768;

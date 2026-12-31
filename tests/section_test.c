@@ -71,6 +71,19 @@ int main(void){
             play(1);assert(w.stroke==-direction);
             if(m==BG_MANDOLIN)assert(w.pluck_remaining[0]>w.pluck_remaining[1]);
         }
+        if(m==BG_CONTRABASS||m==BG_MANDOLIN||m==BG_STEEL_SHEET){
+            const bg_player *v=w.section.player;
+            if(m==BG_STEEL_SHEET)assert(bg_wind_note(&w,w.pitch_millihz));
+            play(60);
+            assert(w.section.active&&v[0].level);
+            if(m==BG_CONTRABASS)assert(v[0].step!=w.step*2u&&!v[1].level);
+            else{
+                assert(v[1].level&&v[2].level&&v[1].step!=v[2].step);
+                if(m==BG_MANDOLIN)assert(v[0].beat!=v[1].beat);
+            }
+            w.thrift=1;play(2);assert(!w.section.active);
+            continue;
+        }
         if(m!=BG_FLUGELHORN&&m!=BG_PANFLUTE&&m!=BG_VIOLA&&m!=BG_SINGING_BOWL){
             assert(!w.section.active);continue;
         }
