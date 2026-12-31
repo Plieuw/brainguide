@@ -37,7 +37,7 @@ static pt bent(const bg_ui *u,pt p){
  * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
 #define FLOOR (59*PX)
 static unsigned fixed(unsigned model){
-    return model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+    return model==3u||model==5u||model==10u||model==14u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
 }
 /* Animals have depth, and move in it the way their kind does. Every point of the picture
  * gets its distance from what the body is: a hinged wing, a tail that beats, a domed
@@ -64,7 +64,7 @@ static posture stance(unsigned model){
         case 10:return (posture){1,1,3600,900,0};                /* fern */
         case 11:return (posture){1,1,3600,2600,0};               /* nerve cell */
         case 13:return (posture){1,1,3800,700,0};                /* roots */
-        case 14:return (posture){1,1,2800,2000,2600};            /* cochlea: a cone, its top towards you */
+        case 14:return (posture){1,1,2800,2000,2600};            /* cochlea: its shell is a cone, the top towards you */
         case 15:return (posture){1,2,3000,2600,0};               /* feather */
         case 18:return (posture){1,1,2600,1700,0};               /* cell */
         case 19:return (posture){1,1,3400,2400,0};               /* threads through the soil */
@@ -103,7 +103,7 @@ static pt deep(const view *v,pt p){
         case 10:z=mag(x+164)/2-lim(400-y,0,900)/3;break;         /* leaflets fold back, the top leans over */
         case 11:z=rs(260,x*22+y*31);break;                       /* dendrites go every way */
         case 13:z=rs(lim(y+360,0,900)/3,x*40);break;
-        case 14:z=dome((x+84)*10/13,(y-20)*5/4,640,560);break;   /* two turns and a half, up to the top */
+        case 14:z=dome((x+224)*10/13,(y+92)*5/4,490,430);break;   /* two turns and a half, up to the top */
         case 15:{const int32_t d=(x*414+y*937)/1024+22,u=(x*937-y*414)/1024;z=mag(d)*2/5+u*u/2800;break;} /* two vanes on a bent quill */
         case 18:z=dome(x*3/5,y,480,330);break;
         case 19:z=rs(300,x*19+y*27);break;
@@ -504,7 +504,7 @@ static void glottis(const view *v){ /* Breath Prism: vocal folds that sing */
 }
 /* ---------------------------------------------------------- what is strung --- */
 static void fern(const view *v){ /* Guitar: a frond that uncurls */
-    ground(v,11,1);
+    line(v,(pt){866,64*PX},(pt){860,FLOOR+20},0);     /* it stands on the edge of the plate, and there it never moves */
     pt p={860,FLOOR+20};int32_t a=49152-1500;const int32_t curl=2300+v->e*4+v->hit*8-v->m*9;
     for(int32_t i=0;i<36;++i){
         const int32_t young=i>13?i-13:0,step=(young?58-young*2:54);a+=rs(i*7,(int32_t)v->a*3)+(young?curl+young*60:170);
@@ -561,22 +561,40 @@ static void roots(const view *v){ /* Contrabass: roots that look for depth */
     for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20);
     for(int32_t i=0;i<9;++i)grain(v,(pt){100+(i*463)%1900,300+(i*271)%680});
 }
-static void cochlea(const view *v){ /* Sitar: the snail shell in the ear */
-    pt o={0,0},i0={0,0};const int32_t n=78,turns=170000+v->h*300;
-    { const int32_t a=8000;line(v,(pt){940+rc(560*13/10,a),CY+20+rs(448,a)},(pt){1990,820+v->hit},0);line(v,(pt){940+rc(430*13/10,a),CY+20+rs(344,a)},(pt){1990,640-v->hit},0); }
-    const int32_t once=(int32_t)((int64_t)TURN*n/turns);
+static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ear */
+    #define OX 800
+    #define OY 420
+    static const int16_t shape[17][2]={{130,944},{300,872},{520,800},{900,770},{1180,760},{1320,690},{1420,590},{1520,535},{1640,540},{1735,600},{1750,680},{1680,750},{1570,800},{1530,860},{1590,944},{1480,956},{1330,950}};
+    const int32_t a0=(int32_t)v->a,dx=rs(26+v->e/5,a0*2)+v->h/4,dy=rs(18,a0*3)-v->m/3-v->e/6,shy=v->hit;
+    pt p[24];
+    for(int32_t i=0;i<24;++i){
+        if(i<17){const int32_t far=lim(shape[i][0]-1180,0,340)*lim(960-shape[i][1],0,300)/300;p[i]=(pt){shape[i][0]+(dx-shy/2)*far/340,shape[i][1]+dy*far/340};}
+        else p[i]=(pt){1330-(i-16)*150,950+rs(9+v->e/12,a0*8+i*21000)};     /* waves run along its foot: that is how it walks */
+    }
+    const pt top=p[8],snout=p[10];
+    for(int32_t k=0;k<2;++k){                                              /* feelers: long ones that see, short ones that taste */
+        pt t=limb(v,(pt){top.x-70+k*70,top.y+16},51500+k*3600,(250-k*20)*(100-lim(shy/3,0,60))/100,1500+v->b*20,900+v->t*12,a0*3+k*9000,5,0);
+        round_(v,t,24,24,8,1,0);
+        limb(v,(pt){snout.x-16-k*30,snout.y+20+k*18},7000+k*3000,90-lim(shy/6,0,40),-2500,900,a0*4+k*7000,3,0);
+    }
+    inside(v,p,24,WET);curve(v,p,24,1,0);
+    for(int32_t i=0;i<9;++i)line(v,(pt){330+i*140,930},(pt){352+i*140,892-i%2*14},i&1?1:0); /* the fringe of the foot */
+    for(int32_t i=0;i<5;++i){const pt q=mid(p[5+i],p[14-i],26+i%2*20);line(v,q,(pt){q.x+34,q.y+14},0);} /* wrinkles in its neck */
+    const int32_t n=78,turns=170000+v->h*300,once=(int32_t)((int64_t)TURN*n/turns);pt o={0,0},i0={0,0};
     for(int32_t i=0;i<=n;++i){
         if(i%once==0&&n-i>8){ /* every turn lies on top of the one before */
             pt wall[32];int32_t k=0;
-            for(;k<32&&k<=once&&i+k<=n;++k){const int32_t a=8000+(int32_t)(((int64_t)turns*(i+k))/n)+rs(500,(int32_t)v->a),R=560-(i+k)*480/n;wall[k]=(pt){940+rc(R*13/10,a),CY+20+rs(R*4/5,a)};}
+            for(;k<32&&k<=once&&i+k<=n;++k){const int32_t a=8000+(int32_t)(((int64_t)turns*(i+k))/n)+rs(500,a0),r=430-(i+k)*370/n;wall[k]=(pt){OX+rc(r*13/10,a),OY+rs(r*4/5,a)};}
             shade(v,wall,k);
         }
-        const int32_t a=8000+(int32_t)(((int64_t)turns*i)/n)+rs(500,(int32_t)v->a),R=560-i*480/n,w=130-i*96/n+v->m/8,buzz=rs((n-i)*(v->e+10+v->b/4)/90,i*13000-(int32_t)v->a*20);
-        const pt p={940+rc(R*13/10,a),CY+20+rs(R*4/5,a)},q={940+rc((R-w)*13/10+buzz,a),CY+20+rs((R-w)*4/5+buzz,a)};
-        if(i){line(v,o,p,0);line(v,i0,q,1);}
-        if(i%2==0)line(v,mid(p,q,18),mid(p,q,62+v->t/4),i%4?1:0); /* hair cells */
-        o=p;i0=q;
+        const int32_t a=8000+(int32_t)(((int64_t)turns*i)/n)+rs(500,a0),r=430-i*370/n,w=100-i*74/n+v->m/10,buzz=rs((n-i)*(v->e+10+v->b/4)/120,i*13000-a0*20);
+        const pt out={OX+rc(r*13/10,a),OY+rs(r*4/5,a)},in={OX+rc((r-w)*13/10+buzz,a),OY+rs((r-w)*4/5+buzz,a)};
+        if(i){line(v,o,out,0);line(v,i0,in,1);}
+        if(i%2==0)line(v,mid(out,in,18),mid(out,in,62+v->t/4),i%4?1:0); /* hair cells */
+        o=out;i0=in;
     }
+    #undef OX
+    #undef OY
 }
 static void feather(const view *v){ /* Mandolin: a feather, its barbs in pairs */
     pt p={90,900};int32_t a=61200+rs(500,(int32_t)v->a*2);
@@ -647,7 +665,6 @@ static void mitosis(const view *v){ /* Singing Bowl: one cell becoming two */
     for(int32_t s=0;s<2;++s)for(int32_t i=0;i<8;++i){const pt c=s?r:l;const int32_t a=i*8192;line(v,(pt){c.x+rc(24,a),c.y+rs(24,a)},(pt){c.x+rc(70+v->m/4,a),c.y+rs(70+v->m/4,a)},0);}
 }
 static void mycelium(const view *v){ /* Gravity Harp: threads under the forest */
-    earth(v,0,SOIL);
     static const int8_t at[11][2]={{-54,16},{-38,-14},{-22,10},{-14,-22},{-2,22},{2,-4},{18,14},{22,-20},{38,2},{50,-18},{54,20}};
     static const uint8_t tie[17][2]={{0,1},{0,2},{1,2},{1,3},{2,4},{2,5},{3,5},{3,7},{4,5},{4,6},{5,7},{5,6},{6,8},{7,8},{7,9},{8,9},{8,10}};pt p[11];
     for(int32_t i=0;i<11;++i)p[i]=(pt){CX+at[i][0]*PX*(100+v->h/4)/100+rs(26,(int32_t)v->a*2+i*7000),CY+at[i][1]*PX+rs(26+v->e/2,(int32_t)v->a*3+i*11000)};

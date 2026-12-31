@@ -150,7 +150,7 @@ static const kin kins[KINS]={
 /* Who lives there, or passes by: in the same pond or sea, on the same plant, in the same body. */
 static const uint8_t lives[30]={
  VOLVOX,WOODLOUSE,COPEPOD,FISH,COPEPOD,APHID,DIDINIUM,NOBODY,FISH,POLLEN,
- WOODLOUSE,STAR,BARK,WORM,STIRRUP,MITE,CATERPILLAR,VOLVOX,CHROMOSOME,MITE,
+ FLY,STAR,BARK,WORM,STIRRUP,MITE,CATERPILLAR,VOLVOX,CHROMOSOME,FLY,
  BLOOD,COPEPOD,SNAIL,FLY,HOPPER,SNAIL,BEE,FISH,BEETLE,LADYBIRD};
 static void creature(uint8_t *f,const eye_ *e,const kin *k,int32_t t){
     const int8_t (*const r)[4]=k->ring;const int32_t near_=e->far<200,head=r[0][0],top=r[0][1]-r[0][2],phase=t*90;
