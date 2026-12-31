@@ -354,7 +354,7 @@ static void sources_begin(bg_wind *w){
 }
 /* Save AXI space on reset and keep the motion pass out of the ITCM loop. */
 #if defined(__GNUC__) && defined(__arm__) && !defined(__clang__)
-#define BG_COMPACT __attribute__((noinline,optimize("Os")))
+#define BG_COMPACT __attribute__((noinline,optimize("Os","no-unroll-loops","no-peel-loops")))
 #else
 #define BG_COMPACT
 #endif

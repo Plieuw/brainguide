@@ -62,7 +62,6 @@ SECTIONS {
              *(.text.radiation_vector .text.radiation_vector.*)
              *(.text.read_port .text.read_port.*)
              *(.text.coefficients .text.coefficients.*)
-             *(.text.node .text.node.*)
              *(.text.arrive .text.arrive.*)
              *(.text.sync_ratio .text.sync_ratio.*)
              *(.text.section_run .text.section_run.*)

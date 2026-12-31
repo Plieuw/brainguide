@@ -81,6 +81,20 @@ int main(void){
         in[BG_IN_HARMONICS]=0;run(60);in[BG_IN_HARMONICS]=32768;run(60);assert(c.dial[0]==0);
         assert(!bg_controls_shift(&c,1));run(20);assert(!bg_controls_shift(&c,0)&&c.space[0]>32700);
     }
+    /* DECAY makes a tree grow leaves: the more of them, the shorter it rings, and never by itself. */
+    {
+        static bg_space room;static const int16_t at[4]={0,10000,16384,32767};
+        for(unsigned m=0;m<BG_ALL_MODELS;++m){
+            fresh(m);w.space=&room;int32_t was=0;
+            for(unsigned i=0;i<4;++i){
+                c.space[2]=at[i];(void)bg_controls_update(&c,&w,in,0);const int32_t d=room.to_decay;
+                if(bg_wind_leafy(m)){assert(d<=29500&&(!i||d<was));if(i==1)assert(abs(d-at[i])<200);if(!i)assert(d>29400);}
+                else assert(d==at[i]);
+                was=d;
+            }
+            assert(!bg_wind_leafy(m)||!was);w.space=0;
+        }
+    }
     /* The glissando: MODEL held and FREQ. It never moves the tuning by itself, takes
      * the same time for any step, and goes as the instrument would. */
     for(unsigned m=0;m<BG_ALL_MODELS;++m){

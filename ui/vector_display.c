@@ -843,7 +843,7 @@ static void florets(const view *v,pt c,int32_t half,int32_t n,int32_t foot,int32
         }
     }
     curve(v,edge,2*n+1,0,0);
-    line(v,base[0],bend[0],0);line(v,bend[0],tip[0],0);line(v,base[n],bend[n],0);line(v,bend[n],tip[n],0);
+    for(int32_t i=0;i<=n;i+=n){line(v,base[i],bend[i],0);line(v,bend[i],tip[i],0);}
 }
 static void dandelion(const view *v){ /* Crash: a bud, a flower, and a seed head that lets go */
     const int32_t sway=rs(30+v->e/3,(int32_t)v->a*2)+v->b*2,ripe=v->m-36;const pt c={CX+sway,ripe>0?CY-100:CY+30};
@@ -1012,7 +1012,10 @@ static void tendril(const view *v){ /* Coil: a climbing tendril */
     }}
     apart(v);line(v,(pt){1690,CY},(pt){1690+280,CY-120+rs(40,(int32_t)v->a*2)},0);
 }
-/* The reverb: a lung. h size, t tone, m decay, b mix. */
+/* The reverb: a pair of lungs, and for what grows a tree, which is a lung on its head: airways
+ * that fork, and where the air goes in and out a leaf. h size, t tone, m decay, b mix.
+ * See bg_wind_leafy(): there DECAY makes it grow leaves, and leaves damp. */
+
 static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t s,int32_t seed){
     const pt q=limb(v,p,a,len,0,300,(int32_t)v->a*2+seed*4000,2,depth>1?0:v->t>0?0:1);
     if(!depth){round_(v,q,14+(v->b+100)/7,14+(v->b+100)/7,7,0,seed&1?1:0);return;}
@@ -1021,13 +1024,28 @@ static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32
 static void lung(const view *v){
     const int32_t air=S((int32_t)v->a*3)*3/1639,w=430+v->h*2+air,deep=2+(v->m+100)/60;
     channel(v,(pt){CX-40,-10},(pt){CX+40,-10},(pt){CX-40,190},(pt){CX+40,190});
-    line(v,(pt){CX-40,-10},(pt){CX-40,190},0);line(v,(pt){CX+40,-10},(pt){CX+40,190},0);
+    for(int32_t s=-40;s<41;s+=80)line(v,(pt){CX+s,-10},(pt){CX+s,190},0);
     for(int32_t i=0;i<4;++i)line(v,(pt){CX-40,20+i*46},(pt){CX+40,20+i*46},1);
     for(int32_t s=-1;s<2;s+=2){ /* its right one, at your left, has three lobes; the other two, and a notch for the heart */
         pt p[20];
         for(int32_t i=0;i<20;++i){const int32_t t=i*TURN/20;const int32_t notch=s>0&&C(t)<-6000&&S(t)>2000?70:0;p[i]=(pt){CX+s*(110+w/2+notch+rc(w/2,t)*(S(t)>0?115:80)/100),CY+40+rs(400+v->h/3+air,t)};}
         body(v,p,20,0);line(v,mid(p[13],p[14],50),p[4],1);if(s<0)line(v,mid(p[13],p[4],55),p[0],1);
         bronchi(v,(pt){CX+s*30,190},s>0?8600:32768-8600,185+v->h/2,lim(deep,1,4),s,s>0?1:2);
+    }
+}
+static void tree(const view *v){
+    static const int8_t at[8][2]={{-3,-20},{-24,-12},{23,-11},{-39,4},{38,5},{-15,1},{14,4},{1,-7}}; /* tufts of leaves, the near ones last */
+    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(100-S((int32_t)v->a*3)/3000)/100; /* bare it rings on, in full leaf it hushes; it breathes in what lungs breathe out */
+    pt c[8],p[18];
+    for(int32_t i=0;i<8;++i)c[i]=(pt){CX+at[i][0]*big*4/25+rs(24+v->e/3,(int32_t)v->a*2+i*2000),CY-20+at[i][1]*big*4/25+rs(12,(int32_t)v->a*3+i*9000)};
+    for(int32_t i=0;i<8;++i){
+        const pt b[3]={{CX-24,800-i*24},c[i],{CX+24,790-i*24}};shade(v,b,3);curve(v,b,3,0,0);
+        for(int32_t k=-1;k<2;++k)limb(v,mid(b[0],c[i],70+k*k*20),49152+at[i][0]*180+k*5000,150,k*3000,0,0,2,0); /* twigs */
+    }
+    arm(v,(pt){CX,64*PX+30},49152,330,0,0,0,70,34);
+    for(int32_t i=0;i<n;++i){
+        for(int32_t k=0;k<18;++k){const int32_t a=k*TURN/18+i*3000,l=r*(k&1?84:108)/100;p[k]=(pt){c[i].x+rc(l*5/4,a),c[i].y+rs(l,a)};}
+        shade(v,p,18);curve(v,p,18,1,v->t>-60?0:1);
     }
 }
 static void (*const scenes[BG_ALL_MODELS])(const view *)={
@@ -1123,7 +1141,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     else if(!in->shift&&g->axis&&u->spin>REST){ /* starts and stops softly */
         const int32_t t=(int32_t)((u->spin-REST)*256u/SPIN),a=t*t*(768-2*t)/65536*256;v.axis=g->axis;v.c=C(a);v.s=S(a);
     }
-    if(in->shift)lung(&v);else scenes[u->model](&v);
+    if(in->shift)(bg_wind_leafy(u->model)?tree:lung)(&v);else scenes[u->model](&v);
     u->scene=u->count;
     int32_t left=9999,right=-9999,top=9999,low=-9999;
     for(const bg_ui_segment *s=u->line,*const end=s+u->count;s<end;++s)if(s->gap!=APART){
@@ -1138,14 +1156,14 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
     if(u->label>=5u&&u->label<8u){
-        const char *s=u->label==6u?u->notice:u->label==7u?"Space":bg_wind_info(u->model)->name;
+        const char *s=u->label==6u?u->notice:u->label==7u?bg_wind_leafy(u->model)?"Tree":"Lungs":bg_wind_info(u->model)->name;
         if(!s)return;
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        static const char *const room[4]={"Size","Tone","Decay","Mix"},*const way[3]={"No slide","Slide","Steps"};
+        static const char *const room[8]={"Chest","Tone","Breath","Mix","Crown","Light","Leaves","Mix"},*const way[3]={"No slide","Slide","Steps"};
         const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
-        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label>=8u?room[u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label>=8u?room[u->label-8u+(bg_wind_leafy(u->model)?4u:0u)]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
         const int32_t x=96*PX+(gliss?2*u->room[4]-32767:let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;

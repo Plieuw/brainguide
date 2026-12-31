@@ -99,6 +99,10 @@ int main(void){
         bg_ui_notice(&u,"NO CAL");frames(&in,2);assert(u.label==6&&u.count>u.scene);
         frames(&in,70);assert(!u.label_ms&&!u.notice);
         in.shift=1;in.space[0]=9000;frames(&in,2);assert(u.label==7);in.space[0]=20000;frames(&in,2);assert(u.label==8);in.space[4]=9000;in.gliss=1;frames(&in,2);assert(u.label==14);
+        for(unsigned c=0;c<16;++c){                   /* the lungs and the tree, too */
+            for(unsigned k=0;k<4;++k)in.space[k]=(int16_t)((c>>k)&1u?32767:0);
+            frames(&in,3);assert(u.scene<BG_UI_SEGMENTS);
+        }
         in.shift=0;frames(&in,70);assert(!u.label_ms);
         for(unsigned c=0;c<64;++c){                   /* corners stay inside the buffers */
             for(unsigned k=0;k<4;++k)in.knob[k]=(int16_t)((c>>k)&1u?32767:-32767);

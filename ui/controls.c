@@ -290,7 +290,12 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     models(c,trig,rising);
 
     int32_t set[BG_ROOM];for(unsigned i=0;i<BG_ROOM;++i)set[i]=own(c,i);
-    if(w->space)bg_space_set(w->space,c->space[0],c->space[2],c->space[1],c->space[3]<400?0:c->space[3]);
+    int32_t decay=c->space[2];
+    if(bg_wind_leafy(w->model)){ /* the other way round: every layer of leaves takes its share. Bare it rings
+                                  * longest, though never by itself; a small room is the same in both. */
+        const int32_t bare=32767-decay;decay=(((bare*bare)>>15)*bare>>15)*9/10;
+    }
+    if(w->space)bg_space_set(w->space,c->space[0],decay,c->space[1],c->space[3]<400?0:c->space[3]);
     bg_panel p;bg_panel_center(&p);p.alive=1;
     for(unsigned i=0;i<3u;++i){ /* noon is noon, three percent to either side, and leaving it is no jump */
         const int32_t x=centred(set[i]),edge=1966,y=mag(x)<edge?0:(int32_t)((int64_t)(mag(x)-edge)*16384/(65535-edge));

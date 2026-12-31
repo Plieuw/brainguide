@@ -341,7 +341,11 @@ down by octaves. OUT 1 and OUT 2 listen at different points.
 `dsp/space.c`: sixteen delay lines of 42 to 151 ms that all feed each other
 through a 16 x 16 matrix, at half rate. From 0.12 s in a box of a few
 milliseconds to about 28 s in a huge hall; the last tenth of DECAY goes past
-unity and sustains itself without running away. `make space-test` measures it.
+unity and sustains itself without running away. For what grows (`bg_wind_leafy()`: Xylem, Fern,
+Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Toadstool, Sunflower and Tendril) DECAY works the
+other way round, as a wood does: bare it rings for about 28 s, in full leaf it hushes. Every layer
+of leaves takes its share, so it is a curve. It never sustains itself, and the setting it wakes up
+with sounds the same in both. `make space-test` measures it.
 If the processor load passes 90 percent the reverb switches off and says so.
 
 ## Loudness
@@ -361,7 +365,10 @@ a trumpet, the Earthworm reaches and gathers like a slide, the Lamprey is a
 mouth that is all reed. Each moves as it does in nature: cilia beat, sap rises, a
 nerve fires, a cell divides. In the third bank the body is bent by the surface
 of the simulated object itself. The reverb is a pair of lungs whose airways
-branch further with DECAY. All four knobs, loudness, attacks and the number of notes shape it. A
+branch further with DECAY; for the plants, the roots and the fungi it is a tree
+that breathes in while lungs breathe out. With MODEL held the display says which
+of the two it is and names the knobs after it: Chest, Tone, Breath and Mix for the lungs,
+Crown, Light, Leaves and Mix for the tree (size, tone, decay and mix). All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.
 
