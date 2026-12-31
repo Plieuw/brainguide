@@ -25,7 +25,11 @@ void bg_organism_grow(bg_organism *o,unsigned kind){
     }
     o->arousal=0;
 }
-static int32_t soft(int32_t x){return (int32_t)((int64_t)x*32767/(20000+(x<0?-x:x)));}
+/* x * 32767 / (20000 + |x|), to the last bit, in 32 bits. */
+static int32_t soft(int32_t x){
+    const uint32_t all=20000u+(uint32_t)(x<0?-x:x);const int32_t y=32767-(int32_t)((655340000u+all-1u)/all);
+    return x<0?-y:y;
+}
 void bg_organism_step(bg_organism *o,const int32_t sense[BG_ORGANS],int32_t arousal,int32_t slowness){
     o->arousal=(int16_t)lim(arousal,0,32767);
     int32_t now[BG_ORGANS];

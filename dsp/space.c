@@ -15,12 +15,13 @@ static int32_t fall(int64_t e){
     y=3724809-((y*f)>>16);y=16121376-((y*f)>>16);y=46516320-((y*f)>>16);y=67108864-((y*f)>>16);
     return (int32_t)((y>>(e>>16))+1024)>>11;
 }
+static void aim(bg_space_way *w,uint32_t q8){w->weights=bg_weights(q8&255u,256u);w->reach=q8>>8;}
 void bg_space_init(bg_space *s){
     uint8_t *p=(uint8_t *)s;for(unsigned long i=0;i<sizeof *s;++i)p[i]=0;
     uint32_t at=0;
     for(unsigned i=0;i<BG_SPACE_LINES;++i){
         s->way[i].start=(uint16_t)at;s->way[i].capacity=longest[i];at+=longest[i];
-        s->way[i].length=s->way[i].goal=s->way[i].reach=300u<<8;
+        s->way[i].length=s->way[i].goal=300u<<8;aim(&s->way[i],300u<<8);
     }
     bg_space_set(s,9000,9000,20000,0);
     s->size=s->to_size;s->decay=s->to_decay;s->tone=s->to_tone;
@@ -46,9 +47,9 @@ static void steer(bg_space *s){
     int32_t gain;
     if(s->decay>29500)gain=32768+(s->decay-29500)/8;
     else{
-        const int32_t t60=pow2(-13600+(int32_t)((int64_t)s->decay*36800/29500));       /* seconds, Q12 */
-        const int64_t t=((int64_t)s->way[i].length<<4)/24;                              /* ms, Q12 */
-        gain=lim(fall(t*653130/((int64_t)t60*1000)),0,32768);
+        const int32_t t60=pow2(-13600+s->decay*36800/29500);       /* seconds, Q12 */
+        const int32_t t=(int32_t)(s->way[i].length<<4)/24;                                   /* ms, Q12 */
+        gain=lim(fall((int64_t)t*653130/((int64_t)t60*1000)),0,32768);
     }
     s->way[i].gain=gain;
     if(!i){
@@ -62,7 +63,7 @@ static int16_t bend(int32_t x){
     /* Tape-like: linear to three quarters, never above full scale. */
     const int32_t m=x<0?-x:x;
     if(m<24000)return (int16_t)x;
-    const int32_t over=lim(m-24000,0,400000),y=24000+(int32_t)((int64_t)over*8700/(over+8700));
+    const int32_t over=lim(m-24000,0,400000),y=24000+bent_into(over,8700);
     return (int16_t)(x<0?-y:y);
 }
 static void tank(bg_space *s,int32_t in,int32_t out[2]){
@@ -96,16 +97,14 @@ static void tank(bg_space *s,int32_t in,int32_t out[2]){
     int32_t v[BG_SPACE_LINES];
     if(s->pace){                          /* lengths move at half this rate */
         s->wander+=118000u;               /* about a third of a hertz */
-        for(unsigned i=0;i<BG_SPACE_LINES;++i){
-            const int32_t d=(int32_t)s->way[i].goal-(int32_t)s->way[i].length;
-            if(d)s->way[i].length=(uint32_t)((int32_t)s->way[i].length+(d>>10)+(d>0));
-            s->way[i].reach=s->way[i].length;
+        for(bg_space_way *w=s->way,*const end=w+BG_SPACE_LINES;w<end;++w){ /* most of the time they stand still */
+            const int32_t d=(int32_t)w->goal-(int32_t)w->length;
+            if(d){w->length=(uint32_t)((int32_t)w->length+(d>>10)+(d>0));aim(w,w->length);}
         }
         for(unsigned i=0;i<BG_SPACE_LINES;i+=5u){ /* four lines drift: no metallic ring */
             const int32_t sway=bg_sine_q15(s->wander*(1u+i/5u)+(i<<28));
-            s->way[i].reach+=(uint32_t)(((32767+sway)*(s->size/32+60))>>15);
+            aim(&s->way[i],s->way[i].length+(uint32_t)(((32767+sway)*(s->size/32+60))>>15));
         }
-        for(unsigned i=0;i<BG_SPACE_LINES;++i){s->way[i].weights=bg_weights(s->way[i].reach&255u,256u);s->way[i].reach>>=8;}
     }
     const int32_t damp=s->damp*65536;
 #pragma GCC unroll 4
@@ -147,7 +146,7 @@ static void tank(bg_space *s,int32_t in,int32_t out[2]){
 }
 void bg_space_tick(bg_space *s,int32_t io[2]){
     const int32_t d=s->to_mix-s->mix;
-    if(s->quarter&1u)s->mix+=d/512+(d>0)-(d<0);
+    if(d&&s->quarter&1u)s->mix+=d/512+(d>0)-(d<0);
     if(!s->mix&&!s->to_mix)return;
     s->held+=lim((io[0]+io[1])/2,-60000,60000);
     s->quarter=(uint8_t)((s->quarter+1u)&3u);

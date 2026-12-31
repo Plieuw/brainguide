@@ -11,6 +11,9 @@
 typedef uint32_t __attribute__((__may_alias__)) bg_word; /* clears any memory quickly */
 static inline int32_t lim(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
 static inline int32_t mag(int32_t v){return v<0?-v:v;}
+/* over * room / (over + room), to the last bit, without its 64 bits: what is left of
+ * something too loud. over from 0, room up to 65535. */
+static inline int32_t bent_into(int32_t over,int32_t room){const uint32_t all=(uint32_t)(over+room);return room-(int32_t)(((uint32_t)room*(uint32_t)room+all-1u)/all);}
 /* 2^x, both Q12, -16 <= x < 15. */
 static inline int32_t pow2(int32_t x){
     const int32_t whole=(x+65536)/4096-16,f=x-whole*4096,y=4096+((f*(2687+((1409*f)>>12)))>>12);

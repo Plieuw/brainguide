@@ -204,8 +204,8 @@ real overflows in the grids.
 | What | Result |
 |---|---|
 | Image | 129 KB, 177 KB RAM |
-| Heaviest block with reverb | 237,840 emulated instructions of 266,722 cycles (Mycelium); one display frame at most 440,000, in the foreground |
-| Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switched off above 90 then, above 96 now |
+| Heaviest pair of blocks with reverb | per block 230,240 emulated instructions of 266,722 cycles (Dandelion), 219,080 in Mycelium (233,440 before GUIDE-0.20; older figures counted the controls twice); one display frame at most 440,000, in the foreground |
+| Load on the module, as the display shows it | Mycelium about 80 percent, 90 when pushed hard with reverb (emulation: 89 at worst); the reverb switched off above 90 then, above 96 now. Before the savings of GUIDE-0.20 the owner read 97 at times in Mycelium; not read again since |
 | Model loudness at noon | means 69 to 73 dB |
 | Loudness when forced | +1 dB halfway, about +2 dB at the end; Beetle +6 dB |
 | Knob ends against noon | 5 dB spread, average within about 4 dB per end |

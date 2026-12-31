@@ -14,7 +14,7 @@ static __attribute__((noinline)) void ring(bg_sympathy *s){
     const int32_t x=s->heard,d=(x-s->x2)*(1<<12);s->heard=0;s->x2=s->x1;s->x1=x;
     int32_t side[2]={0,0};
     for(bg_resonator *r=s->string,*const end=r+s->count;r<end;++r){
-        const int32_t was=r->y1,v=(int32_t)(((int64_t)r->b*d+(int64_t)r->a1*was-(int64_t)r->a2*r->y2)>>29);
+        const int32_t was=r->y1,v=(int32_t)(((int64_t)r->b*d+(int64_t)r->a1*was+(int64_t)r->a2*-r->y2)>>29);
         r->y2=was;r->y1=v+(v<0); /* toward zero, or it would never fall silent */
         const int32_t t=side[0];side[0]=side[1];side[1]=t+(v>>12);
     }

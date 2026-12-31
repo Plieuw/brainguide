@@ -933,14 +933,16 @@ static void voice_select(bg_wind *w){
 }
 static int32_t voice_body(bg_wind *w,const voice_profile *v,int32_t x){
     int32_t y=part(x,v->direct);
+    bg_resonator *const first=&w->body[0];const int32_t change=x-first->x2;
+    first->x2=first->x1;first->x1=x;                    /* they all hear the same */
 #pragma GCC unroll 4
     for(unsigned i=0;i<BG_VOICE_BODY;++i)
-        if(v->body[i].hz)y+=part(bg_sat(bg_resonator_band_tick(&w->body[i],x)),v->body[i].gain);
+        if(v->body[i].hz)y+=part(bg_sat(bg_resonator_band_step(&w->body[i],change)),v->body[i].gain);
     /* A note can land on a formant: bend smoothly toward full scale. */
     const int32_t m=bg_hi(y*4096,v->level*256);
     const int32_t over=(m<0?-m:m)-24000;
     if(over<=0)return m;
-    const int32_t bent=24000+(int32_t)((int64_t)over*8000/(over+8000));
+    const int32_t bent=24000+bent_into(over,8000);
     return m<0?-bent:bent;
 }
 static int32_t roughness(const bg_wind *w,const bg_wind_preset *p){
@@ -1063,10 +1065,8 @@ static uint16_t ratio_for(const bg_wind_preset *p,const vector_profile *v,unsign
 static int16_t angle_for(const bg_wind_preset *p,const vector_profile *v,unsigned port){
     return p->secondary&&port==1?(int16_t)(p->coupling*2/3):v->angle[port-principals(p)];
 }
-static uint64_t round_trip(uint32_t rate,uint32_t pitch,int closed,uint16_t ratio){
-    uint64_t period=((uint64_t)rate*1000u<<16)/(pitch*(closed?2u:1u));
-    return (period*ratio+2048u)>>12;
-}
+static uint64_t whole_trip(uint32_t rate,uint32_t pitch,int closed){return ((uint64_t)rate*1000u<<16)/(pitch*(closed?2u:1u));}
+static uint64_t round_trip(uint64_t whole,uint16_t ratio){return (whole*ratio+2048u)>>12;}
 static uint32_t delay_for(uint64_t period,uint16_t capacity,int16_t loss){
     const uint32_t correction=(uint32_t)loss*4u; /* the loss filter reaches two samples back */
     if(period>correction)period-=correction;
@@ -1084,15 +1084,17 @@ static int layout(bg_wind *w){
     if(base>BG_WIND_CAPACITY-3u)base=BG_WIND_CAPACITY-3u;
     bg_vector_port_config cfg[BG_VECTOR_PORTS];
     bg_vector_edge_config edge[BG_VECTOR_EDGES];
+    const uint64_t whole=whole_trip(w->rate,p->pitch_millihz,p->closed);
     for(unsigned i=0;i<count;++i){
         const uint16_t r=ratio_for(p,v,i);
         const uint16_t cap=(uint16_t)((base*r+4095u)/4096u+4u);
-        const uint64_t period=round_trip(w->rate,p->pitch_millihz,p->closed,r);
+        const uint64_t period=round_trip(whole,r);
         if(period>((uint32_t)(cap-2u)<<16))return 0;
         cfg[i]=(bg_vector_port_config){cap,delay_for(period,cap,w->loss),
             (uint16_t)(i<primary?(uint16_t)p->reflection:v->gain-600u*(i-primary)),(uint16_t)w->loss};
         if(i)edge[i-1]=(bg_vector_edge_config){0,(uint8_t)i,angle_for(p,v,i)};
     }
+    w->side_gain=v->radiation/(count-primary);
     if(!bg_vector_init(&w->mesh,w->arena,BG_VECTOR_POOL_DEFAULT,cfg,count)||
        !bg_vector_set_edges(&w->mesh,edge,count-1u))return 0;
     for(unsigned i=0;i<primary;++i)
@@ -1111,8 +1113,9 @@ static int tuning(const bg_wind *w,uint32_t pitch,bg_wind_tuning *t){
     if(w->model>=BG_MODEL_COUNT||w->rate<64000u||w->rate>96000u||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
     const vector_profile *v=&vectors[w->model];
+    const uint64_t whole=whole_trip(w->rate,pitch,p->closed);
     for(unsigned i=0;i<w->mesh.count;++i){
-        uint64_t period=round_trip(w->rate,pitch,p->closed,ratio_for(p,v,i));
+        uint64_t period=round_trip(whole,ratio_for(p,v,i));
         if(period>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
         /* The side resonators change size, an octave and a half either way. */
         if(i>=principals(p)&&w->mod[W_GEOM])period=(period*(uint32_t)exp2_q12(far_amount(w,W_GEOM,6144)))>>12;
@@ -1271,10 +1274,15 @@ static void glide_tick(bg_wind *w){
     }
 }
 static BG_COMPACT int couple(bg_wind *w,uint16_t master,int32_t spread,uint16_t frames);
+/* What is asked at every sample and only changes with the model. */
+static void become(bg_wind *w,unsigned m){
+    w->model=(uint8_t)m;w->front=(uint8_t)in_front(m);
+    w->pairs=m<BG_MODEL_COUNT&&presets[m].exciter==PLUCK&&presets[m].secondary;
+}
 BG_COMPACT int bg_wind_select(bg_wind *w,unsigned m){
     if(m>=BG_ALL_MODELS||w->rate<64000u||w->rate>96000u)return 0;
     if(m>=BG_MODEL_COUNT){
-        w->model=(uint8_t)m;w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;
+        become(w,m);w->panel_count=0;w->string_gate=0;w->pluck_pending=1;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;
         fresh(w);arrive(w);
         for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)w->tail[n].courses=w->tail[n].used=w->tail[n].ready=0;
         bg_allpass_clear(&w->spatial);
@@ -1282,7 +1290,7 @@ BG_COMPACT int bg_wind_select(bg_wind *w,unsigned m){
         (void)solid_pitch(w,bg_wind_info(m)->pitch_millihz);w->gain=w->gain_goal;
         return 1;
     }
-    w->model=(uint8_t)m;w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
+    become(w,m);w->color_q8=(int32_t)w->color*256;w->phase=0;w->second=w->bent=0;w->second_out=w->first_out=0;w->sync=w->sync_goal=1<<20;w->breath_q8=0;w->exc_x=0;w->exc_y=0;w->dc_x=0;w->dc_y=0;w->previous_out=0;w->jet=0;
     w->body_low=0;w->body_mid=0;w->bridge_previous=0;for(unsigned c=0;c<2;++c){w->pluck_total[c]=0;w->pluck_remaining[c]=0;w->pluck_position[c]=0;}w->pluck_level=0;w->string_gate=0;w->pluck_pending=1;
     w->rng=UINT32_C(0xb61d2349)^(m*UINT32_C(0x9e3779b9));
     bg_allpass_clear(&w->spatial);
@@ -1361,8 +1369,9 @@ int bg_wind_fits(const bg_wind *w,uint32_t pitch){
     /* The same limits as tuning(), without its arithmetic. */
     if(w->model>=BG_MODEL_COUNT||pitch<30000u||pitch>4000000u)return 0;
     const bg_wind_preset *p=&presets[w->model];
+    const uint64_t whole=whole_trip(w->rate,pitch,p->closed);
     for(unsigned i=0;i<w->mesh.count;++i)
-        if(round_trip(w->rate,pitch,p->closed,ratio_for(p,&vectors[w->model],i))>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
+        if(round_trip(whole,ratio_for(p,&vectors[w->model],i))>((uint32_t)(w->mesh.port[i].capacity-2u)<<16))return 0;
     return 1;
 }
 int bg_wind_struck(unsigned m){return m>=BG_MODEL_COUNT?m<BG_ALL_MODELS:(presets[m].exciter==PLUCK||presets[m].exciter==MALLET);}
@@ -1440,9 +1449,8 @@ static void wave_read(bg_wind *w,const bg_wind_preset *p,int16_t *taps){
         for(unsigned i=0;i<primary;++i)taps[i]=(int16_t)bg_string_disperse(w->stiff_x[i],w->stiff_y[i],w->stiff[i],taps[i]);
 }
 static int32_t radiation_vector(const bg_wind *w,const bg_wind_preset *p,const int16_t *taps){
-    unsigned first=principals(p);int32_t sum=0;
-    for(unsigned i=first;i<w->mesh.count;++i)sum+=taps[i];
-    return w->mesh.count-first==3u?(sum*(int32_t)(vectors[w->model].radiation/3u))>>15:(sum*(int32_t)(vectors[w->model].radiation/2u))>>15;
+    const int16_t *const last=taps+w->mesh.count-1u;const int three=w->mesh.count-principals(p)==3u; /* two or three of them, see layout() */
+    return ((last[0]+last[-1]+(three?last[-2]:0))*w->side_gain)>>15;
 }
 static int32_t noise(bg_wind *w){
     uint32_t x=w->rng;x^=x<<13;x^=x>>17;x^=x<<5;w->rng=x;
@@ -1557,8 +1565,7 @@ static bg_frame pipe_tick(bg_wind *w){
     const int32_t breath=hum(w,flutter(w,w->breath_q8/256));
     const int32_t color=w->color_q8/256;
     const int32_t loss=lim(w->loss-(color-16384)*2/3,900,16384);
-    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS];
-    for(unsigned i=0;i<w->mesh.count;++i)injection[i]=0;
+    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     if(w->odd)wave_set(w,p,loss);
     wave_read(w,p,taps);
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
@@ -1701,14 +1708,14 @@ static void slow_sources(bg_wind *w){
     if(p->exciter==MALLET)sum[0]=mallet_tick(w,p,w->onset/256);
     else{
         const int32_t comb=w->now.comb;
-        for(unsigned n=0;n<BG_STRING_NOTES-1u;++n){
-            const bg_tail_wave *const x=bg_tail_next(&w->tail[n]);
+        for(bg_string_tail *t=w->tail,*const end=t+BG_STRING_NOTES-1u;t<end;++t){
+            const bg_tail_wave *const x=bg_tail_next(t);
             if(!x)continue;
-            if(n>1u&&w->thrift){ /* too much to do: the oldest fade within some milliseconds */
-                w->tail[n].scale-=(w->tail[n].scale>>6)+1;
-                if(w->tail[n].scale<8){w->tail[n].courses=w->tail[n].used=w->tail[n].ready=0;continue;}
+            if(w->thrift&&t>w->tail+1){ /* too much to do: the oldest fade within some milliseconds */
+                t->scale-=(t->scale>>6)+1;
+                if(t->scale<8){t->courses=t->used=t->ready=0;continue;}
             }
-            const int32_t scale=w->tail[n].scale;
+            const int32_t scale=t->scale;
             /* scale stays below 2^17, the waves below 2^16 */
             sum[0]+=bg_hi((x->wave[0]-part(x->pickup,comb))*8192,scale*128);sum[1]+=bg_hi(x->wave[1]*8192,scale*128);
         }
@@ -1759,8 +1766,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     }
     const int32_t color=w->color_q8/256;
     const int32_t loss=lim(w->loss-(color-16384)/4,900,16384);
-    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS];
-    for(unsigned i=0;i<w->mesh.count;++i)injection[i]=0;
+    int16_t taps[BG_VECTOR_PORTS],injection[BG_VECTOR_PORTS]={0};
     if(w->odd)wave_set(w,p,loss);
     wave_read(w,p,taps);
     int32_t a=taps[0],b=secondary?taps[1]:0;
@@ -1793,7 +1799,8 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     if(w->knots.running){
         const unsigned side=principals(p);
         if(w->odd)bonds_tick(w,a,taps[side]*4,taps[w->mesh.count-1u]*4,w->bridge_previous*2);
-        inject+=mul(inject,bonds_back(w,MOUTH))*4+bonds_back(w,PRIME)/(w->model==BG_SINGING_BOWL?1:6);
+        if(exciter==BOW)inject+=mul(inject,bonds_back(w,MOUTH))*4; /* what is plucked has no breath, see bonds[] */
+        inject+=bonds_back(w,PRIME)/(exciter==MALLET?1:6);
         injection[side]=sample(bonds_back(w,SIDE));
         injection[w->mesh.count-1u]=sample(injection[w->mesh.count-1u]+bonds_back(w,FAR));
     }
@@ -1808,7 +1815,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
     const int32_t tap=exciter==PLUCK&&onset?mul(mul(hiss(w,w->now.chiff),onset),w->pluck_level)/2:0;
     const int32_t comb=w->now.comb;
     int32_t sum=a-part(pickup,comb)+tap+growl;
-    if(in_front(w->model)&&w->own.fold.running){
+    if(w->front&&w->own.fold.running){
         int32_t both[2]={sum,b};bg_fold_tick(&w->own.fold,w->step,both);sum=both[0];b=both[1];
     }
     sum+=between(w,0);b+=between(w,1);
@@ -1841,7 +1848,7 @@ static inline __attribute__((__always_inline__)) bg_frame string_run(bg_wind *w,
  * without the questions that never change. */
 static bg_frame string_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
-    return p->exciter==PLUCK&&p->secondary?string_run(w,PLUCK,1):string_run(w,p->exciter,p->secondary);
+    return w->pairs?string_run(w,PLUCK,1):string_run(w,p->exciter,p->secondary);
 }
 void bg_wind_panel(bg_wind *w,const bg_panel *p){
     w->panel=*p;w->pressure=(int16_t)lim(p->level,0,32767);
@@ -2121,7 +2128,7 @@ static void panel_tick(bg_wind *w){
 static int16_t ceiling(int32_t x){
     if(x<=12000&&x>=-12000)return (int16_t)x;
     const int32_t v=lim(x,-4000000,4000000),over=(v<0?-v:v)-12000;
-    const int32_t bent=12000+(int32_t)((int64_t)over*4300/(over+4300));
+    const int32_t bent=12000+bent_into(over,4300);
     return (int16_t)(v<0?-bent:bent);
 }
 static void model_tick(bg_wind *w,int32_t wide[2]);
@@ -2137,7 +2144,7 @@ bg_frame bg_wind_tick(bg_wind *w){
         bonds_tick(w,s->v[s->pick[0]]/64,s->v[s->pick[1]]/64,s->v[s->pick[2]]/64,wide[0]);
         for(unsigned i=0;i<3u;++i)w->solid.poke[i]=w->bus[i];
     }
-    if(in_front(w->model)){if(w->own.fold.running&&!own_string(w->model))bg_fold_tick(&w->own.fold,w->step,wide);}
+    if(w->front){if(w->own.fold.running&&!own_string(w->model))bg_fold_tick(&w->own.fold,w->step,wide);}
     else if(crosses[w->model].ratio)bg_cross_tick(&w->own.cross,w->step,crosses[w->model].ratio,w->cross_depth,wide);
     if(w->link_depth){
         w->link_phase+=w->link_step;

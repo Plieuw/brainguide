@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Boots the real firmware image on an emulated Cortex-M7 with stubbed peripherals, resumes a
 # model from the settings memory, plays, and counts instructions and cache misses per audio
-# interrupt (two blocks). Needs `pip install unicorn`. No hardware timing: misses are a model
+# interrupt (two blocks). Needs `pip install unicorn==2.1.3` (2.1.4 stops on a good instruction). No hardware timing: misses are a model
 # of the 16 KB caches. Usage: python3 tools/bench/boot.py sine0.raw sine0.elf MODEL [COUNT KNOB]
 import sys
 from unicorn import *;from unicorn.arm_const import *

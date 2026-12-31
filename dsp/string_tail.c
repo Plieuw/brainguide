@@ -95,16 +95,14 @@ static void course(bg_string_tail *t,unsigned c){
         d->write=(uint16_t)(at+n==size?0:at+n);
     }
 }
-const bg_tail_wave *bg_tail_next(bg_string_tail *t){
-    if(t->used==t->ready){
-        if(!t->courses)return 0;
-        t->loudest=0;
-        for(unsigned c=0;c<t->courses;++c)course(t,c);
-        t->used=0;t->ready=BG_TAIL_RUN;
-        /* About 0.17 s time constant: longer than any period in range. */
-        t->peak-=(t->peak>>10)+8;
-        if(t->loudest*256>t->peak)t->peak=t->loudest*256;
-        if(t->peak<6*256)t->courses=0;
-    }
-    return &t->ahead[t->used++];
+int bg_tail_run(bg_string_tail *t){
+    if(!t->courses)return 0;
+    t->loudest=0;
+    for(unsigned c=0;c<t->courses;++c)course(t,c);
+    t->used=0;t->ready=BG_TAIL_RUN;
+    /* About 0.17 s time constant: longer than any period in range. */
+    t->peak-=(t->peak>>10)+8;
+    if(t->loudest*256>t->peak)t->peak=t->loudest*256;
+    if(t->peak<6*256)t->courses=0;
+    return 1;
 }

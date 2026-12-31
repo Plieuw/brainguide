@@ -44,15 +44,18 @@ static int32_t step(bg_resonator *r,int64_t drive){
 }
 /* The same, rounding down: a body only has to follow what plays. */
 static int32_t follow(bg_resonator *r,int64_t drive){
-    const int64_t y=(drive+(int64_t)r->a1*r->y1-(int64_t)r->a2*r->y2)>>29;
+    const int64_t y=(drive+(int64_t)r->a1*r->y1+(int64_t)r->a2*-r->y2)>>29; /* two added products take fewer steps */
     int32_t v=(int32_t)y;
     if(__builtin_expect(v!=y,0))v=y<0?-INT32_C(2147483647):INT32_C(2147483647);
     r->y2=r->y1;r->y1=v;
     return (v>>FRAC)+((v>>(FRAC-1))&1); /* to the nearest, also at the very end of the range */
 }
 int32_t bg_resonator_band_tick(bg_resonator *r,int32_t x){
-    const int64_t d=(int64_t)r->b*((x-r->x2)*(1<<FRAC)); /* |x| stays below 2^16 */
+    const int32_t change=x-r->x2;
     r->x2=r->x1;r->x1=x;
-    return follow(r,d);
+    return bg_resonator_band_step(r,change);
+}
+int32_t bg_resonator_band_step(bg_resonator *r,int32_t change){
+    return follow(r,(int64_t)r->b*(change*(1<<FRAC))); /* |x| stays below 2^16 */
 }
 int32_t bg_resonator_mode_tick(bg_resonator *r,int32_t x){return step(r,(int64_t)r->b*x*(1<<FRAC));}

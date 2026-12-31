@@ -151,10 +151,12 @@ typedef struct {
     int32_t sync,sync_goal;   /* how far the FM jack pushes the synced oscillator up, Q20 */
     uint32_t second,bent;     /* the second oscillator, and the phase it bent last time */
     int32_t second_out,first_out;
+    int32_t side_gain;        /* how much of each side resonator is heard */
     int32_t correction[BG_VECTOR_PORTS]; /* of each delay, for the loss filter and a hard pluck */
     uint8_t odd;
     uint8_t panel_on,panel_count,beat;
     uint8_t model, gate, string_gate, pluck_pending;
+    uint8_t front,pairs;                /* of this model: folds in front of the body; plucked in pairs */
     /* What holds long lines comes last: everything above is then within reach of
      * one instruction. */
     /* No model has both. */

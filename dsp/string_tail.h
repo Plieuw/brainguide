@@ -37,5 +37,8 @@ int bg_tail_capture(bg_string_tail *t,const bg_vector_mesh *m,unsigned c);
 /* The next sample: the returned waves of the courses and the wave at the second
  * position of course 0. Nothing feeds a tail, so it works eight ahead, which
  * costs far less. Frees itself when silent; zero when it has nothing left. */
-const bg_tail_wave *bg_tail_next(bg_string_tail *t);
+int bg_tail_run(bg_string_tail *t);     /* the next eight; zero when there are none */
+static inline const bg_tail_wave *bg_tail_next(bg_string_tail *t){
+    return t->used!=t->ready||bg_tail_run(t)?&t->ahead[t->used++]:0;
+}
 #endif

@@ -28,10 +28,12 @@ typedef struct {
     int16_t decay,previous,older,carry; /* carry: sub-LSB remainder of the last write, Q8 */
     uint32_t base,delay,target;
     int32_t increment,remainder,error;
+    int16_t *line;           /* its part of the pool */
 } bg_vector_port;
 typedef struct {
     uint8_t a,b;
-    int16_t cosine,sine,angle;
+    int16_t angle;
+    int32_t cosine,sine;     /* Q31, 16 bits of it used */
 } bg_vector_edge;
 typedef struct {
     int16_t *pool;

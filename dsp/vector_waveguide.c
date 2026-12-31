@@ -6,7 +6,7 @@
 static int valid_delay(uint16_t capacity,uint32_t q){
     return capacity>=4u&&q>=UINT32_C(131072)&&q<=((uint32_t)(capacity-2u)<<16);
 }
-static int16_t sat(int32_t v){return (int16_t)(v>32767?32767:v<-32767?-32767:v);}
+static int16_t sat(int32_t v){v=bg_sat(v);return (int16_t)(v==-32768?-32767:v);}
 int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
                    const bg_vector_port_config *p,unsigned count){
     if(!m||!pool||!p||!count||count>BG_VECTOR_PORTS||pool_samples>BG_VECTOR_POOL_MAX)return 0;
@@ -22,7 +22,7 @@ int bg_vector_init(bg_vector_mesh *m,int16_t *pool,uint16_t pool_samples,
     uint16_t offset=0;
     for(unsigned i=0;i<count;++i){
         bg_vector_port *d=&m->port[i];
-        d->offset=offset;d->capacity=p[i].capacity;d->write=0;
+        d->offset=offset;d->line=pool+offset;d->capacity=p[i].capacity;d->write=0;
         d->damping=p[i].damping_q15;d->contact=0;d->decay=(int16_t)p[i].decay_q15;
         d->previous=d->older=0;d->carry=0;d->base=d->delay=d->target=p[i].delay_q16;
         d->increment=d->remainder=d->error=0;
@@ -60,7 +60,7 @@ static void coefficients(bg_vector_edge *e,int16_t angle){
         if((c<0?-c:c)>=(s<0?-s:s))c+=c>0?-1:1;
         else s+=s>0?-1:1;
     }
-    e->cosine=(int16_t)c;e->sine=(int16_t)s;e->angle=angle;
+    e->cosine=c*65536;e->sine=s*65536;e->angle=angle;
 }
 int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigned count){
     if(!m||!m->count||count>BG_VECTOR_EDGES||(count&&!e))return 0;
@@ -171,20 +171,21 @@ static void rotate(const bg_vector_mesh *m,int32_t *v){
     for(const bg_vector_edge *e=m->edge,*const end=e+m->edges;e<end;++e){
         if(!e->angle)continue; /* exact identity at angle zero */
         /* Up to sqrt(8)*full scale may concentrate in one component. */
-        const int32_t a=v[e->a]*2,b=v[e->b]*2,c=e->cosine*65536,s=e->sine*65536;
-        v[e->a]=bg_hi_sub(bg_hi(a,c),b,s);
-        v[e->b]=bg_hi_add(bg_hi(a,s),b,c);
+        int32_t *const one=v+e->a,*const two=v+e->b;
+        const int32_t a=*one*2,b=*two*2,c=e->cosine,s=e->sine;
+        *one=bg_hi_sub(bg_hi(a,c),b,s);
+        *two=bg_hi_add(bg_hi(a,s),b,c);
     }
 }
 void bg_vector_scatter(const bg_vector_mesh *m,const int16_t *input,int32_t *out){
     for(unsigned i=0;i<m->count;++i)out[i]=input[i];
     rotate(m,out);
 }
-static int16_t read_port(const bg_vector_mesh *m,const bg_vector_port *p,uint32_t delay){
+static int16_t read_port(const bg_vector_port *p,uint32_t delay){
     const uint32_t share=(delay&65535u)>>2;const int32_t size=p->capacity;
     int32_t a=(int32_t)p->write-(int32_t)(delay>>16);
     if(a<0)a+=size;
-    const int16_t *const line=m->pool+p->offset;
+    const int16_t *const line=p->line;
     /* Round to nearest without a sign bias. */
     if(a)return (int16_t)(bg_pair(line+a-1,bg_weights(share,16384u),8192)>>14);
     return (int16_t)((line[size-1]*(int32_t)share+line[0]*(16384-(int32_t)share)+8192)>>14);
@@ -195,7 +196,7 @@ int16_t bg_vector_tap(const bg_vector_mesh *m,unsigned port,uint32_t delay){
     if(delay<(1u<<16))delay=1u<<16;
     const uint32_t max=(uint32_t)(p->capacity-2u)<<16;
     if(delay>max)delay=max;
-    return read_port(m,p,delay);
+    return read_port(p,delay);
 }
 /* The loops below are written out for the usual four and five ports. */
 #define EACH(i,count) _Pragma("GCC unroll 5") for(unsigned i=0;i<(count);++i)
@@ -209,7 +210,7 @@ ALWAYS void read_all(const bg_vector_mesh *m,const int32_t *correction,int16_t *
         const int32_t size=p->capacity;
         if(d<(2<<16))d=2<<16;
         if((d>>16)>=size-2)d=(size-2)*65536;
-        taps[i]=read_port(m,p,(uint32_t)d);
+        taps[i]=read_port(p,(uint32_t)d);
     }
 }
 void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps){
@@ -222,23 +223,24 @@ void bg_vector_read(bg_vector_mesh *m,const int32_t *correction,int16_t *taps){
  * sample. Truncating every stage to 16 bits made all quiet tails end equally
  * fast, whatever the loop gain. Half an LSB of pull toward zero per pass and
  * silence below one LSB keep rounding noise from sustaining an idle tone. */
+/* Optional unilateral string/bridge contact, inside the return. */
+static __attribute__((noinline)) int32_t touch(int32_t x,int32_t contact){
+    if(x<=0)return x;
+    const int64_t bent=((int64_t)x*x/(256*Q))*21000/Q;
+    return x-(int32_t)(bent*contact/Q);
+}
 ALWAYS void write_all(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation,unsigned count){
     int32_t wave[BG_VECTOR_PORTS];
     EACH(i,count){
         bg_vector_port *const p=&m->port[i];const int32_t v=taps[i];
         int32_t filtered=v*256+(((p->older-v)*(int32_t)p->damping)>>7);
         p->older=p->previous;p->previous=(int16_t)v;
-        /* Optional unilateral string/bridge contact, inside the return. */
-        if(p->contact&&filtered>0){
-            const int64_t bent=((int64_t)filtered*filtered/(256*Q))*21000/Q;
-            filtered-=(int32_t)(bent*p->contact/Q);
-        }
+        if(p->contact)filtered=touch(filtered,p->contact);
         wave[i]=bg_scale(filtered,p->decay);
     }
     const int32_t master=m->feedback_q15;
     if(master)rotate(m,wave);
     if(master!=32768)for(unsigned i=0;i<count;++i)wave[i]=(int32_t)(((int64_t)wave[i]*master)/Q);
-    int16_t *const pool=m->pool;
     EACH(i,count){
         bg_vector_port *const p=&m->port[i];
         const int32_t feedback=wave[i];const unsigned at=p->write;
@@ -247,7 +249,7 @@ ALWAYS void write_all(bg_vector_mesh *m,const int16_t *taps,const int16_t *excit
         else if(feedback<=-256){const int32_t sum=feedback+p->carry+128;stored=sum>>8;carry=sum&255;}
         if(excitation)stored+=excitation[i];
         p->carry=(int16_t)carry;p->write=(uint16_t)(at+1u==p->capacity?0u:at+1u);
-        pool[p->offset+at]=sat(stored);
+        p->line[at]=sat(stored);
     }
 }
 void bg_vector_write(bg_vector_mesh *m,const int16_t *taps,const int16_t *excitation){

@@ -17,5 +17,8 @@ void bg_resonator_band(bg_resonator *r,uint32_t rate,uint32_t millihz,uint32_t b
  * are silenced instead of aliased. History is kept, so it can be retuned. */
 void bg_resonator_mode(bg_resonator *r,uint32_t rate,uint32_t millihz,uint32_t t60_ms,uint32_t area);
 int32_t bg_resonator_band_tick(bg_resonator *r,int32_t x);
+/* The same for several that hear one input: the caller keeps its last two values and
+ * passes the difference with the one before last. */
+int32_t bg_resonator_band_step(bg_resonator *r,int32_t change);
 int32_t bg_resonator_mode_tick(bg_resonator *r,int32_t x);
 #endif
