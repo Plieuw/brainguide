@@ -254,6 +254,10 @@ static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
 #define SYNC(id,...) [id]={__VA_ARGS__},
 #include "models.h"
 };
+unsigned bg_wind_room(unsigned model){
+    static const uint8_t room[]={BG_AIR,BG_WOOD,BG_TIDE,BG_AIR,BG_TIDE};
+    return room[bg_wind_home(model)];
+}
 BG_SELDOM unsigned bg_wind_home(unsigned model){return (unsigned)"302231322010110003310201141201"[model]&7u;}
 int bg_wind_synced(unsigned model){return model<BG_MODEL_COUNT&&syncs[model].rest!=0;}
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
@@ -2007,6 +2011,25 @@ static void panel_tick(bg_wind *w){
     /* What was let go must die: nothing goes back into a string or a skin then. */
     if(!w->gate&&bg_wind_struck(w->model))amounts[BG_W_BACK]=0;
     bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts,&gills[w->model],bg_wind_knob_value(w,gills[w->model].knob));
+    /* Q6 extra gain on the return to the physical model. Keep the new
+     * Stentor and the attack-driven skins conservative. See model order in wind.h. */
+    static const uint8_t drive[BG_ALL_MODELS]={
+         4, 8,10,16, 5, 8,10, 7,14,12,
+         8,11,13,20,16, 9,18,14,22,24,
+         3, 4, 5, 6, 8, 9,10,20, 6,16
+    };
+    const unsigned m=w->model;
+    int32_t gain=drive[m];
+    /* The bridge and the harp share their remaining headroom with
+     * sympathetic strings. Section voices compete with the leading voice. */
+    if(m==BG_GRAVITY_HARP||m==BG_MANDOLIN||m==BG_SITAR)
+        gain-=lim(w->exchange/2048,0,gain/2);
+    if(w->section.active)gain-=gain*w->section.mix/98304;
+    if(m==BG_CONTRABASS||m==BG_TUBA||m==BG_VIOLA)
+        gain+=lim(w->effort/4096,0,6);
+    w->warp.drive=(uint8_t)gain;
+    w->warp.soft=(uint8_t)(m==BG_BRASS_REED||m==BG_SINGING_BOWL||
+        m==BG_STEEL_SHEET||m==BG_GRAVITY_HARP||m==BG_COIL);
     const bg_crease *const crease=&creases[w->model];
     if(crease->kind){
         const int32_t x=bg_wind_knob_value(w,crease->knob),far=w->thrift>1u?0:x<0?mul(-x,crease->left):mul(x,crease->right);
@@ -2107,7 +2130,10 @@ void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
             if(w->section.active)section_run(w,wide+from,done-from,odd);
         }
         if(w->leaving||w->hush)leave(w,wide,most);
-        if(w->space)bg_space_run(w->space,wide,most);
+        if(w->space){
+            w->space->room=(uint8_t)bg_wind_room(w->model);
+            bg_space_run(w->space,wide,most);
+        }
         for(unsigned i=0;i<most;++i)out[i]=(bg_frame){ceiling(wide[i][0]),ceiling(wide[i][1])};
         out+=most;n-=most;
     }

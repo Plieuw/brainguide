@@ -372,17 +372,25 @@ down by octaves. OUT 1 and OUT 2 listen at different points.
 
 ## Reverb
 
-`dsp/space.c`: sixteen delay lines of 42 to 151 ms that all feed each other
-through a 16 x 16 matrix, at half rate. From 0.12 s in a box of a few
-milliseconds to about 28 s in a huge hall; the last tenth of DECAY goes past
-unity and sustains itself without running away. `make space-test` measures it.
+Hold MODEL to see the current home and its reverb profile. HARMONICS controls
+size, TIMBRE controls tone, MORPH controls decay and FM sets mix. FREQ still
+controls glissando. The four settings stay in place across model changes.
 
-It does what its four knobs say, the same for every model, and nothing else moves it. (From
-GUIDE-0.24 to 0.32 each model drove it in its own way, and it kept coming and going.) Only the
-picture with MODEL held still shows where somebody lives (`bg_wind_home()` in `core/wind.c`):
-lungs, a tree, the sea, a dish or a dream.
+| Home | Profile | Sound |
+| --- | --- | --- |
+| Lungs, Colony | Air | Clear reflections and the most headroom |
+| Tree | Wood | Stronger early reflections and a darker tail |
+| Sea, Dream | Tide | Softer early reflections, deeper slow drift and earlier saturation |
 
-What was ringing rings on when the model changes; the instrument itself changes within 3 ms.
+The home selects the profile automatically. The reverb keeps ringing while its
+colour changes over about 43 ms between Air and either other profile, or
+85 ms between Wood and Tide. Changes in playing level never move the controls.
+
+At 24 kHz a 16 by 16 matrix connects sixteen delay lines. Each line stays
+linear below a threshold, then bends smoothly along a tanh curve. Longer
+decay lowers the threshold. The last tenth of MORPH lets the tail sustain
+itself. Turn MORPH down to let it fade. Run `make space-test` to check all
+three profiles, including transitions and decay after sustained feedback.
 
 If the processor load passes 90 percent the reverb switches off and says so.
 

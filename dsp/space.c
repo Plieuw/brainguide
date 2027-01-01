@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "space.h"
+#include "tanh.h"
 #include "../core/sine.h"
 #include "fixed.h"
 /* 42 to 151 ms at 24 kHz, all prime: no two lines ever line up. */
@@ -41,8 +42,14 @@ static void steer(bg_space *s){
         s->size+=(s->to_size-s->size)/16+(s->to_size>s->size)-(s->to_size<s->size);
         s->decay+=(s->to_decay-s->decay)/8+(s->to_decay>s->decay)-(s->to_decay<s->decay);
         s->tone+=(s->to_tone-s->tone)/8+(s->to_tone>s->tone)-(s->to_tone<s->tone);
+        /* About 85 ms end to end. Preserve the running tail on model changes. */
+        const int32_t target=s->room==BG_WOOD?-1024:s->room==BG_TIDE?1024:0;
+        s->colour+=lim(target-s->colour,-32,32);
+        const int32_t wood=lim(-s->colour,0,1024),tide=lim(s->colour,0,1024);
+        s->knee=18000-9*wood-12*tide-s->decay/8;
         /* 0.8 kHz to wide open. */
         s->damp=lim((int32_t)(((int64_t)pow2(s->tone/2)*6200)>>12)+400,400,32600);
+        s->damp-=s->damp*wood/4096;
     }
     /* Length: 1/40 of full size to full size, exponential. */
     const int32_t scale=pow2(-21800+(int32_t)((int64_t)s->size*21800/32767));
@@ -64,17 +71,16 @@ static void steer(bg_space *s){
         s->feed=lim(root*16,2600,16000);
     }
 }
-static int16_t bend(int32_t x){
-    /* Tape-like: linear to three quarters, never above full scale. */
-    const int32_t m=x<0?-x:x;
-    if(m<24000)return (int16_t)x;
-    const int32_t over=lim(m-24000,0,400000),y=24000+bent_into(over,8700);
+static int16_t bend(int32_t x,int32_t knee){
+    /* Unity slope at the knee, then an odd 8192-unit tanh shoulder. */
+    const int32_t over=lim(mag(x)-knee,0,32768);
+    const int32_t y=knee+(bg_tanh_q14(over*2)+1)/2;
     return (int16_t)(x<0?-y:y);
 }
 /* One sample of 24 kHz on its way in: first reflections to first, the smeared rest back. */
 static int32_t entrance(bg_space *s,int32_t in,int32_t first[2]){
     /* No rumble in the tank. */
-    s->rumble+=(in*4096-s->rumble)>>8;in-=s->rumble>>12;
+    s->rumble+=(in*4096-s->rumble)>>8;in-=s->rumble/4096;
     in=lim(in,-32000,32000);
     const unsigned now=s->early_at;const uint32_t near=s->near;
     int16_t *const early=s->early;early[now]=(int16_t)in;
@@ -86,7 +92,8 @@ static int32_t entrance(bg_space *s,int32_t in,int32_t first[2]){
         l+=ECHO(0);r+=ECHO(1);l-=ECHO(2);r-=ECHO(3);
 #undef ECHO
     }
-    first[0]=l/40;first[1]=r/40;
+    /* Close wood reflections, diffuse tide. */
+    first[0]=l*(2048-s->colour/2)/81920;first[1]=r*(2048-s->colour/2)/81920;
     s->early_at=(uint16_t)((now+1u)&(BG_SPACE_EARLY-1u));
     /* Smear the attack before it enters. */
     int32_t x=in/2;int16_t *base=s->diffuser;
@@ -102,14 +109,14 @@ static int32_t entrance(bg_space *s,int32_t in,int32_t first[2]){
 }
 /* Every fourth sample of 24 kHz, two steps. */
 static void move(bg_space *s){
-    s->wander+=2u*118000u;                /* about a third of a hertz */
+    s->wander+=2u*(uint32_t)(118000-s->colour*48);                /* slower in Tide */
     for(bg_space_way *w=s->way,*const end=w+BG_SPACE_LINES;w<end;++w){ /* most of the time they stand still */
         const int32_t d=(int32_t)w->goal-(int32_t)w->length;
         if(d){w->length=(uint32_t)((int32_t)w->length+(d>>9)+(d>0));aim(w,w->length);}
     }
     for(unsigned i=0;i<BG_SPACE_LINES;i+=5u){ /* four lines drift: no metallic ring */
         const int32_t sway=bg_sine_q15(s->wander*(1u+i/5u)+(i<<28));
-        aim(&s->way[i],s->way[i].length+(uint32_t)(((32767+sway)*(s->size/32+60))>>15));
+        aim(&s->way[i],s->way[i].length+(uint32_t)(((32767+sway)*(s->size/32+60+lim(s->colour,0,1024)/2))>>15));
     }
 }
 static int32_t seam(const int16_t *line,const bg_space_way *w,int a){    /* Q8 */
@@ -121,10 +128,10 @@ static int32_t seam(const int16_t *line,const bg_space_way *w,int a){    /* Q8 *
  * each line is fetched once for all. */
 #define ALWAYS static inline __attribute__((__always_inline__))
 #define FOR(t,n) _Pragma("GCC unroll 4") for(unsigned t=0;t<(n);++t)
-ALWAYS void store(int16_t *at,int32_t y,int32_t *carry){
+ALWAYS void store(int16_t *at,int32_t y,int32_t *carry,int32_t knee){
     int32_t stored=0,rest=0;                                    /* silence stays silent */
     if((uint32_t)(y+383)>766u){const int32_t near=y-128+(int32_t)((uint32_t)y>>31)*256;stored=near>>8;rest=near&255;}
-    *carry=rest;*at=(uint32_t)(stored+23999)<47999u?(int16_t)stored:bend(stored);
+    *carry=rest;*at=(uint32_t)(stored+knee)<=(uint32_t)(2*knee)?(int16_t)stored:bend(stored,knee);
 }
 ALWAYS void pass(bg_space *s,const int32_t *in,int32_t (*out)[2],unsigned n){
     int32_t v[4][BG_SPACE_LINES],x[4],first[4][2];
@@ -150,8 +157,8 @@ ALWAYS void pass(bg_space *s,const int32_t *in,int32_t (*out)[2],unsigned n){
 #pragma GCC unroll 1
     for(unsigned t=0;t<n;++t){
         int32_t *const m=v[t];
-        out[t][0]=((m[0]-m[3]+m[4]-m[7]+m[8]-m[11]+m[12]-m[15])>>9)+first[t][0];
-        out[t][1]=((m[1]-m[2]+m[5]-m[6]+m[9]-m[10]+m[13]-m[14])>>9)+first[t][1];
+        out[t][0]=((m[0]-m[3]+m[4]-m[7]+m[8]-m[11]+m[12]-m[15])/512)+first[t][0];
+        out[t][1]=((m[1]-m[2]+m[5]-m[6]+m[9]-m[10]+m[13]-m[14])/512)+first[t][1];
         /* Every line hears all the others: radix four, twice. */
 #pragma GCC unroll 1
         for(int32_t *q=m;q<m+BG_SPACE_LINES;q+=4){
@@ -173,10 +180,10 @@ ALWAYS void pass(bg_space *s,const int32_t *in,int32_t (*out)[2],unsigned n){
         int16_t *const line=&s->line[w->start];unsigned at=w->write;const unsigned size=w->capacity;
         int32_t carry=w->carry;const int32_t *const mixed=&v[0][i];
         if(at+n<=size){
-            FOR(t,n)store(line+at+t,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry);
+            FOR(t,n)store(line+at+t,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry,s->knee);
             at+=n;if(at==size)at=0;
         }else for(unsigned t=0;t<n;++t){
-            store(line+at,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry);
+            store(line+at,(mixed[t*BG_SPACE_LINES]>>2)+x[t]+carry,&carry,s->knee);
             if(++at==size)at=0;
         }
         w->carry=(int16_t)carry;w->write=(uint16_t)at;

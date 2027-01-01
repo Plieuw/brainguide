@@ -39,7 +39,32 @@ static void screams(void){
         assert(!w.warp.running);
     }
 }
+/* Stress the actual outer return, including models without a gill.
+ * Both polarities should remain bounded even with the controls left up. */
+static void returns(void){
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        bg_panel p;bg_panel_center(&p);p.alive=1;p.level=30000;
+        p.knob[0]=31000;p.knob[1]=30000;p.knob[2]=31000;p.knob[3]=30000;
+        assert(bg_wind_init(&w,N)&&bg_wind_select(&w,m));
+        bg_wind_panel(&w,&p);
+        assert(bg_wind_note(&w,bg_wind_info(m)->pitch_millihz));
+        unsigned active=0;
+        for(int n=0;n<N;++n){
+            if(n==N/4){p.knob[0]=1500;p.knob[3]=-30000;bg_wind_panel(&w,&p);}
+            if(n==N/2)bg_wind_controls(&w,0,16384,0);
+            const bg_frame f=bg_wind_tick(&w);
+            assert(abs(f.out1)<=16383&&abs(f.out2)<=16383);
+            if(!w.warp.running)continue;
+            assert(w.warp.drive>0&&w.warp.drive<=26&&w.warp.soft<=1);
+            assert(abs(w.warp.returned)<=(16384>>w.warp.soft));
+            active+=w.warp.returned!=0;
+        }
+        assert(active);
+        if(bg_wind_struck(m))assert(!w.warp.back_goal&&abs(w.warp.back)<16);
+    }
+}
 int main(void){
+    returns();
     unsigned organs=0;screams();
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         (void)play(m,0,0,with);assert(!least&&!most&&!w.warp.running);      /* noon stays plain */

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "warp.h"
+#include "tanh.h"
 #include "../core/sine.h"
 #include "fixed.h"
 #define MASK (BG_WARP_LINE-1u)
@@ -178,6 +179,15 @@ static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no s
     w->dc[i]+=(w->low[i]*64-w->dc[i])/1024;
     return (int16_t)lim(w->low[i]-w->dc[i]/64,-32767,32767);
 }
+/* Odd, monotone return curve. Q14 round(16384*tanh(i/16)), linear
+ * interpolation to four times the knee. No division in the audio path. */
+static int32_t shape_return(int32_t x,int32_t extra,unsigned soft){
+    const int32_t a=mag(x);
+    const int32_t y=(a+(a*extra+32768)/65536)<<soft;
+    int32_t out=bg_tanh_q14(y);
+    out=(out+(int32_t)soft)>>soft;
+    return x<0?-out:out;
+}
 /* One step of the network. */
 static void net(bg_warp *w,int32_t dry,int32_t aim){
     if(!(w->at&15u)){
@@ -264,7 +274,9 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     for(unsigned k=0;k<3u;++k){w->late[0][k]=w->late[0][k+1u];w->late[1][k]=w->late[1][k+1u];}
     w->late[0][3]=left;w->late[1][3]=right;
     const int32_t room=lim(36000-w->size*2,0,32767);
-    w->returned=lim(fast(fast(left,w->back),room),-32767,32767);
+    const int32_t back=lim(fast(fast(left,w->back),room),-32767,32767);
+    /* Let the existing back slew and energy follower withdraw the boost. */
+    w->returned=w->drive?shape_return(back,fast(mag(w->back),room)*w->drive/32,w->soft):back;
 }
 void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
     if(!w->running)return;

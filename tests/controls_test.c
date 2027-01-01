@@ -87,6 +87,9 @@ int main(void){
         static bg_space room;static const int16_t at[4]={0,10000,16384,32767};
         for(unsigned m=0;m<BG_ALL_MODELS;++m){
             fresh(m);bg_space_init(&room);w.space=&room;
+            run(1);
+            const unsigned home=bg_wind_home(m);
+            assert(room.room==(home==BG_TREE?BG_WOOD:home==BG_SEA||home==BG_DREAM?BG_TIDE:BG_AIR));
             for(unsigned k=0;k<4;++k){
                 for(unsigned i=0;i<4;++i)c.space[i]=at[(k+i)&3u];
                 for(unsigned i=0;i<4000;++i){

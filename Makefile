@@ -4,7 +4,7 @@ AR ?= ar
 CFLAGS ?= -Os -Wall -Wextra -Wpedantic -Werror
 CXXFLAGS ?= -O2 -Wall -Wextra -Wpedantic -Werror
 WIND_SRC = core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/sympathy.c dsp/fold.c
-WIND_HDR = core/wind.h core/models.h dsp/grid.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/acid.h dsp/space.h dsp/warp.h dsp/twist.h dsp/knots.h dsp/cross.h dsp/sympathy.h dsp/fold.h core/critter.h dsp/fixed.h dsp/blep.h
+WIND_HDR = core/wind.h core/models.h dsp/grid.h dsp/vector_waveguide.h dsp/resonator.h dsp/string_tail.h dsp/solid.h dsp/acid.h dsp/space.h dsp/warp.h dsp/tanh.h dsp/twist.h dsp/knots.h dsp/cross.h dsp/sympathy.h dsp/fold.h core/critter.h dsp/fixed.h dsp/blep.h
 CORE_FLAGS = -std=c99 -ffreestanding -fno-builtin
 .PHONY: all core test research-test target-test pack-test wind-test string-test expressive-test voice-test overlap-test panel-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test ui-test splash-test keep-test controls-test space-test force-test wind-target-test firmware firmware-sine sine-page guide-page clean
 all: core
@@ -26,7 +26,7 @@ build/vector_waveguide.o: dsp/vector_waveguide.c dsp/vector_waveguide.h core/sin
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/vector_waveguide.c -o $@
 
-build/warp.o: dsp/warp.c dsp/warp.h core/sine.h
+build/warp.o: dsp/warp.c dsp/warp.h dsp/tanh.h core/sine.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/warp.c -o $@
 
@@ -55,7 +55,7 @@ build/organism.o: core/organism.c core/organism.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c core/organism.c -o $@
 
-build/space.o: dsp/space.c dsp/space.h core/sine.h
+build/space.o: dsp/space.c dsp/space.h dsp/tanh.h core/sine.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(CORE_FLAGS) -c dsp/space.c -o $@
 
@@ -158,7 +158,7 @@ build/force_test: tests/force_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.
 	@mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/force_test.c -lm -o $@
 
-build/space_test: tests/space_test.c dsp/space.c dsp/space.h core/sine.c core/allpass.c
+build/space_test: tests/space_test.c dsp/space.c dsp/space.h dsp/tanh.h core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 dsp/space.c core/sine.c core/allpass.c tests/space_test.c -lm -o $@
 
