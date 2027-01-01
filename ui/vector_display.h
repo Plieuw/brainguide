@@ -11,7 +11,7 @@
 #define BG_UI_LABEL_SEGMENTS 160u
 typedef struct {
     int16_t knob[4];     /* HARMONICS, TIMBRE, MORPH, BITE; -32767..32767 */
-    int16_t dial[7];     /* the same knobs without CV, FREQ, and two attenuverters: these show labels */
+    int16_t dial[7];     /* the same knobs without CV, FREQ, and two attenuverters, which are those of HARMONICS with MODEL held: these show labels */
     uint16_t energy;     /* output peak since the last frame, 0..16384 */
     uint8_t model,notes;
     uint8_t shift;       /* MODEL is held: show the space instead */

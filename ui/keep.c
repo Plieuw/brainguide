@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #pragma GCC optimize("Os","no-unroll-loops","no-peel-loops") /* room for the sound */
 #include "keep.h"
+/* The last two came later: a state from before has zeroes there, and those mean where they start. */
+static unsigned usual(unsigned i){return i==5u?BG_HARM_CV:i==6u?BG_HARM_IN:0u;}
 #define PART 20u /* bytes of the calibration in a piece */
 /* A piece: "BGS" or "BGC" and a number, 26 bytes, and a check over all of it. */
 static unsigned check(const uint8_t *p){
@@ -31,7 +33,7 @@ void bg_keep_open(bg_keep *k,const uint8_t bytes[BG_KEEP_BYTES]){
         if(k->known&&(int32_t)(count-k->count)<=0)continue;
         bg_kept s;s.model=p[8];int fair=s.model<BG_ALL_MODELS;
         for(unsigned i=0;i<BG_ROOM;++i){
-            const unsigned v=(unsigned)p[10u+2u*i]|(unsigned)p[11u+2u*i]<<8;
+            const unsigned v=((unsigned)p[10u+2u*i]|(unsigned)p[11u+2u*i]<<8)^usual(i);
             if(v>32767u)fair=0;
             s.space[i]=(int16_t)(v&32767u);
         }
@@ -57,7 +59,7 @@ void bg_keep_state(const bg_keep *k,uint8_t piece[BG_KEEP_PIECE],const bg_kept *
     name(piece,'S',1);
     for(unsigned i=0;i<4u;++i)piece[4u+i]=(uint8_t)(count>>(8u*i));
     piece[8]=now->model;
-    for(unsigned i=0;i<BG_ROOM;++i){piece[10u+2u*i]=(uint8_t)now->space[i];piece[11u+2u*i]=(uint8_t)((uint16_t)now->space[i]>>8);}
+    for(unsigned i=0;i<BG_ROOM;++i){const unsigned v=(unsigned)now->space[i]^usual(i);piece[10u+2u*i]=(uint8_t)v;piece[11u+2u*i]=(uint8_t)(v>>8);}
     seal(piece);
 }
 void bg_keep_stored(bg_keep *k,const bg_kept *now){k->last=*now;k->known=1;++k->count;k->next^=1u;}

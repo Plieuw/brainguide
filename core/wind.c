@@ -98,7 +98,7 @@ const char *bg_wind_knob_name(unsigned model,unsigned knob){
 }
 void bg_panel_center(bg_panel *p){
     for(unsigned i=0;i<BG_KNOBS;++i){p->knob[i]=i==BG_KNOB_BITE?0:16384;p->cv[i]=0;}
-    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->sync=0;p->alive=p->beat=0;
+    p->timbre_amount=p->morph_amount=p->harmonics_amount=0;p->patched=0;p->level=BG_NATURAL;p->sync=0;p->alive=p->beat=0;
 }
 /* 2^x for |x| < 8, both Q12; within 0.3%. */
 static int32_t exp2_q12(int32_t x){
@@ -260,12 +260,16 @@ unsigned bg_wind_room(unsigned model){
 }
 BG_SELDOM unsigned bg_wind_home(unsigned model){return (unsigned)"302231322010110003310201141201"[model]&7u;}
 int bg_wind_synced(unsigned model){return model<BG_MODEL_COUNT&&syncs[model].rest!=0;}
+static int32_t let_in(const bg_wind *w,unsigned i);
+static int32_t towards(int32_t x,int32_t part){return x+mul(part<0?32767+x:32767-x,part);}
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
     const bg_panel *p=&w->panel;
     if(k>=BG_KNOBS)return 0;
     int32_t x=k==BG_KNOB_BITE?p->knob[k]:lim(2*((int32_t)p->knob[k]-16384),-32767,32767);
     const int patched=(p->patched>>k)&1u;
-    if(k==BG_KNOB_HARMONICS)x+=p->cv[k];
+    if(k==BG_KNOB_HARMONICS){ /* of the way that is left to that end, so neither ever runs into the wall */
+        x=towards(x,p->cv[k]);if(p->harmonics_amount)x=towards(x,lim(2*mul(let_in(w,2),p->harmonics_amount),-32767,32767));
+    }
     else if(k==BG_KNOB_BITE){if(patched)x=bg_wind_synced(w->model)?0:2*mul(p->cv[k],p->knob[k]);}
     /* Twice over: one source can sweep from one end of the knob to the other. */
     else x+=2*mul(patched?p->cv[k]:let_in(w,k==BG_KNOB_MORPH),k==BG_KNOB_TIMBRE?p->timbre_amount:p->morph_amount);
@@ -285,13 +289,13 @@ int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
  * as loud as the model plays. No ring ratio is whole: a harmonic sound would leave an offset. */
 enum { ENV, LFO, DRIFT, DICE, PARTNER, NOISE_SRC=PARTNER+BG_T_NOISE, RING_SRC=PARTNER+BG_T_RING, SHIFT_SRC=PARTNER+BG_T_SHIFT, PHASE_SRC=PARTNER+BG_T_PHASE, OSC_SRC=PARTNER+BG_T_OSC };
 typedef struct {uint8_t kind;uint16_t a,b;} source;
-static const source sources[BG_ALL_MODELS][2]={
+static const source sources[BG_ALL_MODELS][3]={ /* for TIMBRE, MORPH and HARMONICS; the last is always one that moves the knob */
 #define PETS(...) {__VA_ARGS__},
 #include "models.h"
 };
 const char *bg_wind_source_name(unsigned model,unsigned which){
     static const char *const names[]={"Env","LFO","Drift","Dice","Noise","Ring mod","Shift","Phase","Osc"};
-    return model<BG_ALL_MODELS&&which<2u?names[sources[model][which].kind]:0;
+    return model<BG_ALL_MODELS&&which<3u?names[sources[model][which].kind]:0;
 }
 /* Cross modulation (dsp/cross.h) for what is plucked or struck and lies close to
  * another model. ratio to the note, Q12; depth while FM is at noon. */
@@ -337,8 +341,8 @@ int32_t bg_wind_fold(const bg_wind *w){
     const bg_crease *const c=&creases[w->model];
     return !c->kind?0:c->inside?(w->warp.running&&w->warp.crease?w->warp.crest.depth:0):w->own.fold.running?w->own.fold.crest.depth:0;
 }
-static int32_t roll(bg_wind *w){ /* its own dice: the plain sound keeps its noise */
-    w->dice=w->dice*1664525u+1013904223u;return (int32_t)w->dice>>16;
+static int32_t roll(bg_wind *w,unsigned i){ /* its own dice: the plain sound keeps its noise */
+    uint32_t *const d=i<2u?&w->dice:&w->dice3;*d=*d*1664525u+1013904223u;return (int32_t)*d>>16;
 }
 /* What reaches the knob itself. */
 static int32_t let_in(const bg_wind *w,unsigned i){return sources[w->model][i].kind<PARTNER?w->source[i].value:0;}
@@ -350,11 +354,11 @@ static BG_SELDOM void sources_begin(bg_wind *w){
         w->residue=lim(force+w->residue/2,0,32767);
     }
     w->envelope=32767*256;w->stamina=32767;bg_critter_touch(&w->critter,w->model,w->pressure);
-    for(unsigned i=0;i<2u;++i){
+    for(unsigned i=0;i<3u;++i){
         const source *s=&sources[w->model][i];
         if(s->kind==ENV)w->source[i].from=32767*256,w->source[i].value=32767;
         else if(s->kind==LFO)w->source[i].phase=0,w->source[i].age=0,w->source[i].value=0;
-        else if(s->kind==DICE)w->source[i].value=lim(roll(w),-32767,32767);
+        else if(s->kind==DICE)w->source[i].value=lim(roll(w,i),-32767,32767);
     }
 }
 /* Save AXI space on reset and keep the motion pass out of the ITCM loop. */
@@ -371,12 +375,12 @@ static BG_COMPACT void sources_clear(bg_wind *w){
     const open_set *o=open_strings(w->model);
     if(o){bg_sympathy_set(&w->open,w->rate,o->note,o->t60_ms);w->open.depth=w->open.goal=o->rest;}else w->open.count=0;
     w->envelope=0;w->dice=UINT32_C(0x51ed270b)^(w->model*UINT32_C(0x9e3779b9));bg_twist_clear(&w->twist);
-    for(unsigned i=0;i<2u;++i)w->source[i].value=w->source[i].from=w->source[i].age=0,w->source[i].phase=0;
-    for(unsigned i=0;i<2u;++i){w->source[i].to=lim(roll(w),-32767,32767);if(sources[w->model][i].kind==DRIFT)w->source[i].from=lim(roll(w),-32767,32767);}
+    for(unsigned i=0;i<3u;++i)w->source[i].value=w->source[i].from=w->source[i].age=0,w->source[i].phase=0;
+    w->dice3=~w->dice;for(unsigned i=0;i<3u;++i){w->source[i].to=lim(roll(w,i),-32767,32767);if(sources[w->model][i].kind==DRIFT)w->source[i].from=lim(roll(w,i),-32767,32767);}
 }
 /* 1500 times a second. */
-static void sources_step(bg_wind *w){
-    for(unsigned i=0;i<2u;++i){
+static BG_COMPACT void sources_step(bg_wind *w){
+    for(unsigned i=0;i<3u;++i){
         const source *s=&sources[w->model][i];
         const uint32_t step=UINT32_MAX/24000u*s->a;           /* 1/16 Hz at 1500 a second */
         if(s->kind==ENV){w->source[i].from-=w->source[i].from>>s->a;w->source[i].value=w->source[i].from/256;}
@@ -387,7 +391,7 @@ static void sources_step(bg_wind *w){
             w->source[i].value=bg_sine_q15(w->source[i].phase)*(come?w->source[i].age*256/come:256)/256;
         }else if(s->kind==DRIFT){
             const uint32_t before=w->source[i].phase;w->source[i].phase+=step;
-            if(w->source[i].phase<before){w->source[i].from=w->source[i].to;w->source[i].to=lim(roll(w),-32767,32767);}
+            if(w->source[i].phase<before){w->source[i].from=w->source[i].to;w->source[i].to=lim(roll(w,i),-32767,32767);}
             const int32_t t=(int32_t)(w->source[i].phase>>17),ease=mul(mul(t,t),98301-2*t); /* 3tt - 2ttt */
             w->source[i].value=w->source[i].from+mul(w->source[i].to-w->source[i].from,lim(ease,0,32767));
         }

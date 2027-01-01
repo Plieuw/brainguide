@@ -627,7 +627,7 @@ int bg_display_service(void){
     for(unsigned i=0;i<7u;++i)in.dial[i]=controls.dial[i];
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);
     in.effort=wind.effort;in.shift=controls.shift;in.surface=0;in.plain=(uint8_t)plain;in.gill=(int16_t)bg_wind_gill(&wind);
-    for(unsigned i=0;i<BG_ROOM;++i)in.space[i]=controls.space[i];
+    for(unsigned i=0;i<5u;++i)in.space[i]=controls.space[i];
     in.gliss=(uint8_t)bg_controls_gliss(wind.model);in.beat=controls.hold>1u;
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}

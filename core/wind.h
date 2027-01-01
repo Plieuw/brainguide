@@ -64,7 +64,7 @@ typedef struct {
 enum { BG_KNOB_HARMONICS, BG_KNOB_TIMBRE, BG_KNOB_MORPH, BG_KNOB_BITE, BG_KNOBS };
 typedef struct {
     int16_t knob[BG_KNOBS];
-    int16_t cv[BG_KNOBS];               /* signed input; HARMONICS adds directly */
+    int16_t cv[BG_KNOBS];               /* signed input; HARMONICS goes that share of the way to the end */
     int16_t timbre_amount,morph_amount; /* attenuverters, signed */
     uint8_t patched;                    /* bit BG_KNOB_x: that CV jack is used */
     /* Breath, bow force or stroke. 0 to BG_NATURAL is normal playing, from there
@@ -73,6 +73,7 @@ typedef struct {
     int16_t sync;                       /* octaves Q12 for the synced oscillator, from the FM jack; see bg_wind_synced */
     uint8_t alive;                      /* the creature moves, see critter.h; 0 is the bare instrument */
     uint8_t beat;                       /* there is a cable in TRIG: Anemone turns its silver box on */
+    int16_t harmonics_amount;           /* how far the source inside moves HARMONICS, signed */
 } bg_panel;
 #define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
 #define BG_NATURAL 23500
@@ -148,7 +149,8 @@ typedef struct {
     int32_t sum_level,sum_edge,last_out;
     int32_t under[2],band[3],overtone; /* what lies below 500 Hz and 2.5 kHz; energy below, between and above; what that does */
     uint32_t todo;            /* parameters that moved, still to be applied */
-    struct {int32_t value,from,to,age;uint32_t phase;} source[2]; /* what moves TIMBRE and MORPH without a cable */
+    struct {int32_t value,from,to,age;uint32_t phase;} source[3]; /* what moves TIMBRE, MORPH and HARMONICS from inside */
+    uint32_t dice3;             /* HARMONICS has dice of its own, so that the others do not notice */
     uint32_t dice;
     bg_knots knots;           /* feedback points inside, see bonds[] */
     int32_t bus[5],bus_was[5],stamina; /* what goes back to each place, now and one step ago */

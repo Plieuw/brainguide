@@ -14,7 +14,7 @@ int main(void){
     /* A long life, torn at every byte of every write: always the new or the old. */
     bg_kept now={0,{1,2,3,4,5}},old=now;
     for(unsigned r=0;r<400;++r){
-        old=now;now.model=(uint8_t)((r*7+1)%30);now.space[r%5]=(int16_t)(r*81);
+        old=now;now.model=(uint8_t)((r*7+1)%30);now.space[r%(int)BG_ROOM]=(int16_t)(r*81);
         bg_keep_open(&k,m);bg_keep_state(&k,p,&now);const unsigned at=k.next*32u;
         for(unsigned cut=0;cut<32;++cut)for(unsigned junk=0;junk<2;++junk){
             uint8_t torn[256];memcpy(torn,m,256);memcpy(torn+at,p,cut);if(junk)memset(torn+at+cut,0xff,32-cut);

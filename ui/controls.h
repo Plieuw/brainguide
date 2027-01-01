@@ -14,7 +14,9 @@ enum { BG_JACK_TRIG=1, BG_JACK_LEVEL=2, BG_JACK_TIMBRE=4, BG_JACK_FM=8, BG_JACK_
 enum { BG_CAL_MODEL, BG_CAL_VOCT, BG_CAL_FM, BG_CAL_HARMONICS, BG_CAL_TIMBRE, BG_CAL_MORPH, BG_CAL_TRIG, BG_CAL_LEVEL, BG_CALS };
 #define BG_CAL_BYTES 80u
 #define BG_POTS 7u /* the first six inputs and HARMONICS */
-#define BG_ROOM 5u /* the values behind MODEL */
+#define BG_ROOM 7u /* the values behind MODEL */
+#define BG_HARM_CV 25804   /* of those, where they start: a cable in HARMONICS at half, and nothing from inside */
+#define BG_HARM_IN 16384
 typedef struct {
     int32_t offset[BG_CALS],slope[BG_CALS];  /* Q12; semitones for V/OCT and FM */
     int32_t input[BG_INPUTS];                /* smoothed, Q8 */
@@ -34,7 +36,7 @@ typedef struct {
     /* While MODEL is held four knobs set the space, and FREQ the glissando. Both layers keep their values;
      * a knob that comes back to a layer moves the value it finds there. */
     int32_t value[2][BG_ROOM],was[BG_ROOM],pressed[BG_ROOM];
-    int16_t space[BG_ROOM];                  /* size, tone, decay, mix, glissando */
+    int16_t space[BG_ROOM];                  /* size, tone, decay, mix, glissando, and the two attenuverters of HARMONICS: cable, source inside */
     uint16_t waiting;
     uint8_t shift,touched,slides,skipped;
     uint8_t choose,restless;

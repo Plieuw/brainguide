@@ -224,7 +224,7 @@ int main(void){
         pin_value[0][cv[k]]=18000;blocks(80);assert(bg_target_knob(k+1)>16000);pin_value[0][cv[k]]=32768;
     }
     plugged=0;pin_value[0][11]=pin_value[0][17]=pin_value[0][15]=32768;
-    pin_value[0][3]=20000;blocks(80);assert(bg_target_knob(0)>20000);pin_value[0][3]=32768;
+    pin_value[0][3]=20000;blocks(80);assert(bg_target_knob(0)>8000);pin_value[0][3]=32768;
     const unsigned was=bg_wind_selected();
     pin_value[0][18]=32768-7500;blocks(120);assert(bg_wind_selected()==(was+3u)%BG_ALL_MODELS);
     pin_value[0][18]=32768;blocks(120);assert(bg_wind_selected()==was);

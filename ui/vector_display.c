@@ -648,19 +648,24 @@ static void chorus(const view *v){ /* Breath Prism: frogs sing with vocal folds 
     frog(v,(pt){960,944},100,1,full);
 }
 /* ---------------------------------------------------------- what is strung --- */
-static void fern(const view *v){ /* Guitar: a frond that comes up rolled, uncurls, withers, and makes room for the next */
-    const int32_t t=life(v->u,480),wilt=during(t,800,950),open=during(t,250,650),size=(during(t,0,250)*96/100+4)*(100-during(t,950,1023))/100*(114-open*40/100)/100,leaf=size*(100-wilt*6/10)/100*lim(30+open*5/4,0,100)/100;
-    line(v,(pt){866,64*PX},(pt){860,FLOOR+20},0);     /* it stands on the edge of the plate, and there it never moves */
-    pt p={860,FLOOR+20};int32_t a=49152-1500;const int32_t curl=5600-open*57+v->e*4+v->hit*8-v->m*2;
-    for(int32_t i=0;i<36;++i){
-        const int32_t young=i>13?i-13:0,step=(young?58-young*2:54)*size/100;a+=wilt*(i/3+2)+rs(i*7,(int32_t)v->a*3)+(young?curl+young*60:170);
-        const pt q={p.x+rc(step*(110+v->h/4)/100,a),p.y+rs(step,a)};
-        line(v,p,q,0);
-        const int32_t len=(young?(210-young*14)*lim(30+open,0,110)/100+open*young/9:130+i*8)*(100+v->t/3)/100*leaf/100;
-        if(i>2&&len>30)for(int32_t s=young>5?1:-1;s>-2&&s<2;s+=young>5?-9:2){ /* leaflets on both sides, only outside the curl */
-            const int32_t b=a+(young>5?-1:1)*s*(11500-i*90)+rs(700,(int32_t)v->a*6+i*4000);
-            const pt t={q.x+rc(len,b),q.y+rs(len,b)};line(v,q,t,0);
-            if(young<3){const pt h=mid(q,t,60);const int32_t k=len/4+v->b/3;line(v,h,(pt){h.x+rc(k,b-7000),h.y+rs(k,b-7000)},0);line(v,h,(pt){h.x+rc(k,b+7000),h.y+rs(k,b+7000)},0);}
+static void fern(const view *v){ /* Guitar: a frond that comes up rolled, uncurls from the foot up, withers, and makes room for the next */
+    const int32_t t=life(v->u,480),open=during(t,250,650),wilt=during(t,800,950),size=(during(t,0,250)*96/100+4)*(100-during(t,950,1023))/100;
+    enum{N=34};pt p={860,FLOOR+20};int32_t a=49152-4200;
+    line(v,(pt){866,64*PX},p,0);                      /* it stands on the edge of the plate, and there it never moves */
+    for(int32_t i=0;i<N;++i){
+        const int32_t out=lim((open*13/10+14-i*100/35)*4,0,100),rolled=100-out;    /* how far it is unrolled just here */
+        const int32_t step=(out*(34+v->h/16)+rolled*lim(52-i,12,40))/100*size/100;
+        a+=wilt*(i/4+1)+190+i*20+rs(i*6,(int32_t)v->a*3)+(i>5?rolled*(2500+i*85+v->e*6+v->hit*10-v->m*6)/100:0);
+        const pt q={p.x+rc(step,a),p.y+rs(step,a)};line(v,p,q,0);if(i<20)line(v,(pt){p.x+12,p.y+6},(pt){q.x+12,q.y+6},0);
+        /* Side leaves: longest a third of the way up, short at the tip; those below lie in the shade. */
+        if(i>5&&i%2){
+            const int32_t shape=i<13?56+(i-5)*6:104-(i-13)*9/2,len=shape*(390+v->t*3/2)/100*(out*96/100+4)/100*size/100*(100-wilt/3)/100,w=lim((15+v->b/8)*len/240,4,24);
+            if(len>30)for(int32_t s=-1;s<2;s+=2){
+                const int32_t b=a+s*(13000-i*130-wilt*50)+rs(400+v->hit*8,(int32_t)v->a*5+i*4000),n=b+s*(1500+wilt*50);
+                const pt m={q.x+rc(len*4/10,b),q.y+rs(len*4/10,b)},e={m.x+rc(len*6/10,n),m.y+rs(len*6/10,n)};
+                const pt leaf[6]={q,{(q.x+m.x)/2-rs(w,b),(q.y+m.y)/2+rc(w,b)},{m.x-rs(w,b),m.y+rc(w,b)},e,{m.x+rs(w,b),m.y-rc(w,b)},{(q.x+m.x)/2+rs(w,b),(q.y+m.y)/2-rc(w,b)}};
+                inside(v,leaf,6,s<0?0:1);curve(v,(const pt[3]){q,m,e},3,0,0);
+            }
         }
         p=q;
     }
@@ -1347,6 +1352,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
     }
+    if(u->label>=5u&&u->label<8u&&u->label_ms>1450u)for(unsigned i=5;i<7u;++i)u->shown[i]=in->dial[i]; /* MODEL just changed what they are */
     for(unsigned i=0;i<7u;++i){
         const int32_t d=in->dial[i]-u->shown[i];
         if(d>600||d<-600){u->shown[i]=in->dial[i];u->label=(uint8_t)(i<5u?i:i+7u);u->label_ms=1300;}
@@ -1428,7 +1434,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     }else{
         static const char *const room[5][3]={{"Chest","Tone","Breath"},{"Crown","Light","Leaves"},{"Depth","Light","Current"},{"Dish","Stain","Growth"},{"World","Haze","Sleep"}},*const way[3]={"No slide","Slide","Steps"};
         const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
-        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label==11u?"Mix":u->label>=8u?room[bg_wind_home(u->model)][u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        const char *s=gliss?way[in->gliss%3u]:let?u->shift?u->label==12u?"Harm CV":bg_wind_source_name(u->model,2u):bg_wind_source_name(u->model,u->label-12u):u->label==11u?"Mix":u->label>=8u?room[bg_wind_home(u->model)][u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
         const int32_t x=96*PX+(gliss?2*u->room[4]-32767:let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;

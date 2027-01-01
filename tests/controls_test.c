@@ -146,7 +146,22 @@ int main(void){
     in[BG_IN_TIMBRE_AMOUNT]=0;run(60);assert(bg_wind_knob_value(&w,1)<-10000);
     jacks&=~(unsigned)BG_JACK_TIMBRE;in[BG_IN_TIMBRE_AMOUNT]=65535;run(60);assert(w.panel.timbre_amount>32700); /* from inside: all, */
     {const uint8_t was=w.model;w.model=5;run(1);assert(abs(w.panel.timbre_amount-16383)<50);w.model=was;run(1);} /* but not where that is only noise */
-    home();in[BG_IN_HARMONICS_CV]=20000;run(60);assert(bg_wind_knob_value(&w,0)>20000);
+    /* HARMONICS has no attenuverter of its own. A cable starts at half, goes a share of the way that is
+     * left and never into the wall; with MODEL held the TIMBRE one sets how far, the MORPH one what
+     * comes from inside, and neither changes what it does without MODEL. */
+    home();in[BG_IN_HARMONICS_CV]=20000;run(60);const int half=bg_wind_knob_value(&w,0);assert(half>8000&&half<12000);
+    in[BG_IN_HARMONICS_CV]=0;run(60);assert(abs(bg_wind_knob_value(&w,0)-16383)<300);          /* all there is: half the way */
+    in[BG_IN_HARMONICS]=58000;run(60);const int up=bg_wind_knob_value(&w,0);assert(up>25000&&up<32700);
+    in[BG_IN_HARMONICS_CV]=65535;run(60);assert(bg_wind_knob_value(&w,0)<up-20000);
+    home();int was=0;for(int v=32768;v>18000;v-=100){in[BG_IN_HARMONICS_CV]=(uint16_t)v;run(20);const int now=bg_wind_knob_value(&w,0);assert(now>=was-40&&now-was<700);was=now;} /* no step anywhere */
+    home();run(60);(void)bg_controls_shift(&c,1);run(20);in[BG_IN_TIMBRE_AMOUNT]=65535;run(80);assert(c.dial[5]>32000);
+    assert(bg_controls_shift(&c,0));run(20);assert(w.panel.timbre_amount==0);
+    in[BG_IN_HARMONICS_CV]=20000;run(60);assert(bg_wind_knob_value(&w,0)>half*18/10);
+    (void)bg_controls_shift(&c,1);run(20);in[BG_IN_TIMBRE_AMOUNT]=0;run(80);(void)bg_controls_shift(&c,0);run(60);assert(bg_wind_knob_value(&w,0)<-half*18/10);
+    in[BG_IN_HARMONICS_CV]=32768;(void)bg_controls_shift(&c,1);run(20);in[BG_IN_MORPH_AMOUNT]=65535;run(80);(void)bg_controls_shift(&c,0);
+    assert(w.panel.harmonics_amount>32000&&w.panel.morph_amount==0);
+    {int low=0,high=0;w.model=BG_FLUGELHORN;for(unsigned i=0;i<4000;++i){run(1);const int v=bg_wind_knob_value(&w,0);if(v<low)low=v;if(v>high)high=v;}assert(high-low>20000);}
+    c.space[5]=BG_HARM_CV;c.space[6]=BG_HARM_IN;c.value[1][5]=BG_HARM_CV*512;c.value[1][6]=BG_HARM_IN*512;fresh(BG_CLARINET);
     /* LEVEL plays a wind like a breath; unplugged it is a steady middle. */
     home();run(200);const double middle=energy;
     jacks=BG_JACK_LEVEL;in[BG_IN_LEVEL_CV]=60000;run(200);run(100);assert(energy<middle/50);

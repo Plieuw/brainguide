@@ -60,9 +60,9 @@ int main(void){
     /* Even with cancelling positions, fast CV and slower hand travel
      * have independent histories. */
     p.knob[BG_KNOB_HARMONICS]+=5000;
-    p.cv[BG_KNOB_HARMONICS]=-10000;
-    run(1);assert(!bg_wind_knob_value(&w,BG_KNOB_HARMONICS));
-    assert(w.motion.body>0&&w.motion.cv[BG_KNOB_HARMONICS]==-10000);
+    p.cv[BG_KNOB_HARMONICS]=-7662; /* this share of the way left down is as far as the knob went up */
+    run(1);assert(abs(bg_wind_knob_value(&w,BG_KNOB_HARMONICS))<4);
+    assert(w.motion.body>0&&w.motion.cv[BG_KNOB_HARMONICS]==-7662);
     start(BG_VIOLIN);
     p.level=13000;run(700);
     assert(w.contact<1000);

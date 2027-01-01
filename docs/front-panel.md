@@ -59,6 +59,25 @@ instrument its physics comes from.
 Each knob reaches up to three of sixteen engine targets; see `macros[]` in
 `core/wind.c`. Values are smoothed every 32 samples.
 
+## The attenuverters HARMONICS does not have
+
+HARMONICS has a CV input and no attenuverter, and the module cannot tell whether there is a
+cable in it. Hold MODEL and it has two:
+
+| With MODEL held | Sets | Starts at |
+| --- | --- | --- |
+| TIMBRE attenuverter | how far the HARMONICS cable reaches, either way round | half |
+| MORPH attenuverter | how much of a third source inside moves HARMONICS | nothing |
+
+Let go of MODEL and both knobs do what they did, without a jump. Both settings belong to the whole
+module, not to one model, and are remembered when it is switched off.
+
+A cable, and the source inside, move HARMONICS a share of the way that is *left* to the end
+they move to. With the knob at noon they reach as far up as down; with the knob near one end they
+mostly reach the other way, and they never run into the end and stay there. 5 V is all of it; up to GUIDE-0.40
+4 V went all the way and was added to the knob, so half of it was often lost. Below about 0.25 V is nothing,
+and from there it starts without a step.
+
 ## What the attenuverters let in without a cable
 
 Each model has two sources of its own. A cable in the TIMBRE or MORPH input
@@ -69,38 +88,38 @@ inside (0.11 to 0.15 stopped at half, and at a quarter inside). Where a source w
 silence it stops earlier: TIMBRE at half in Xylem, Neuron, Amoeba, Fishbone and Beetle; MORPH at
 half in Neuron, Heart and Fishbone and at three eighths in Amoeba, Flytrap, Manta and Beetle. The display shows the turn of the knob itself.
 
-| Model | TIMBRE lets in | MORPH lets in |
-| --- | --- | --- |
-| Stentor | Env | LFO |
-| Earthworm | Phase | LFO |
-| Jellyfish | Drift | Shift |
-| Anemone | LFO | Osc |
-| Diatom | LFO | Ring mod |
-| Xylem | Noise | Env |
-| Paramecium | LFO | Phase |
-| Tadpoles | Drift | Shift |
-| Lamprey | Env | Ring mod |
-| Vocal Folds | Drift | Shift |
-| Fern | Dice | Shift |
-| Neuron | LFO | Noise |
-| Tree Rings | Drift | Env |
-| Roots | Env | Osc |
-| Cochlea | Env | Phase |
-| Feather | LFO | Pitch shift |
-| Moth | Drift | Shift |
-| Amoeba | Osc | Env |
-| Mitosis | Dice | Ring mod |
-| Mycelium | LFO | Drift |
-| Heart | Dice | Phase |
-| Fishbone | Dice | Noise |
-| Tortoise | Dice | Shift |
-| Flytrap | Dice | Env |
-| Dandelion | Dice | Env |
-| Toadstool | Dice | Ring mod |
-| Sunflower | Dice | LFO |
-| Manta | Drift | Noise |
-| Beetle | Dice | Env |
-| Tendril | Dice | Ring mod |
+| Model | TIMBRE lets in | MORPH lets in | HARMONICS lets in, with MODEL held |
+| --- | --- | --- | --- |
+| Stentor | Env | LFO | Drift |
+| Earthworm | Phase | LFO | Env |
+| Jellyfish | Drift | Shift | LFO |
+| Anemone | LFO | Osc | Drift |
+| Diatom | LFO | Ring mod | Drift |
+| Xylem | Noise | Env | LFO |
+| Paramecium | LFO | Phase | Drift |
+| Tadpoles | Drift | Shift | Env |
+| Lamprey | Env | Ring mod | LFO |
+| Vocal Folds | Drift | Shift | LFO |
+| Fern | Dice | Shift | Env |
+| Neuron | LFO | Noise | Dice |
+| Tree Rings | Drift | Env | LFO |
+| Roots | Env | Osc | Drift |
+| Cochlea | Env | Phase | Drift |
+| Feather | LFO | Pitch shift | Dice |
+| Moth | Drift | Shift | LFO |
+| Amoeba | Osc | Env | Drift |
+| Mitosis | Dice | Ring mod | LFO |
+| Mycelium | LFO | Drift | Dice |
+| Heart | Dice | Phase | Env |
+| Fishbone | Dice | Noise | Env |
+| Tortoise | Dice | Shift | Env |
+| Flytrap | Dice | Env | Drift |
+| Dandelion | Dice | Env | Drift |
+| Toadstool | Dice | Ring mod | LFO |
+| Sunflower | Dice | LFO | Env |
+| Manta | Drift | Noise | LFO |
+| Beetle | Dice | Env | LFO |
+| Tendril | Dice | Ring mod | Drift |
 
 Env falls after each note. LFO swings, for some models only after a while. Drift
 wanders slowly. Dice takes a new value at every stroke. These four move the knob
@@ -435,7 +454,7 @@ All fifteen inputs are read before every audio block, 1500 times a second.
 | LEVEL | With a cable: breath, bow force or stroke. Without: a steady middle |
 | MODEL CV | Shifts up or down from the button's choice. With TRIG in use it changes only on a trigger; the voltage may arrive with it or up to some milliseconds later, as from a sequencer. Noise is sampled at the trigger |
 | BANK / MODEL | Next bank, same slot / next slot, on letting go. Both: strike |
-| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix, and FREQ the glissando. Afterwards the knobs take over again without a jump, see below |
+| MODEL held | HARMONICS, TIMBRE, MORPH and FM set reverb size, tone, decay and mix, and FREQ the glissando. The two small knobs set the cable and the source of HARMONICS. Afterwards the knobs take over again without a jump, see below |
 | BANK held | Shows the processor load |
 | Both held for ten seconds | Tries the error screen: ERROR 0. Only switching off ends it |
 

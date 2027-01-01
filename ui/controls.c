@@ -11,6 +11,7 @@ BG_SELDOM void bg_controls_init(bg_controls *c){
     uint8_t *p=(uint8_t *)c;for(unsigned i=0;i<sizeof *c;++i)p[i]=0;
     for(unsigned i=0;i<BG_CALS;++i){c->offset[i]=offsets[i];c->slope[i]=slopes[i];}
     c->space[0]=11000;c->space[1]=21000;c->space[2]=10000;c->space[3]=6500; /* a small room, not much of it */
+    c->space[5]=BG_HARM_CV;c->space[6]=BG_HARM_IN;
     for(unsigned i=0;i<BG_ROOM;++i)c->value[1][i]=c->space[i]*512;
     c->value[0][4]=32768*256;
 }
@@ -18,8 +19,10 @@ void bg_controls_resume(bg_controls *c,unsigned model,const int16_t space[BG_ROO
     if(model<BG_ALL_MODELS)c->anchor=(uint8_t)model;
     for(unsigned i=0;i<BG_ROOM;++i){c->space[i]=space[i];c->value[1][i]=space[i]*512;}
 }
-/* The knobs of the space layer, in the order size, tone, decay, mix, glissando. */
-static const uint8_t layer[BG_ROOM]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT,BG_IN_FREQ};
+/* The knobs of the space layer, in the order size, tone, decay, mix, glissando. HARMONICS has
+ * no attenuverter on the panel: with MODEL held the one of TIMBRE is for its cable, and the
+ * one of MORPH for what moves it from inside. */
+static const uint8_t layer[BG_ROOM]={BG_IN_HARMONICS,BG_IN_TIMBRE,BG_IN_MORPH,BG_IN_FM_AMOUNT,BG_IN_FREQ,BG_IN_TIMBRE_AMOUNT,BG_IN_MORPH_AMOUNT};
 #define FULL (65535*256)
 BG_SELDOM int bg_controls_shift(bg_controls *c,int held){
     if(!held==!c->shift)return 0;
@@ -306,23 +309,26 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
         p.knob[i]=(int16_t)lim(16384+(x<0?-y:y),0,32767);
     }
     p.knob[BG_KNOB_BITE]=attenuverter(set[3],(jacks&BG_JACK_FM)!=0,ALL);
-    const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV)*2;
-    p.cv[BG_KNOB_HARMONICS]=mag(h)<ONE*3/50?0:wide(h);
+    /* No plug detection here, so what is almost 0 V is nothing; from there without a step, and 5 V is all. */
+    const int32_t h=jack(c,BG_CAL_HARMONICS,BG_IN_HARMONICS_CV),quiet=ONE*3/100,depth=attenuverter(c->space[5]*512,0,ALL);
+    p.cv[BG_KNOB_HARMONICS]=mag(h)<quiet?0:(int16_t)(lim((h-(h<0?-quiet:quiet))*27/2,-32767,32767)*depth/32767);
+    p.harmonics_amount=attenuverter(c->space[6]*512,1,ALL);
     p.cv[BG_KNOB_TIMBRE]=wide(jack(c,BG_CAL_TIMBRE,BG_IN_TIMBRE_CV));
     p.cv[BG_KNOB_MORPH]=wide(jack(c,BG_CAL_MORPH,BG_IN_MORPH_CV));
     p.cv[BG_KNOB_BITE]=wide(jack(c,BG_CAL_FM,BG_IN_FM_CV)/38);
     /* A synced model hears the FM jack at one volt an octave, times the FM knob. */
     if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/ALL/12),-20480,20480);
-    p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,jacks&BG_JACK_TIMBRE?ALL:inside(w->model,0));
-    p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,jacks&BG_JACK_MORPH?ALL:inside(w->model,1));
+    p.timbre_amount=attenuverter(set[5],1,jacks&BG_JACK_TIMBRE?ALL:inside(w->model,0));
+    p.morph_amount=attenuverter(set[6],1,jacks&BG_JACK_MORPH?ALL:inside(w->model,1));
     p.beat=trig!=0;p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
     /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
     const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;
     p.level=force((int32_t)((int64_t)lean*c->touch/4096));
     for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
     c->dial[BG_KNOB_BITE]=attenuverter(set[3],0,32767);
-    if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,32767); /* the display shows the knob */
-    if(!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,32767);
+    if(c->shift){c->dial[5]=(int16_t)depth;c->dial[6]=p.harmonics_amount;}
+    else if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(set[5],1,32767); /* the display shows the knob */
+    if(!c->shift&&!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(set[6],1,32767);
     c->dial[4]=(int16_t)lim(centred(c->value[0][4])/2,-32767,32767);
     bg_wind_panel(w,&p);
     bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */
