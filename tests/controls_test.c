@@ -188,12 +188,13 @@ int main(void){
             run(60);assert(energy>200);assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
         }
     }
-    /* Anemone is an acid didgeridoo: every trigger opens the filter and lets it fall, an accent opens it
-     * further, and without a trigger nothing keeps time: it just lies there. */
+    /* Anemone is a didgeridoo. Only with a cable in TRIG there is a silver box behind it: every trigger
+     * opens the filter and lets it fall, an accent opens it further, and the drone goes on in between. */
     {
         double edge[3][2]={{0}};
         for(unsigned how=0;how<3;++how){           /* no cable, 5 V, an accent */
             fresh(BG_TUBA);jacks=how?BG_JACK_TRIG:0;in[BG_IN_VOCT]=voct(-11);in[BG_IN_TIMBRE_AMOUNT]=32768;run(1500);int was=0;
+            assert(how?w.own_way.acid.on>32000:!w.own_way.acid.on);
             for(unsigned i=0;i<1500*6;++i){
                 const unsigned at=i%375u;if(how)in[BG_IN_TRIG]=at<300?(how==2?height(.95):trig(1)):trig(0);
                 (void)bg_controls_update(&c,&w,in,jacks);
@@ -208,8 +209,11 @@ int main(void){
             in[BG_IN_TIMBRE]=(uint16_t)(rand()&1?65535:0);in[BG_IN_MORPH]=(uint16_t)(rand()&1?65535:0);in[BG_IN_FM_AMOUNT]=(uint16_t)(rand()&1?65535:0);
             in[BG_IN_VOCT]=voct(rand()%90-30);in[BG_IN_TRIG]=i&1?trig(0):height(rand()%100/100.);run(1+(unsigned)rand()%40u);
         }
-        in[BG_IN_TRIG]=trig(0);run(4500);int low=99,high=-99;for(unsigned i=0;i<9600;++i){const int v=bg_wind_tick(&w).out1;low=v<low?v:low;high=v>high?v:high;}
-        assert(high-low<=2&&low>-8&&high<8);jacks=0; /* rounding may leave a few steps standing still */
+        in[BG_IN_TRIG]=trig(0);run(9000);int low=99,high=-99;for(unsigned i=0;i<9600;++i){const int v=bg_wind_tick(&w).out1;low=v<low?v:low;high=v>high?v:high;}
+        assert(high-low<=2&&low>-8&&high<8); /* rounding may leave a few steps standing still */
+        /* A second after the last trigger the drone is still there; out with the cable, and the box is gone. */
+        fresh(BG_TUBA);jacks=BG_JACK_TRIG;in[BG_IN_TRIG]=trig(1);run(300);in[BG_IN_TRIG]=trig(0);run(1500);run(300);assert(energy>100);run(4500);run(300);assert(energy<20);
+        jacks=0;run(400);run(100);assert(!w.own_way.acid.on&&energy>100);jacks=0;
     }
     /* Noise on MODEL and a clock on TRIG: whatever is there at the beat, without waiting for it to settle. */
     {

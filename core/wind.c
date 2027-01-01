@@ -98,7 +98,7 @@ const char *bg_wind_knob_name(unsigned model,unsigned knob){
 }
 void bg_panel_center(bg_panel *p){
     for(unsigned i=0;i<BG_KNOBS;++i){p->knob[i]=i==BG_KNOB_BITE?0:16384;p->cv[i]=0;}
-    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->sync=0;p->alive=0;
+    p->timbre_amount=p->morph_amount=0;p->patched=0;p->level=BG_NATURAL;p->sync=0;p->alive=p->beat=0;
 }
 /* 2^x for |x| < 8, both Q12; within 0.3%. */
 static int32_t exp2_q12(int32_t x){
@@ -609,7 +609,7 @@ static void body_tune(bg_wind *w){
 static BG_COMPACT void fresh(bg_wind *w){
     w->tremolo=0;w->flex[0]=w->flex[1]=0;w->woken=0;w->touch=5200;bg_wipe(&w->own_way,sizeof w->own_way);
     if(w->model==BG_MANDOLIN)bg_resonator_band(&w->own_way.bridge,w->rate,1100000,600000);
-    w->pull=w->exchange=0;w->gust=1;w->strike=w->stroke=0;
+    w->pull=w->exchange=0;w->gust=1;w->throat=0;w->strike=w->stroke=0;
     bg_wipe(&w->section,sizeof w->section);
     bg_wipe(&w->motion,sizeof w->motion);
     w->link_phase=w->link_step=0;w->link_depth=0;
@@ -663,6 +663,11 @@ static int32_t flutter(const bg_wind *w,int32_t breath){
     const int32_t d=w->mod[FLUTTER];
     if(!d)return breath;
     const int32_t depth=d<0?-d*2/3:d,dip=(bg_sine_q15(w->flutter_phase)+32767)/2;
+    if(w->model==BG_TUBA&&w->panel.alive&&depth>14000){
+        /* Tongue closure occupies only the crest of the breath cycle. */
+        const int32_t shut=mul(lim((depth-14000)*3,0,32767),lim((dip-23500)*4,0,32767));
+        breath-=mul(breath,shut);
+    }
     return breath-mul(mul(breath,depth),dip*7/8);
 }
 /* Singing into the horn: a second voice a fifth (above noon) or an octave below
@@ -707,7 +712,7 @@ static uint32_t bent_phase(bg_wind *w,int32_t heard,int32_t onset,int32_t breath
     const second *p=&seconds[w->model];
     uint32_t inc=(uint32_t)(((uint64_t)w->step*p->ratio)>>12);
     if(w->model==BG_CONTRABASS&&w->panel.alive&&!w->thrift)inc/=2;
-    w->second+=inc+(uint32_t)w->pull;
+    w->second+=inc+(w->model==BG_TUBA?0u:(uint32_t)w->pull);
     const int32_t listen=(heard*p->bore+w->second_out*p->self+(presets[w->model].closed&&w->first_out<0?-w->first_out:w->first_out)*p->cross)/100+w->bus[4]; /* MOUTH */
     w->second_out=bg_sine_q15(w->second+((uint32_t)listen<<16));
     const int32_t index=mul(lim(w->now.index+onset*p->onset/100,0,32767),lim(breath*11/8,0,32767));
@@ -1205,27 +1210,30 @@ static int32_t jet(bg_wind *w,int32_t s,int32_t back,int32_t drive){
     return w->jet;
 }
 static int32_t buzzing_bridge(bg_wind *w,int32_t x,int32_t amount,int32_t rattle);
-/* Mouth is where the filter stands, Wow how far and how long a trigger opens it, Squelch the resonance. */
+/* Only with a cable in TRIG. Mouth is where the filter stands, MORPH how far and how long a
+ * trigger opens it, BITE the resonance. The drone stays whole in front of it. */
 static BG_SELDOM int32_t acid(bg_wind *w,int32_t raw){
     bg_acid *const a=&w->own_way.acid;
     if(w->odd&&!(++a->pace&7u)){
         const int32_t wow=bg_wind_knob_value(w,BG_KNOB_MORPH),bite=bg_wind_knob_value(w,BG_KNOB_BITE);
-        a->place=5000+bg_wind_knob_value(w,BG_KNOB_TIMBRE)/4+w->mod[SIZE]/10+mag(w->panel.sync)*3/2;a->wide=14000+wow/3+(w->pressure-BG_NATURAL)/4;
+        a->place=5000+bg_wind_knob_value(w,BG_KNOB_TIMBRE)/4+w->mod[SIZE]/10+mag(w->panel.sync)*3/2;a->wide=23000+wow/3+(w->pressure-BG_NATURAL)/4;
         a->bite=11500+(bite<0?bite/4:bite/8);
         bg_acid_slow(a,w->step,128-wow/364+(wow<0?-wow/200:0));
+        a->on=lim(a->on+(w->panel.beat?256:-256),0,32767);if(a->air)--a->air;
     }
-    return bg_acid_tick(a,raw,w->breath_q8/256,w->phase,w->step);
+    return lim(raw-mul(raw,a->on*3/4)+mul(bg_acid_tick(a,raw,w->breath_q8/256,w->phase,w->step),a->on),-32767,32767);
 }
 static bg_frame pipe_tick(bg_wind *w){
     const bg_wind_preset *p=&presets[w->model];
     const voice_profile *voice=&voices[w->model];
     if(w->gate&&(!w->string_gate||w->pluck_pending)){
         sources_begin(w);w->onset=onset_of(w);
-        if(w->model==BG_TUBA)bg_acid_hit(&w->own_way.acid,12000+w->pressure*3/4,w->pressure>BG_NATURAL*9/8); /* a hard stroke is an accent */
+        if(w->model==BG_TUBA&&w->panel.beat)bg_acid_hit(&w->own_way.acid,12000+w->pressure*3/4,w->pressure>BG_NATURAL*9/8); /* a hard stroke is an accent */
     }
     w->string_gate=w->gate;w->pluck_pending=0;
     const int32_t onset=voice_onset(w,voice);
     int32_t target=w->gate?(int32_t)w->pressure*256:0;
+    if(!w->gate&&w->model==BG_TUBA&&w->own_way.acid.air)target=w->pressure*160; /* it breathes in through the nose: the drone goes on */
     int32_t diff=target-w->breath_q8;
     if(w->odd){
         w->breath_q8+=diff>=0?(diff>>w->now.attack):-((-diff)>>p->release_shift);
@@ -1241,6 +1249,16 @@ static bg_frame pipe_tick(bg_wind *w){
     const int32_t depth=mul(w->now.pd,breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     const uint32_t phase=bent_phase(w,a,onset,breath);
     int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
+    if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive&&!w->thrift){
+        /* Independently voiced throat, pulled by the bore return. */
+        w->throat+=w->step/2u+(uint32_t)w->pull+(uint32_t)bg_scale((int32_t)w->step,w->mod[COLOR]/5);
+        /* Low Mouth settings leave the drone bare. Pressure opens the
+         * throat into a second source. Hard sync takes precedence. */
+        const int32_t coupling=lim(21000+w->mod[COLOR]+(breath-BG_NATURAL)/2,0,32767);
+        const int32_t blend=mul(coupling,32767-lim(mag(w->panel.sync)*7,0,29000));
+        const int32_t voice=bg_scale(bg_sine_q15(w->throat+((uint32_t)a<<13)),blend);
+        s=lim(s+bg_scale(voice,breath/5)+bg_scale(s,voice/5),-32767,32767);
+    }
     if(w->woken&&w->model==BG_TRUMPET)   /* the lips swing by themselves; the bore and the note pull them along */
         /* They swing a quarter turn behind, so the two add up to less than their sum. */
         s=bg_sat(s+mul(bg_lip_tick(&w->own_way.lip,bg_sat(s+a))-s/2,mul(w->woken,lim(breath*3/4,0,22000))));
@@ -1286,7 +1304,7 @@ static bg_frame pipe_tick(bg_wind *w){
     raw=lim(raw,-32767,32767);
     if(w->mod[BUZZ]>0)raw=buzzing_bridge(w,raw/2,0,w->mod[BUZZ])*2;
     raw=voice_body(w,voice,lim(raw,-32767,32767));
-    if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive)raw=acid(w,raw);
+    if(w->model==BG_TUBA&&(w->panel.beat||w->own_way.acid.on)&&w->panel_on&&w->panel.alive)raw=acid(w,raw);
     /* DC blocker, about 38 Hz; normalized headroom for the phase-only stereo path. */
     int32_t hp=lim(raw-w->dc_x+mul(w->dc_y,32686),-32767,32767);
     w->dc_x=raw;w->dc_y=hp;
@@ -1745,10 +1763,11 @@ static BG_COMPACT void interact(bg_wind *w){
         /* The lips of the soloist are tuned with MOUTH and held by the bore: at the far
          * ends, or blown softly, they let go of the note and beat against it. */
         if(m==BG_TRUMPET)bg_lip_set(&w->own_way.lip,(uint32_t)(step+bg_scale(step,w->mod[COLOR]/16)),8000+w->pressure/2,w->pressure/8);
-    }else if(m==BG_CONTRABASS){
-        const int32_t phase=bg_sine_q15(w->phase-2u*w->second);
+    }else if(m==BG_CONTRABASS||m==BG_TUBA){
+        const uint32_t sub=m==BG_TUBA?w->throat:w->second;
+        const int32_t phase=bg_sine_q15(w->phase-2u*sub);
         w->pull=bg_scale(phase,w->pressure/2)*112;
-        w->pull+=bg_scale(step,w->mod[BUZZ]/384);
+        if(m==BG_CONTRABASS)w->pull+=bg_scale(step,w->mod[BUZZ]/384);
     }else if(m==BG_VIOLIN||m==BG_VIOLA){
         /* Non-integer ratios near the octave. Different rates avoid a
          * common beat when several bowed voices share the same pitch. */

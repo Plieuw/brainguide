@@ -315,7 +315,7 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     if(jacks&BG_JACK_FM)p.sync=(int16_t)lim((int32_t)((int64_t)jack(c,BG_CAL_FM,BG_IN_FM_CV)*p.knob[BG_KNOB_BITE]/ALL/12),-20480,20480);
     p.timbre_amount=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,jacks&BG_JACK_TIMBRE?ALL:inside(w->model,0));
     p.morph_amount=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,jacks&BG_JACK_MORPH?ALL:inside(w->model,1));
-    p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
+    p.beat=trig!=0;p.patched=(uint8_t)((jacks&BG_JACK_TIMBRE?1u<<BG_KNOB_TIMBRE:0u)|(jacks&BG_JACK_MORPH?1u<<BG_KNOB_MORPH:0u)|(jacks&BG_JACK_FM?1u<<BG_KNOB_BITE:0u));
     /* LEVEL sets how hard the player leans, TRIG how hard each note is struck. */
     const int32_t lean=jacks&BG_JACK_LEVEL?leaned(jack(c,BG_CAL_LEVEL,BG_IN_LEVEL_CV)):4096;
     p.level=force((int32_t)((int64_t)lean*c->touch/4096));

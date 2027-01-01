@@ -56,6 +56,7 @@ int main(void){
         if(m==BG_TUBA){
             /* a1^2 / a2 is proportional to cos^2(theta), independent of
              * bandwidth. The two lowest formants must move in opposite directions. */
+            assert(w.throat);
             p.knob[BG_KNOB_TIMBRE]=0;play(420);
             const bg_resonator first=w.body[0],second=w.body[1];
             p.knob[BG_KNOB_TIMBRE]=32767;play(420);

@@ -72,6 +72,7 @@ typedef struct {
     int16_t level;
     int16_t sync;                       /* octaves Q12 for the synced oscillator, from the FM jack; see bg_wind_synced */
     uint8_t alive;                      /* the creature moves, see critter.h; 0 is the bare instrument */
+    uint8_t beat;                       /* there is a cable in TRIG: Anemone turns its silver box on */
 } bg_panel;
 #define BG_MODS 23u                      /* 16 inside the instrument, 7 around it */
 #define BG_NATURAL 23500
@@ -122,7 +123,7 @@ typedef struct {
     uint32_t link_phase,link_step;
     int32_t link_depth;
     bg_section section;
-    uint32_t gust,tremolo;
+    uint32_t throat,gust,tremolo;
     int32_t flex[2];
     int32_t pull,exchange;
     int32_t strike,stroke;

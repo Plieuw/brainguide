@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The silver box behind the didgeridoo: a saw as deep as the drone, four poles that
  * squelch, an envelope that opens them at every trigger, and accents. It has no clock of
- * its own: what comes in at TRIG is the rhythm, and without it the drone just lies there. */
+ * its own: what comes in at TRIG is the rhythm, and without a cable there is no box, only
+ * the didgeridoo. Between the triggers the drone goes on, for two and a half seconds after the last. */
 #ifndef BG_ACID_H
 #define BG_ACID_H
 #include "fixed.h"
@@ -10,9 +11,11 @@ typedef struct {
     int32_t g,g_goal,k,env;                 /* Q15, Q15, Q12, Q27 */
     int32_t loud;                           /* an accent pushes the output as well, Q10 */
     int32_t place,wide,bite;                /* where the filter rests and how far the envelope goes, octaves Q12; resonance Q12 */
+    uint16_t air;                           /* how long the drone goes on after a trigger, 1/6 ms */
+    int32_t on;                             /* 0 without a cable: then none of this is there */
     uint8_t hard,pace;
 } bg_acid;
-static inline void bg_acid_hit(bg_acid *a,int32_t force,int hard){a->env=lim(force,0,32767)<<12;a->hard=(uint8_t)hard;}
+static inline void bg_acid_hit(bg_acid *a,int32_t force,int hard){a->env=lim(force,0,32767)<<12;a->hard=(uint8_t)hard;a->air=15000;}
 /* Every eighth sample of 48 kHz. fall: 128 is a plain 85 ms, or 43 for an accent. */
 static inline void bg_acid_slow(bg_acid *a,uint32_t step,int32_t fall){
     a->env-=(a->env>>(a->hard?15:16))*fall;   /* an accent is higher and shorter */
