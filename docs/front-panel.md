@@ -205,8 +205,19 @@ At noon they are modest. The knob mutes them to the left and opens them to the r
 | Moth | A3 D4 F#4 A4 D5, as a viola d'amore | MORPH |
 | Mycelium | C4 D4 E4 G4 A4 | FM |
 
-The Fern shows them: two of its ten fronds hang on each of the five strings; they shake as far as that string
-swings, slower for the low ones, and light up with it. Play a D and the D fronds go.
+The display shows each of them, as far as it really swings (`bg_wind_string()`), slower for the
+low ones. Something of the animal answers to every string, in the way its kind does:
+
+| Model | What answers |
+| --- | --- |
+| Fern | Two of its ten fronds to each string, shaking and catching the light |
+| Neuron | Its own dendrites: what comes in runs from their tips to the cell |
+| Tree Rings | The wood of certain years, that waves and thickens as a soundboard does |
+| Roots | A part of the roots, that turns to the sound and puts out root hairs |
+| Cochlea | A place along the spiral, as in the ear: low near the top, high near the opening |
+| Feather | A fold of the throat pouch, which a pelican flutters at its own resonance |
+| Moth | A wing vein and some teeth of its feelers; before that an egg, the hairs of the caterpillar, or the pupa |
+| Mycelium | Threads that swing as strings and carry pulses |
 
 They stand outside every feedback path and are the first to stop when time runs short,
 before the reverb.

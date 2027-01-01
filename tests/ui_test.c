@@ -154,15 +154,25 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
-    /* Every frond of the fern hangs on a string nobody plays: it shakes when that one rings, and only then. */
-    for(unsigned k=0;k<5;++k){
-        bg_ui_input in={{0},{0},0,10,1,0,{0},0,0,0,0,0,0,{0}};unsigned moved[2]={0,0};
-        for(unsigned ring=0;ring<2;++ring){
-            bg_ui_init(&u);in.ring[k]=(uint16_t)(ring?1200:0);frames(&in,60);
-            for(unsigned i=0;i<60;++i){memcpy(keep[0],u.frame,1024);u.grown=30000;frames(&in,1);for(unsigned n=0;n<1024;++n)moved[ring]+=(unsigned)__builtin_popcount(keep[0][n]^u.frame[n]);}
-            assert(u.scene<=BG_UI_SEGMENTS);
+    /* Who has strings that nobody plays shows each of them: something of it shakes when that one rings, and only then. */
+    {
+        static const struct {uint8_t model,strings;uint16_t age;} who[]={{10,5,30000},{11,4,0},{12,4,30000},{13,4,0},{14,5,0},{15,4,0},{16,5,0},{16,5,20700},{16,5,33000},{16,5,50700},{19,5,0}};
+        for(unsigned m=0;m<sizeof who/sizeof who[0];++m){
+            printf("%s, dots that change more by a string:",bg_wind_info(who[m].model)->name);
+            static uint8_t film[60][1024];
+            for(unsigned k=0;k<=who[m].strings;++k){
+                bg_ui_input in={{0},{0},0,who[m].model,1,0,{0},0,0,0,0,0,0,{0}};unsigned more=0;
+                bg_ui_init(&u);if(k)in.ring[k-1u]=1200;frames(&in,60);
+                for(unsigned i=0;i<60;++i){
+                    u.grown=who[m].age;frames(&in,1);assert(u.scene<=BG_UI_SEGMENTS);
+                    if(!k)memcpy(film[i],u.frame,1024);
+                    else for(unsigned n=0;n<1024;++n)more+=(unsigned)__builtin_popcount(film[i][n]^u.frame[n]); /* against the same moment in silence */
+                }
+                if(k){printf(" %u",more/60);fflush(stdout);assert(more>60*12);}
+            }
+            puts("");
         }
-        printf("String %u: %u dots change at rest, %u when it rings\n",k,moved[0]/60,moved[1]/60);fflush(stdout);assert(moved[1]>moved[0]*2+600);
+        bg_ui_input in={{0},{0},0,0,1,0,{0},0,0,0,0,0,0,{40,40,40,40,40}};in.model=10;bg_ui_init(&u);frames(&in,60);for(unsigned k=0;k<5;++k)assert(!u.ring[k]); /* next to nothing is nothing */
     }
     /* What is rooted keeps its foot still, however LEVEL is moved. */
     {

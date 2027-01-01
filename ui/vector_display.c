@@ -292,6 +292,11 @@ static pt arm(const view *v,pt p,int32_t a,int32_t len,int32_t bend,int32_t wave
     }
     shade(v,e,2*N+3);curve(v,e,2*N+3,0,0);return p;
 }
+/* A string nobody plays, seen: how far it is off its rest at this place, if it swings size at
+ * its loudest. The low ones swing slower, and when it is still this is nothing. */
+static int32_t swing(const view *v,int32_t string,int32_t size,int32_t place){
+    return rs(size*v->u->ring[string]/100,(int32_t)((v->time*(260u+(uint32_t)string*50u))&65535u)-place);
+}
 /* ------------------------------------------------------- what breathes --- */
 /* The floor they stand on: its far edge, then pebbles that grow as they come near.
  * It never moves. */
@@ -655,14 +660,14 @@ static void chorus(const view *v){ /* Breath Prism: frogs sing with vocal folds 
 static void frond(const view *v,int32_t t,int32_t side,int32_t i){
     enum{N=18};pt p[N+1],hull[2*N+2];int32_t d[N+1],l[N+1];
     const int32_t open=during(t,210,470),wilt=during(t,830,970),size=(during(t,0,260)*94/100+6)*(100-during(t,960,1023))/100;
-    const int32_t own=i%5,ring=v->u->ring[own],beat=(int32_t)((v->time*(260u+(unsigned)own*50u))&65535u); /* the low strings swing slower */
+    const int32_t own=i%5,ring=v->u->ring[own];
     int32_t a=49152+side*(lim(t-130,-40,800)*13/2+rs(260+v->hit*6,(int32_t)v->a*4+i*9000));
     p[0]=(pt){CX+side*(6+t/8),POT+mag(i%4*14-20)};
     for(int32_t k=0;k<N;++k){
         const int32_t out=lim((open*13/10+12-k*100/N)*4,0,100),rolled=100-out;
         const int32_t step=(out*(51+v->h/12)+rolled*lim(72-k*3,20,62))/100*size/100;
         a+=side*(wilt*(k/2+1)+k*(21+t/13)+rs(k*12,(int32_t)v->a*3+i*7000)+(k>2?rolled*(5000+k*230+v->e*6-v->m*6)/100:0));
-        a+=rs(k*ring/4,beat-k*1300);
+        a+=swing(v,own,k*25,k*1300);
         p[k+1]=(pt){p[k].x+rc(step,a),p[k].y+rs(step,a)};d[k+1]=a;
         const int32_t shape=k<3?0:k<7?52+(k-3)*12:100-(k-7)*9;
         l[k+1]=shape*(190+v->t/2)/100*(out*94/100+6)/100*size/100*(100-wilt/3)/100;
@@ -706,9 +711,14 @@ static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
     skin(v,c,160,130+v->e/3,120,3,20,p);curve(v,p,20,1,0);arm(v,(pt){c.x+90,c.y+30},2200,170,0,0,0,56,16);
     for(int32_t i=0;i<7;++i){
         const int32_t a=14000+i*6200+rs(500,(int32_t)v->a*2+i*9000);const pt k={c.x+rc(112,a),c.y+rs(92,a)};
-        const pt j=arm(v,k,a,270+v->h/3,v->t*40,900,(int32_t)v->a*2+i*7000,40,13);
+        const int32_t own=i%4,in=v->u->ring[own];       /* each string speaks to its own dendrites */
+        const pt j=arm(v,k,a+swing(v,own,700,0),270+v->h/3,v->t*40,900,(int32_t)v->a*2+i*7000,40,13);
         for(int32_t s=-1;s<2;s+=2){const pt e=limb(v,j,a+s*(3200+v->t*14),250+v->m,s*2600,1200,(int32_t)v->a*3+i*5000,4,0);limb(v,e,a+s*6400,110+v->b/2,s*1500,900,(int32_t)v->a*3,2,0);
-            if(s>0)limb(v,e,a+s*900,120,-s*1500,900,(int32_t)v->a*3,2,1);}
+            if(s>0)limb(v,e,a+s*900,120,-s*1500,900,(int32_t)v->a*3,2,1);
+            if(in>12)for(int32_t n=0;n<2;++n){ /* and what they say runs from the tips to the cell, where it adds up */
+                const int32_t way=(int32_t)((v->time*(50u+(uint32_t)own*9u)+(uint32_t)(n*32768+i*9000+s*5000))&65535u)*200/65536;
+                round_(v,way<100?mid(e,j,way):mid(j,k,way-100),16+in/4,16+in/4,6,4,0);
+            }}
     }
     for(int32_t i=0;i<20;++i)p[i]=mid(p[i],c,9);
     shade(v,p,20);round_(v,c,58,50,12,3,0);bead(v,c); /* no seam: its arms are the cell */
@@ -719,27 +729,32 @@ static void rings_of_age(const view *v){ /* Cello: a cut through a tree, that gr
     for(int32_t j=-1;j<14;++j){ /* from the bark inwards; id stays with the ring */
         if(j>=0)at-=(40+(j?u->year[lim(j-1,0,8)]:u->calm/65)/4)*(j?1024:grow)/1024*(100+v->m/7)/100;
         if(at<26)break;
-        const int32_t id=j<0?4:u->lap-j+900,R=at+S(id*2500-(int32_t)v->a*6)*(8+v->e/6)/16384;pt p[30];
+        const int32_t id=j<0?4:u->lap-j+900,own=id&3,rung=j<1?0:u->ring[own],R=at+S(id*2500-(int32_t)v->a*6)*(8+v->e/6)/16384;pt p[30];
         for(int32_t i=0;i<30;++i){
             const int32_t a=i*TURN/30,d=a-6000,bark=j<0?i*7%3*18+10:0;
-            const int32_t knot=lim((C(d)-13500)*(80+v->t)/3000,0,999),k=R+knot*at/560+rs(6+at*(12+v->b/9)/250,a*3+id*900)+bark;
+            const int32_t knot=lim((C(d)-13500)*(80+v->t)/3000,0,999),k=R+knot*at/560+rs(6+at*(12+v->b/9)/250,a*3+id*900)+bark+(rung?rs(swing(v,own,lim(at/9,4,28),0),a*5):0);
             p[i]=(pt){c.x+rc(k*3/2,a),c.y+rs(k,a)};
         }
         if(j<0)shade(v,p,30);
-        if(j!=0||grow>300)curve(v,p,30,1,j<0||id%3==1?0:id%3?1:2);
+        if(j!=0||grow>300)curve(v,p,30,1,rung>12||j<0||id%3==1?0:id%3?1:2);
+        if(rung>25){for(int32_t i=0;i<30;++i)p[i]=mid(p[i],c,lim(1400/at,1,20));curve(v,p,30,1,rung>50?0:1);} /* the wood of some years sounds along, as in a soundboard */
     }
     for(int32_t i=0;i<3;++i){const int32_t a=i*21000+9000+v->t*20;const pt o={c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)};line(v,(pt){c.x+rc(100,a),c.y+rs(66,a)},o,0);line(v,(pt){c.x+rc(700,a-500),c.y+rs(470,a-500)},o,0);}
 }
-static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t open,int32_t seed,int32_t sway){
+static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t open,int32_t seed,int32_t sway,int32_t own){
+    a+=swing(v,own,depth>3?0:depth==3?2600:1300,depth*9000);         /* each string has a part of the roots, that turns to it and back */
     const pt q=limb(v,p,a,len,rs(3000,seed*7919),sway,(int32_t)v->a*2+seed*5000,3,depth>1?0:1);
     if(!depth)return;
-    branch(v,q,a-open-rs(1200,seed*4001),len*(70+seed%3*5)/100,depth-1,open,seed*3+1,sway);
-    branch(v,q,a+open+rs(1200,seed*6007),len*(74-seed%3*5)/100,depth-1,open,seed*3+2,sway);
+    branch(v,q,a-open-rs(1200,seed*4001),len*(70+seed%3*5)/100,depth-1,open,seed*3+1,sway,depth>3?(own*2)&3:own);
+    branch(v,q,a+open+rs(1200,seed*6007),len*(74-seed%3*5)/100,depth-1,open,seed*3+2,sway,depth>3?(own*2+1)&3:own);
+    if((depth==2||depth==3)&&v->u->ring[own]>12)for(int32_t i=1;i<4;++i){ /* and root hairs stand on it */
+        const pt m=mid(p,q,i*27);const int32_t w=16+v->u->ring[own]*(depth==3?34:20)/100;line(v,(pt){m.x-rs(w,a),m.y+rc(w,a)},(pt){m.x+rs(w,a),m.y-rc(w,a)},0);
+    }
 }
 static void roots(const view *v){ /* Contrabass: roots that look for depth */
     earth(v,10*PX,SOIL);
     for(int32_t x=0;x<16;++x){const int32_t y=150+rs(16,x*9000);line(v,(pt){x*137,y},(pt){x*137+137,150+rs(16,(x+1)*9000)},0);line(v,(pt){x*137+40,y},(pt){x*137+20+rs(20+v->b/4,x*7000+(int32_t)v->a*3),y-60-(x*29)%50-v->b/5},0);}
-    for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20);
+    for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20,i);
     for(int32_t i=0;i<9;++i)grain(v,(pt){100+(i*463)%1900,300+(i*271)%680});
 }
 static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ear */
@@ -783,9 +798,22 @@ static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ea
             line(v,mid(out,m,8),mid(out,m,lim(far*2,20,100)),1);
             if(far>34)line(v,m,mid(m,suture,80),2);
         }
-        const pt band=mid(out,suture,38+rs((v->e+10+v->b/4)/14,i*13000-a0*20)); /* a dark band goes round with it, and trembles */
+        int32_t here=0;for(int32_t k=0;k<5;++k){const int32_t far=mag(i-43+k*9);if(far<5)here+=swing(v,k,34*(5-far)/5,i*9000);}
+        const pt band=mid(out,suture,38+here+rs((v->e+10+v->b/4)/14,i*13000-a0*20)); /* a dark band goes round with it, and trembles */
         if(i)line(v,was,band,3);
         was=band;
+    }
+    /* Every note has its own place along the spiral, as in the ear: the low ones near the top. There it
+     * opens up, and the hairs that hear it stand in a row. */
+    for(int32_t k=0;k<5;++k){
+        const int32_t on=v->u->ring[k],c=43-k*9;if(on<13)continue;
+        pt patch[14];int32_t n=0;for(int32_t i=-3;i<4;++i)patch[n++]=mid(wall[c+i],wall[c+i+once],50-on*(16-i*i)/40);
+        for(int32_t i=3;i>-4;--i)patch[n++]=mid(wall[c+i],wall[c+i+once],50+on*(16-i*i)/40);
+        hide(v,patch,n);
+        for(int32_t i=-5;i<6;++i){
+            const pt o=mid(wall[c+(i-5)/2+2],wall[c+(i+6)/2-3+1],i&1?50:0),u=mid(wall[c+(i-5)/2+2+once],wall[c+(i+6)/2-2+once],i&1?50:0);
+            const int32_t tall=on*(36-i*i)/90,lean=swing(v,k,16,i*5000);line(v,mid(o,u,50-tall),mid(o,u,50+tall+lean),0);
+        }
     }
     pt edge[7];                                      /* the lip, thick and turned out */
     for(int32_t i=0;i<7;++i){const pt q=mid(in,lip,i*100/6);const int32_t out=rs(46+v->m/8,i*32768/6);edge[i]=(pt){q.x+out/3,q.y+out};}
@@ -800,6 +828,7 @@ static void pelican(const view *v){ /* Mandolin: a pelican on the water, in more
         beak={{-35,-91},{-62,-67},{-86,-45},{-90,-37},{-85,-28},{-76,-30},{-69,-36},{-46,-58},{-26,-78}},
         wing={{-8,-32},{4,-44},{24,-47},{48,-45},{72,-41},{90,-34},{68,-23},{42,-13},{18,-10},{0,-18}},wide={{-8,-32},{6,-52},{26,-72},{50,-88},{78,-98},{98,-96},{88,-74},{66,-48},{38,-24},{4,-16}},
         far_={{-20,-34},{-16,-46},{0,-52},{16,-53},{40,-48},{20,-42},{0,-38},{-10,-32}},away={{-24,-32},{-34,-50},{-50,-68},{-70,-86},{-88,-99},{-82,-76},{-62,-50},{-34,-30}};
+    const bg_ui *const u=v->u;
     /* Now and then it dips its bill, comes up with a fish in the bag, and swallows that. */
     const int32_t life_=life(v->u,0),dip=during(life_,560,640)*(100-during(life_,700,790))/100,got=during(life_,690,710)*(100-during(life_,900,990))/100,gulp=during(life_,890,990);
     const int32_t a=(int32_t)v->a,bob=rs(14+v->e/5,a*2),nod=rs(12+v->e/8,a*2+14000)-v->h/8,full=lim(70+v->e*2+v->hit/2+v->h/2+rs(12+v->e/6,a*6)+got,24,290),
@@ -818,9 +847,9 @@ static void pelican(const view *v){ /* Mandolin: a pelican on the water, in more
     for(int32_t i=0;i<4;++i){const pt c={h.x-90+i*22,h.y-760+i*34};line(v,c,(pt){c.x+64+ruff,c.y-26+i*16-ruff+rs(8,a*7+i*9000)},0);} /* a tuft at the back of its head */
     {   /* the bag: bare skin between the two thin bones of the lower jaw and the throat */
         const pt from={h.x-170,h.y-620},to={h.x-610,h.y-262+gape*3/2};
-        for(int32_t i=0;i<12;++i){const pt m=mid(from,to,i*100/11);const int32_t sag=rs(full,i<6?i*2730:16384+(i-6)*3277);q[i]=(pt){m.x+sag/2,m.y+sag};}
+        for(int32_t i=0;i<12;++i){const pt m=mid(from,to,i*100/11);int32_t sag=rs(full,i<6?i*2730:16384+(i-6)*3277);for(int32_t k=0;k<4;++k)sag+=sag*swing(v,k,44,i*9000)/100;q[i]=(pt){m.x+sag/2,m.y+sag};}
         inside(v,q,12,WET);curve(v,q,12,1,0);
-        for(int32_t k=1;k<3;++k){pt r[7];for(int32_t i=0;i<7;++i)r[i]=mid(mid(from,to,8+i*13),q[1+i*3/2],k*33+rs(6+v->b/12,i*16000-a*18));curve(v,r,7,0,1);} /* folds in it, that shiver */
+        for(int32_t k=0;k<4;++k){pt r[7];for(int32_t i=0;i<7;++i)r[i]=mid(mid(from,to,8+i*13),q[1+i*3/2],82-k*20+rs(3+v->b/16,i*16000-a*18)+swing(v,k,30,i*14000));if(k&1||u->ring[k]>12)curve(v,r,7,0,u->ring[k]>12?0:1);} /* folds in it, each on a string: it flutters its throat, as they do in the heat */
         if(got>20&&gulp<20){const pt f=mid(mid(from,to,45),q[5],52);const int32_t w=rs(10,a*40);apart(v);round_(v,f,88,34,10,1,0);line(v,(pt){f.x+80,f.y},(pt){f.x+136,f.y-34+w},0);line(v,(pt){f.x+80,f.y},(pt){f.x+136,f.y+34+w},0);line(v,(pt){f.x+136,f.y-34+w},(pt){f.x+136,f.y+34+w},0);}
     }
     form(v,q,beak,beak,0,9,h,100,100,0);                                                               /* long, flat, and wider where it is near, with a hook at the end */
@@ -849,12 +878,20 @@ static void imago(const view *v,int32_t open){ /* the moth, seen from above; its
         const pt c=w?(pt){CX+s*21*PX*flap/85*open/100,CY+15*PX*open/100}:(pt){CX+s*34*PX*flap/85*open/100,CY+(34*PX*v->m/900-15*PX)*open/100};
         for(int32_t i=0;i<11;++i)q[i]=mid(p[i],c,16);
         curve(v,q+2,8,0,1);
-        for(int32_t i=3;i<8;++i)line(v,mid(p[0],p[i],25),mid(p[0],p[i],80),2);
+        for(int32_t i=3;i<8;++i){ /* five veins, and each has its string: it shivers to it */
+            const int32_t own=i-3,on=v->u->ring[own];pt l=mid(p[0],p[i],25);
+            if(on<13)line(v,l,mid(p[0],p[i],80),2);
+            else for(int32_t k=1;k<6;++k){pt e=mid(p[0],p[i],25+k*12);e.y+=swing(v,own,38,k*11000);line(v,l,e,0);l=e;}
+        }
         round_(v,c,(84+v->t/3)*open/100,(70+v->t/3)*open/100,14,1,0);round_(v,c,(40+v->e/3)*open/100,(34+v->e/3)*open/100,10,0,0);bead(v,c); /* eye spots */
     }
     round_(v,(pt){CX,CY+130},50,220,16,1,0);round_(v,(pt){CX,CY-70},62,90,12,1,0);
     for(int32_t i=0;i<6;++i)line(v,(pt){CX-44,CY+30+i*46},(pt){CX+44,CY+30+i*46},i&1?1:0);
-    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*24,CY-150};pt l=r;for(int32_t i=1;i<9;++i){const pt q={r.x+s*(i*22+i*i*(2+v->b/60)),r.y-i*34+i*i*2};line(v,l,q,0);line(v,q,(pt){q.x+s*30,q.y+20},1);l=q;}}
+    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*24,CY-150};pt l=r;for(int32_t i=1;i<11;++i){ /* it hears with its feelers: a comb, and every string has its own teeth, the low ones at the foot */
+        const int32_t own=(i-1)/2,on=v->u->ring[own],w=34+(i<6?i*5:(11-i)*5)+on/3,d=swing(v,own,26,i*5000);
+        const pt q={r.x+s*(i*26+i*i*(2+v->b/60))+d/2,r.y-i*36+i*i*2+d/3};line(v,l,q,0);
+        line(v,q,(pt){q.x+s*w,q.y+w*2/3+d},on>12?0:1);line(v,q,(pt){q.x-s*w*2/3,q.y-w*2/3+d},on>12?0:1);l=q;
+    }}
 }
 static void moth(const view *v0){ /* Viola: egg, caterpillar, pupa, moth, and off it goes */
     view w=*v0;const view *const v=&w;const int32_t t=life(v->u,760),a=(int32_t)v->a;
@@ -866,17 +903,17 @@ static void moth(const view *v0){ /* Viola: egg, caterpillar, pupa, moth, and of
         const int32_t l=(420+v->h)*(100-eaten*7/10)/100;pt leaf[9];
         for(int32_t i=0;i<9;++i){const int32_t k=i<5?i:8-i;leaf[i]=(pt){1150+l*k/4,y+10-k*26+(i<5?-1:1)*rs(120+v->t/2,k*8192)};}
         inside(q,leaf,9,ROUND);curve(q,leaf,9,1,0);line(q,leaf[0],leaf[4],3);
-        if(t<130){const int32_t hatch=during(t,90,130);for(int32_t i=0;i<9;++i){const pt e={1260+i%3*62+(i/3&1)*30+rs(4+v->b/12+v->hit/8,a*9+i*9000),y-36-i/3*30-i%3*10};round_(q,e,(30+v->e/8)*(100-hatch*(i!=4))/100,(26+v->b/12)*(100-hatch*(i!=4))/100,8,1,0);}}
+        if(t<130){const int32_t hatch=during(t,90,130);for(int32_t i=0;i<9;++i){const pt e={1260+i%3*62+(i/3&1)*30+rs(4+v->b/12+v->hit/8,a*9+i*9000)+swing(v,i%5,36,i*9000),y-36-i/3*30-i%3*10};round_(q,e,(30+v->e/8)*(100-hatch*(i!=4))/100,(26+v->b/12)*(100-hatch*(i!=4))/100,8,1,0);}}
         else if(t<420){ /* it loops along: the back goes up, and then the front goes on */
             const int32_t g=during(t,130,380)*(100-during(t,400,420))/100,r=20+g*(50+v->h/8)/100,x0=1150-r*6,hump=rs(r*3/2+v->e+v->hit,a*12)+r*3/2;
             for(int32_t i=10;i>=0;--i){
                 const int32_t x=x0+(5-i)*(r*5/4-hump/10)+rs(10+v->b/6,i*9000+a*9),c=rs(hump,i*3277);const pt b={x,y-r+10-c};
                 if(i<3||i>7)for(int32_t k=0;k<2;++k)line(q,(pt){b.x-8+k*16,b.y+r-8},(pt){b.x-14+k*22,b.y+r+14},0);
-                round_(q,b,r*(i==0||i==10?80:100)/100,r,10,1,0);if(i&&g>30)for(int32_t k=-1;k<2;++k)line(q,(pt){b.x+k*r/2,b.y-r+6},(pt){b.x+k*r*3/4+rs(8,a*12+i*7000),b.y-r-20-v->t/8},1); /* hairs */
+                round_(q,b,r*(i==0||i==10?80:100)/100,r,10,1,0);if(i&&g>30)for(int32_t k=-1;k<2;++k){const int32_t own=i%5,on=v->u->ring[own];line(q,(pt){b.x+k*r/2,b.y-r+6},(pt){b.x+k*r*3/4+rs(8,a*12+i*7000)+swing(v,own,40,k*3000),b.y-r-20-v->t/8-on*2/5},on>12?0:1);} /* the hairs it hears with */
                 if(!i)eye(q,(pt){b.x+r/2,b.y-r/4-8},6);
             }
         }else if(t<640){ /* the pupa hangs by its tail, and wriggles when it hears you */
-            const int32_t g=during(t,420,450),sway=rs(30+v->e+v->hit*2+v->b/3,a*6),len=(250+v->h/2)*g/100,wide=(84+v->t/4)*g/100;pt p[14];
+            const int32_t g=during(t,420,450),sway=rs(30+v->e+v->hit*2+v->b/3,a*6)+swing(v,0,90,0)+swing(v,1,80,0)+swing(v,2,70,0)+swing(v,3,60,0)+swing(v,4,50,0),len=(250+v->h/2)*g/100,wide=(84+v->t/4)*g/100;pt p[14];
             #define ON(X,Y) (pt){CX+(X)+sway*(Y)/360,y+26+(Y)}
             for(int32_t i=0;i<14;++i){const int32_t k=i<7?i:13-i;p[i]=ON((i<7?-1:1)*rs(wide,2200+k*k*700+k*600),len*k/6);}
             line(q,(pt){CX-20,y+20},p[0],0);inside(q,p,14,CHITIN);curve(q,p,14,1,0);
@@ -943,10 +980,11 @@ static void mycelium(const view *v){ /* Gravity Harp: threads under the forest *
     static const uint8_t tie[17][2]={{0,1},{0,2},{1,2},{1,3},{2,4},{2,5},{3,5},{3,7},{4,5},{4,6},{5,7},{5,6},{6,8},{7,8},{7,9},{8,9},{8,10}};pt p[11];
     for(int32_t i=0;i<11;++i)p[i]=(pt){CX+at[i][0]*PX*(100+v->h/4)/100+rs(26,(int32_t)v->a*2+i*7000),CY+at[i][1]*PX+rs(26+v->e/2,(int32_t)v->a*3+i*11000)};
     for(int32_t k=0;k<17;++k){
-        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;
+        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t own=k%5,on=v->u->ring[own],run=(int32_t)((v->time*(60u+(uint32_t)own*10u)+(uint32_t)k*9001u)&65535u)*11/65536,hum=swing(v,own,120,0); /* a thread is a string, and carries word of it */
+        const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;
         for(int32_t i=1;i<=10;++i){
-            pt q=mid(a,b,i*10);const int32_t sag=rs(60+v->m*2/3,i*3277),s=k&1?1:-1;q.y+=sag*s;q.x+=rs(20+v->t/4,i*13000+k*5000)*(i<10);
-            line(v,l,q,k%3==2?1:0);if(i==pulse)round_(v,q,16+v->e/5+v->hit/5,16+v->e/5+v->hit/5,6,1,0);
+            pt q=mid(a,b,i*10);const int32_t sag=rs(60+v->m*2/3,i*3277),s=k&1?1:-1;q.y+=sag*s+hum*S(i*3277)/16384;q.x+=rs(20+v->t/4,i*13000+k*5000)*(i<10);
+            line(v,l,q,k%3==2&&on<13?1:0);if(on>12&&i==run)round_(v,q,18+on/4,18+on/4,6,4,0);if(i==pulse)round_(v,q,16+v->e/5+v->hit/5,16+v->e/5+v->hit/5,6,1,0);
             if(i==4||i==7)limb(v,q,(s>0?16384:49152)+k*1500,100+v->t/2+v->b/2,2600,900,(int32_t)v->a*2+k*4000,3,1);
             l=q;
         }
