@@ -141,7 +141,7 @@ int main(void){
         ++travellers;printf("%s: %u rounds, %u turns, %u pixels at least\n",bg_wind_info(m)->name,rounds,turns,fewest);
         spinners+=turns>1;assert(rounds>0&&fewest>12);
     }
-    assert(travellers==12&&spinners==12);
+    assert(travellers==11&&spinners==11);
     for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
     /* Grey: a big round body has light and dark sides and much in between; louder is lighter. */
     {

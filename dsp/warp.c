@@ -24,7 +24,7 @@ static int32_t fit(uint64_t q12){ /* octaves that do not fit fold back */
 }
 void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT],const bg_gill *gill,int32_t turn){
     const int32_t feed=amount[BG_W_FEED],x=mag(feed);
-    const int32_t wet=lim(x*3/2,0,29500);
+    const int32_t wet=lim(x*(gill->kind==BG_GILL_GATE?12:3)/2,0,gill->kind==BG_GILL_GATE?32767:29500);
     if(!wet&&!w->running)return;
     if(!w->running){bg_warp_clear(w);w->running=1;w->open=gill->rest;if(gill->kind>=BG_GILL_ECHO)bg_silence(w->late_line,w->late_line+BG_WARP_ECHO);}
     w->gill=gill;w->note=step;w->turn=turn;
@@ -125,7 +125,7 @@ __attribute__((noinline)) static int32_t key(bg_warp *w,int32_t x){
 }
 /* A state variable filter: low and band are kept 64 times as large. */
 __attribute__((noinline)) static int32_t sieve(bg_warp *w,int32_t x){
-    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:kind==BG_GILL_GATE?60000:32767+13500;
+    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:kind==BG_GILL_GATE?8200:32767+13500;
     w->near+=fast(w->band,w->cut);
     const int32_t damp=(int32_t)(((int64_t)w->band*q)>>15),high=x*64-w->near-damp;
     w->band=lim(w->band+fast(high,w->cut),-8000000,8000000);w->near=lim(w->near,-4000000,4000000);
@@ -185,7 +185,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         w->wet+=(w->wet_goal-w->wet)/16+(w->wet_goal>w->wet)-(w->wet_goal<w->wet);
         if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;w->shown=0;return;}
         if(w->gill->kind)breathe(w);
-        w->stay=32767-w->wet*7/8;w->raise=4096+fast(w->lift-4096,w->wet);
+        w->stay=32767-(w->gill->kind==BG_GILL_GATE?w->wet:w->wet*7/8);w->raise=4096+fast(w->lift-4096,w->wet);
     }
     /* A small change glides. For a larger one the new length fades in, or the loops
      * would sweep like a tape at every turn of a knob. */
@@ -206,6 +206,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     int32_t a=moved?elsewhere(w,PLACE(w->length[0])):heads(w,w->a,PLACE(w->length[0])),b=tap(w->b,w->at,w->length[1]);
     if(w->cross){a+=fast((moved?elsewhere(w,PLACE(w->next[0])):heads(w,w->a,PLACE(w->next[0])))-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
     #undef PLACE
+    if(organ==BG_GILL_GATE)a+=dry;                      /* the instrument itself goes through as well */
     if(organ==BG_GILL_KEY)a=key(w,a);
     else if(organ&&organ<=BG_GILL_HIGH)a=sieve(w,a);
     if(creased){(void)folded(w,a);if(w->crease){if(w->crest.lift>4096)w->crest.lift=4096;a=bg_crest_fold(&w->crest,a);}} /* never more than came in */
@@ -213,7 +214,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
     int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
-    int32_t in=fast(dry,32767-mag(w->feed)*3/5);
+    int32_t in=organ==BG_GILL_GATE?0:fast(dry,32767-mag(w->feed)*3/5);
     if(organ>=BG_GILL_ECHO){ /* the echo takes its share of what comes back, so the sum is the same */
         const int32_t old=organ==BG_GILL_BUCKET?handed(w):again(w),part=fast(g,w->echo);g-=part;in+=fast(old,part);
     }

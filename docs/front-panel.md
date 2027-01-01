@@ -332,7 +332,8 @@ the clock changes the echo bends in pitch. A full bucket clips softly.
 
 Sunflower has a low-pass gate: a lamp and a cell that sees it. A stroke lights the lamp, and
 loudness and highs fall together as the cell forgets the light, fast at first and then slower.
-MORPH (Swell) leaves the lamp glowing.
+The whole gong goes through it, not only the way back, and it resonates: 12 dB where it cuts
+off, so every stroke sweeps down over the partials. MORPH (Swell) leaves the lamp glowing.
 
 At noon the network is silent, and so is the gill. `make gill-test` measures each.
 
@@ -475,7 +476,7 @@ the latest. The same holds for the space when MODEL is pressed again.
 
 ### Creatures that move
 
-Out on one side, in on the other: Stentor and Jellyfish rise and Lamprey sinks;
+Out on one side, in on the other: Jellyfish rises and Lamprey sinks;
 Diatom, Moth, Amoeba and Manta cross at a slant; Earthworm, Fishbone, Tortoise and
 Beetle go straight across, slowly, head first except Beetle when it pushes a ball: half a minute or so to come round. Louder playing hurries them. Every ten
 seconds or so Moth, Manta and Fishbone roll right round on their axis. Diatom, Amoeba,
@@ -501,10 +502,15 @@ hats that dances, and a bar that bends up when it is hit and hops twice more.
 Everything has depth and moves in it the way its kind does (`stance()` and `deep()` in
 `ui/vector_display.c`): the moth's wings hinge at its body, the manta's flap in a wave and
 it banks, the fish beats its tail towards you and away, the lamprey turns its funnel of a
-mouth about, the jellyfish tips over and shows its underside, Stentor spins about its
+mouth about, the jellyfish tips over and shows its underside, Stentor turns about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
 rock with every step, Beetle walks backwards on six stepping legs and rolls its ball with the hind ones one time in three, and otherwise walks after its head without a ball, an arm of the amoeba lifts, the heart wrings itself out,
 Paramecium goes in a corkscrew, and the tadpoles come up for air.
+
+Stentor is a drop of pond water seen close by. It has taken hold, as it does to eat, and you
+look down into its funnel. The crown of cilia makes two whirls that bring bacteria and small
+algae to its mouth. Behind it lies a thread of Spirogyra with its green ribbon, a second Stentor
+stands further off, a Closterium hangs about and a slipper animalcule swims by.
 
 Cochlea walks away from you: it comes in large at the front, crawls slantwise into the distance,
 turns right round there and comes back past you, along its own shining trail. A minute and a half at

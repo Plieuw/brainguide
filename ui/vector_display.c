@@ -37,7 +37,7 @@ static pt bent(const bg_ui *u,pt p){
  * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
 #define FLOOR (59*PX)
 static unsigned fixed(unsigned model){
-    return model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+    return model==0u||model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
 }
 /* Animals have depth, and move in it the way their kind does. Every point of the picture
  * gets its distance from what the body is: a hinged wing, a tail that beats, a domed
@@ -204,7 +204,7 @@ static int32_t heading(unsigned model,uint32_t time){
 }
 #define STAYS {0,0,0,0}
 static const gait gaits[BG_ALL_MODELS]={
-    {8,0,-1,0},{8,-1,0,0},{8,0,-1,0},STAYS,{6,1,1,3},STAYS,{14,1,0,0},STAYS,{8,0,1,3},STAYS,
+    STAYS,{8,-1,0,0},{8,0,-1,0},STAYS,{6,1,1,3},STAYS,{14,1,0,0},STAYS,{8,0,1,3},STAYS,
     STAYS,STAYS,STAYS,STAYS,STAYS,STAYS,{17,1,-1,2},{3,-1,1,3},STAYS,STAYS,
     STAYS,{17,-1,0,1},{5,1,0,3},STAYS,STAYS,STAYS,STAYS,{15,1,-1,2},{17,-1,0,0},STAYS};
 static uint32_t round_of(const gait *g){return (g->across?ACROSS:DOWN)*STRIDE;}
@@ -288,26 +288,78 @@ static void ground(const view *v,int32_t seed){
         if(i%3)grain(v,(pt){x,y});else line(v,(pt){x-w,y},(pt){x+w,y},0);
     }
 }
-static void stentor(const view *v){ /* Trumpet: the trumpet animalcule */
-    enum{K=14};pt side[2][K],all[2*K];const int32_t rise=60-v->hit*27/100,bell=310+v->h*13/10+v->e*2+v->g,lean=rs(90+v->m/2,(int32_t)v->a*2);
+/* One trumpet animalcule, size in percent; the one you look at shows what is inside it.
+ * Returns the middle of its mouth, and how wide that is in *w. */
+static pt trumpet(const view *v,pt foot,int32_t size,int32_t *w,int near_){
+    enum{K=14};pt side[2][K],all[2*K],axis[K];
+    const int32_t rise=(62-v->hit*27/100)*size/100,bell=((near_?390:300)+v->h*11/10+v->e+v->g)*size/100,lean=(rs(70+v->m/2,(int32_t)v->a*2+foot.x*9)+v->m)*size/100;
     for(int32_t i=0;i<K;++i){
-        const int32_t y=985-i*rise,w=22+v->hit/3+bell*i*i*i/(K*K*K)+rs(10+v->t/12,i*7000-(int32_t)v->a*9)*(i>2),x=CX-120+lean*i*i/(K*K);
-        side[0][i]=all[i]=(pt){x-w,y+i*3};side[1][i]=all[2*K-1-i]=(pt){x+w,y-i*3};
+        const int32_t wide=(22+v->hit/3)*size/100+bell*i*i*i/(K*K*K)+(near_&&i>2?rs(9+v->t/12,i*7000-(int32_t)v->a*9):0);
+        axis[i]=(pt){foot.x+lean*i*i/(K*K),foot.y-i*rise};
+        side[0][i]=all[i]=(pt){axis[i].x-wide,axis[i].y+i*3};side[1][i]=all[2*K-1-i]=(pt){axis[i].x+wide,axis[i].y-i*3};
     }
     body(v,all,2*K,0);
-    for(int32_t k=0;k<8;++k){ /* it turns about its length as it swims, stripes and all */
-        const int32_t round=k*8192+(int32_t)v->a*3;if(C(round)<0)continue;
-        pt p[K];for(int32_t i=0;i<K;++i)p[i]=mid(side[0][i],side[1][i],50+S(round+i*500)/330);
-        curve(v,p+3,K-3,0,k&1?2:1);
+    for(int32_t k=0;k<(near_?8:4);++k){ /* stripes from foot to rim, and it turns about its length */
+        const int32_t round=k*(near_?8192:16384)+(int32_t)v->a*2;if(C(round)<0)continue;
+        pt q[K];for(int32_t i=0;i<K;++i)q[i]=mid(side[0][i],side[1][i],50+S(round+i*500)/330);
+        curve(v,q+3,K-3,0,k&1?2:1);
     }
-    const pt l=side[0][K-1],r=side[1][K-1],c=mid(l,r,50);const int32_t w=(r.x-l.x)/2;
-    pt lip[24];for(int32_t i=0;i<24;++i)lip[i]=oval(c,w,56+v->b/8+rs(34+v->e/4,(int32_t)v->a*2+12000),i*TURN/24);
-    body(v,lip,24,0);
-    for(int32_t i=0;i<24;++i){ /* the crown of cilia beats in a wave */
-        const int32_t a=i*TURN/24,beat=S(a*2-(int32_t)v->a*14)*(30+v->t/5)/16384;
-        line(v,lip[i],(pt){lip[i].x+rc(40+v->b/4,a)+beat,lip[i].y-70-v->hit/2-v->e/3+rs(24,a)},0);
+    const pt l=side[0][K-1],r=side[1][K-1],c=mid(l,r,50);*w=(r.x-l.x)/2;
+    if(near_){
+        for(int32_t i=5;i<10;++i)round_(v,(pt){axis[i].x-(i-3)*9,axis[i].y},20+i*2,rise/3,8,2,0);   /* its nucleus is a string of beads */
+        const int32_t full=v->a*3u&65535u,r0=20+(full<56000?full/1000:(65535-full)/170);             /* this bladder fills slowly, and empties at once */
+        round_(v,(pt){axis[11].x-*w*4/10,axis[11].y+20},r0,r0,12,2,0);
+        for(int32_t i=0;i<2;++i){const pt f={axis[9+i].x+*w*(1+i)/9+30,axis[9+i].y+rs(16,(int32_t)v->a+i*20000)};round_(v,f,26,24,8,2,0);grain(v,f);} /* what it ate */
     }
-    for(int32_t i=0;i<5;++i)round_(v,(pt){CX-120+lean*(5+i)*(5+i)/196,985-(5+i)*rise},26,20,8,1,0); /* a string of nuclei */
+    enum{N=32};const int32_t n=near_?N:14,ry=(near_?104:56)*size/100+v->b/5+rs(20+v->e/5,(int32_t)v->a*2+12000);
+    pt lip[N];for(int32_t i=0;i<n;++i)lip[i]=oval(c,*w,ry,i*TURN/n);
+    if(near_)inside(v,lip,n,HOLLOW);else shade(v,lip,n);
+    curve(v,lip,n,1,0);
+    if(near_){ /* the rim winds down into the mouth, which lies to one side */
+        pt q[12];for(int32_t i=0;i<12;++i)q[i]=oval((pt){c.x+i**w/40,c.y+i},*w*(86-i*6)/100,ry*(80-i*5)/100,i*5000+20000);
+        curve(v,q,12,0,1);round_(v,(pt){c.x+*w*3/10,c.y+12},*w*2/10,ry*4/10,12,2,0);
+    }
+    for(int32_t i=0;i<n;++i){ /* the crown of cilia beats in a wave */
+        const int32_t a=i*TURN/n,beat=S(a*3-(int32_t)v->a*14)*(26+v->t/5)/16384;
+        line(v,lip[i],(pt){lip[i].x+(rc(56+v->b/4,a)+beat)*size/100,lip[i].y+(rs(34,a)-44-v->hit/2-v->e/3-beat/3)*size/100},0);
+    }
+    return c;
+}
+/* Trumpet: a drop of pond water, close by. The trumpet animalcule has taken hold, as it does to
+ * eat, and its crown draws in whatever floats by: down in the middle, out along the rim, and round. */
+static void stentor(const view *v){
+    const int32_t a=(int32_t)v->a;int32_t w;
+    { /* a thread of Spirogyra: cells end to end, a green ribbon wound in each */
+        enum{N=6};const int32_t R=58;pt at[N+1],all[2*N+2];
+        for(int32_t i=0;i<=N;++i)at[i]=(pt){i*370-80,660+i*48+rs(20,i*8000+a)};
+        for(int32_t i=0;i<=N;++i){all[i]=(pt){at[i].x,at[i].y-R};all[2*N+1-i]=(pt){at[i].x,at[i].y+R};}
+        hide(v,all,2*N+2);curve(v,all,2*N+2,1,0);
+        for(int32_t i=0;i<N;++i){
+            const pt p=at[i],q=at[i+1];line(v,all[i],all[2*N+1-i],0);
+            pt was={p.x+10,p.y};for(int32_t k=1;k<7;++k){const pt m=mid(p,q,k*16),now={m.x,m.y+rs(R-22,k*16384)};line(v,was,now,k&1?0:1);was=now;}
+        }
+    }
+    (void)trumpet(v,(pt){1790,1090},46,&w,0);                                       /* another, further off */
+    { /* a slipper animalcule passes, screwing itself along */
+        const int32_t x=(int32_t)(v->a*2u/3u&65535u)*2700/65536-320,y=500+rs(50,a*3);pt p[14];
+        for(int32_t i=0;i<14;++i){const int32_t t=i*TURN/14;p[i]=(pt){x+rc(150,t),y+rs(C(t)>0?40:56,t)-rc(26,a*3)*C(t)/16384};}
+        body(v,p,14,0);round_(v,(pt){x-50,y+rs(20,a*6)},18,18,8,2,0);
+        for(int32_t i=0;i<14;i+=2)line(v,p[i],(pt){p[i].x-26+rs(14,i*9000-a*16),p[i].y+(p[i].y<y?-26:26)},1);
+    }
+    { /* Closterium, a green sickle, hangs about */
+        const int32_t x=230,y=230+rs(30,a),r=-2600+rs(2400,a);pt p[16];
+        for(int32_t i=0;i<16;++i){const int32_t k=i<8?i*2-7:23-i*2,h=(49-k*k)*(i<8?46:12)/49;p[i]=(pt){x+k*27,y+k*k*2-h+k*27*S(r)/16384};}
+        body(v,p,16,0);for(int32_t i=-1;i<2;++i)grain(v,(pt){x+i*54,y-26+i*i*9+i*54*S(r)/16384});
+    }
+    /* What floats near the crown goes round in two whirls. The one in front hides it. */
+    const int32_t top=1120-(62-v->hit*27/100)*13,rim=390+v->h*11/10+v->e+v->g,mx=1000;
+    for(int32_t i=0;i<22;++i){
+        const int32_t s=i&1?1:-1,R=90+(i*53)%230,t=s*(i*15013-a*(7-R/80)),cx=mx+s*(rim+R*9/10+20),cy=top-30+(i%5)*26;
+        const pt p={cx+rc(R,t),cy+rs(R*3/4,t)},q={cx+rc(R,t+s*(700+v->e*12)),cy+rs(R*3/4,t+s*(700+v->e*12))};
+        if(i%6==5){round_(v,p,26,24,8,1,0);line(v,p,(pt){p.x+(q.x-p.x)*2,p.y+(q.y-p.y)*2},0);}          /* green, with a whip */
+        else line(v,p,q,0);                                                                            /* bacteria */
+    }
+    (void)trumpet(v,(pt){mx,1120},100,&w,1);
 }
 static void worm(const view *v){ /* Trombone: a worm that reaches and gathers */
     enum{K=26};pt up[K],dn[K];int32_t x=150;
