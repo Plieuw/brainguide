@@ -9,6 +9,7 @@
 #include "fold.h"
 #define BG_WARP_LINE 4096u
 #define BG_WARP_STAGES 6u
+#define BG_WARP_BUCKETS 2048u
 #define BG_WARP_ECHO 4096u   /* at a quarter of the network rate: a third of a second */
 /* How the parts are wired. Two of them have no all-pass at all in the loop. */
 enum { BG_WARP_SPRING,   /* one line behind six stretched all-passes: chirps, bent partials */
@@ -29,14 +30,16 @@ enum { BG_GILL_NONE,
        BG_GILL_LOW,      /* lets the lows through, up to a place that moves */
        BG_GILL_BAND,     /* favours one region */
        BG_GILL_KEY,      /* Sallen and Key: a low-pass that screams, with diodes in its own way back */
+       BG_GILL_GATE,     /* a lamp and a cell that sees it: what a stroke lights gets through, loudness and highs together */
        BG_GILL_HIGH,     /* lets the highs through */
        BG_GILL_SPLIT,    /* read at two places: a comb that slides over the partials */
        BG_GILL_WOW,      /* the length of the loop sways, as under water */
-       BG_GILL_ECHO };   /* comes back once more, much later */
+       BG_GILL_ECHO,     /* comes back once more, much later */
+       BG_GILL_BUCKET }; /* the same, but handed on from bucket to bucket on a clock: slow is long and dark */
 typedef struct {
     uint8_t kind,knob;                  /* which knob opens or closes it as well */
     int16_t low,high;                   /* filters: octaves above the note, Q8. SPLIT and WOW: high is the
-                                         * largest part of the loop, Q15. ECHO: ms, and how much, Q15 */
+                                         * largest part of the loop, Q15. ECHO and BUCKET: ms, and how much, Q15 */
     int16_t rest,follow,sway,turn;      /* how open: by itself, by loudness, by its own swing, by the knob; Q15 */
     uint16_t rate;                      /* of that swing, thousandths of a hertz */
 } bg_gill;
@@ -48,7 +51,7 @@ typedef struct {
     int32_t heard,made,lift;                  /* loudness before and after, and what makes them equal (Q12) */
     uint32_t grain;
     int32_t held,stay,raise,late[2][4];
-    uint16_t at;
+    uint16_t at,bucket;
     uint8_t kind,stretch,running,half;
     const bg_gill *gill;
     uint32_t note,swing;

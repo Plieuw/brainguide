@@ -295,10 +295,10 @@ that climb or sink, FM drives the instrument from inside.
 
 ### Gills
 
-Sixteen creatures that leave the processor time for it have one organ in the way
+Seventeen creatures that leave the processor time for it have one organ in the way
 back of this network. Every round trip passes it. It moves with loudness, by itself
 and with one knob, and gives nothing extra, so the loop stays as safe as it was. The
-drawing of nine of them shows how far it is open.
+drawing of ten of them shows how far it is open.
 
 | Model | Organ | Knob | In the drawing |
 | --- | --- | --- | --- |
@@ -307,7 +307,7 @@ drawing of nine of them shows how far it is open.
 | Jellyfish | Loop length sways, as under water | TIMBRE | the bell pumps |
 | Anemone | Low-pass on a slow swell | MORPH | |
 | Diatom | Band-pass, two to four octaves up | TIMBRE | |
-| Xylem | Echo, 310 ms | MORPH | small drops follow each drop |
+| Xylem | Bucket brigade, 310 ms, see below | MORPH | small drops follow each drop |
 | Paramecium | Low-pass | TIMBRE | the groove to its mouth |
 | Tadpoles | Quick, thin comb | TIMBRE | the tails |
 | Lamprey | Sallen-Key low-pass that screams, see below | FM | the mouth opens |
@@ -316,6 +316,7 @@ drawing of nine of them shows how far it is open.
 | Tortoise | Hollow band-pass | HARMONICS | |
 | Flytrap | Low-pass that closes when loud | TIMBRE | the trap |
 | Toadstool | Loop length sways, and lingers | MORPH | |
+| Sunflower | Low-pass gate, see below | MORPH | light on the seeds |
 | Beetle | High-pass that lifts | MORPH | the wing cases |
 | Tendril | Echo, 142 ms | HARMONICS | |
 
@@ -324,6 +325,14 @@ Japanese synthesizer: two resistors, two capacitors, and the first capacitor sta
 output instead of on the ground. Two diodes clip what it gets back. So it rings hard on soft
 sounds and growls on loud ones. FM (Snarl) opens it and turns up the resonance, from hardly
 any to just below singing by itself; playing louder opens it too.
+
+Xylem hands its echo on through 2048 buckets on a clock (`handed()`), as sap goes from cell to
+cell. MORPH (Puff) sets the clock: slow is long and dark, fast is short and bright, and while
+the clock changes the echo bends in pitch. A full bucket clips softly.
+
+Sunflower has a low-pass gate: a lamp and a cell that sees it. A stroke lights the lamp, and
+loudness and highs fall together as the cell forgets the light, fast at first and then slower.
+MORPH (Swell) leaves the lamp glowing.
 
 At noon the network is silent, and so is the gill. `make gill-test` measures each.
 

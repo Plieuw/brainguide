@@ -61,6 +61,7 @@ SECTIONS {
              *(.text.key .text.key.*)
              *(.text.folded .text.folded.*)
              *(.text.again .text.again.*)
+             *(.text.handed .text.handed.*)
              *(.text.radiation_vector .text.radiation_vector.*)
              *(.text.read_port .text.read_port.*)
              *(.text.coefficients .text.coefficients.*)

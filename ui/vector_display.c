@@ -947,7 +947,7 @@ static void sunflower(const view *v){ /* Tam tam: seeds in their spirals */
     for(int32_t i=2;i<116;++i){ /* the ripe ones stand at the edge, the young ones in the middle; the light comes from the left */
         int32_t root=8;while(root*root<i*256)root+=4;
         const int32_t a=i*turn,h=rim(v,a,root*2)/3,r=root*(166+v->h/4)/100*(100+h/3)/100;
-        const pt p={c.x+rc(r*14/10,a),c.y+rs(r,a)};if(i<30+v->hit/3||p.x-c.x+p.y-c.y>230)grain(v,p);else line(v,p,(pt){p.x+PX,p.y+(p.x-c.x+p.y-c.y<-60?PX:0)},0);
+        const pt p={c.x+rc(r*14/10,a),c.y+rs(r,a)};if(i<30+v->hit/3||p.x-c.x+p.y-c.y>230)grain(v,p);else line(v,p,(pt){p.x+PX,p.y+(p.x-c.x+p.y-c.y<-60+v->g*2?PX:0)},0);
     }
 }
 static void manta(const view *v){ /* Steel Sheet: a manta ray on the wing */

@@ -59,5 +59,5 @@ int main(void){
         for(int n=0;n<N;++n)(void)bg_wind_tick(&w);
         assert(!w.warp.running&&!bg_wind_gill(&w));
     }
-    assert(organs==16u);puts("Gill tests passed.");
+    assert(organs==17u);puts("Gill tests passed.");
 }

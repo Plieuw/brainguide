@@ -26,7 +26,7 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     const int32_t feed=amount[BG_W_FEED],x=mag(feed);
     const int32_t wet=lim(x*3/2,0,29500);
     if(!wet&&!w->running)return;
-    if(!w->running){bg_warp_clear(w);w->running=1;w->open=gill->rest;if(gill->kind==BG_GILL_ECHO)bg_silence(w->late_line,w->late_line+BG_WARP_ECHO);}
+    if(!w->running){bg_warp_clear(w);w->running=1;w->open=gill->rest;if(gill->kind>=BG_GILL_ECHO)bg_silence(w->late_line,w->late_line+BG_WARP_ECHO);}
     w->gill=gill;w->note=step;w->turn=turn;
     w->wet_goal=wet;
     w->kind=(uint8_t)kind;w->stretch=(uint8_t)lim((int32_t)stretch,1,15);
@@ -85,16 +85,27 @@ static int32_t stage(bg_warp *w,unsigned n,int32_t x,int32_t c){
 static BG_SELDOM void breathe(bg_warp *w){
     const bg_gill *const g=w->gill;
     w->swing+=(uint32_t)g->rate*1432u;       /* 2^32 / 3000 Hz / 1000 */
-    const int32_t goal=lim(g->rest+fast(lim(w->size*2,0,32767),g->follow)+fast(bg_sine_q15(w->swing),g->sway)+fast(w->turn,g->turn),0,32767);
-    w->open+=(goal-w->open)/64;
+    int32_t loud=w->size*2;
+    if(g->kind==BG_GILL_GATE){ /* only what is louder than just before lights the lamp */
+        w->heard_echo+=(w->heard-w->heard_echo)/256+(w->heard>w->heard_echo);
+        loud=(w->heard-w->heard_echo)*6;
+    }
+    const int32_t goal=lim(g->rest+fast(lim(loud,0,32767),g->follow)+fast(bg_sine_q15(w->swing),g->sway)+fast(w->turn,g->turn),0,32767);
+    /* The cell sees light at once, and forgets it fast at first and then slower and slower. */
+    if(g->kind==BG_GILL_GATE)w->open+=goal>w->open?(goal-w->open)/4:fast((goal-w->open)/90,w->open*7/8+4096);
+    else w->open+=(goal-w->open)/(g->kind==BG_GILL_BUCKET?400:64); /* a clock does not jump */
     int32_t shown=(w->open-g->rest)*2;
     if(g->kind<=BG_GILL_HIGH){
         /* Twice the sine of half the angle, which a straight line will do for. */
         const uint64_t at=((uint64_t)w->note*(uint32_t)pow2(16*(g->low+(g->high-g->low)*w->open/32767)))>>12;
         const uint64_t cut=(at*25736u)>>28;     /* 2 pi, Q12, of a turn in 2^32 to Q15 */
         w->cut=cut>27000u?27000:(int32_t)cut;
-    }else if(g->kind==BG_GILL_ECHO){
-        w->echo_goal=fast(g->high,w->open);shown=w->heard_echo*4;
+        if(g->kind==BG_GILL_GATE)w->apart=32767-fast(32767-w->open,32767-w->open);
+    }else if(g->kind>=BG_GILL_ECHO){
+        if(g->kind==BG_GILL_BUCKET){ /* buckets a step, Q16: four octaves from shut to open */
+            w->cut=(int32_t)((65536u*BG_WARP_BUCKETS/48u/(uint32_t)g->low*(uint32_t)pow2(shown/4))>>12);w->echo_goal=g->high;
+        }else w->echo_goal=fast(g->high,w->open);
+        shown=w->heard_echo*4;
         w->heard_echo-=w->heard_echo/256+(w->heard_echo>0);
     }else w->apart=g->kind==BG_GILL_SPLIT?fast(g->high,w->open):fast(g->high,lim(shown,-32767,32767));
     w->shown=fast(lim(shown,-32767,32767),lim(w->wet*2,0,32767));
@@ -114,10 +125,11 @@ __attribute__((noinline)) static int32_t key(bg_warp *w,int32_t x){
 }
 /* A state variable filter: low and band are kept 64 times as large. */
 __attribute__((noinline)) static int32_t sieve(bg_warp *w,int32_t x){
-    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:32767+13500;
+    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:kind==BG_GILL_GATE?60000:32767+13500;
     w->near+=fast(w->band,w->cut);
     const int32_t damp=(int32_t)(((int64_t)w->band*q)>>15),high=x*64-w->near-damp;
     w->band=lim(w->band+fast(high,w->cut),-8000000,8000000);w->near=lim(w->near,-4000000,4000000);
+    if(kind==BG_GILL_GATE)return fast(w->near/64,w->apart);
     return kind==BG_GILL_LOW?w->near/64:kind==BG_GILL_HIGH?high/64:(x+3*(damp/64))/4;
 }
 /* The first line, read where the organ wants it. */
@@ -135,6 +147,24 @@ __attribute__((noinline)) static int32_t again(bg_warp *w){
     w->echo+=(w->echo_goal-w->echo)/512;
     return now;
 }
+/* A bucket brigade. On every tick of its clock each bucket empties into the next; here the
+ * place moves instead of the water. A full bucket spills a little. One pole before it and
+ * one behind it keep the clock itself out, and go along with it. */
+__attribute__((noinline)) static int32_t handed(bg_warp *w){
+    const int32_t c=lim(w->cut*9/8,0,30000);
+    w->quarter+=fast(w->a[(w->at-1u)&MASK]*16-w->quarter,c);
+    w->near+=w->cut;
+    if(w->near>65535){
+        w->near-=65536;
+        int16_t *const cell=&w->late_line[w->bucket++&(BG_WARP_BUCKETS-1u)];
+        const int32_t x=lim(w->quarter/16,-32767,32767);
+        w->apart=*cell;*cell=(int16_t)(x-fast(fast(x,x),x)/3);
+        const int32_t far=mag(w->apart);if(far>w->heard_echo)w->heard_echo=far;
+    }
+    w->band+=fast(w->apart*16-w->band,c);
+    w->echo+=(w->echo_goal-w->echo)/512;
+    return w->band/16;
+}
 static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no standing offset */
     w->low[i]+=fast(x-w->low[i],27500);
     w->dc[i]+=(w->low[i]*64-w->dc[i])/1024;
@@ -145,7 +175,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     if(!(w->at&15u)){
         /* Whatever the knobs do to the sound, it stays about as loud. Only while
          * the instrument plays: what rings on afterwards may fade. */
-        const int32_t want=w->heard>aim?w->heard:aim;
+        const int32_t want=w->gill->kind==BG_GILL_GATE?fast(w->heard,w->apart):w->heard>aim?w->heard:aim; /* a gate may close */
         if(want>1200&&w->made>50){
             const int32_t goal=lim((int32_t)((int64_t)want*4096/w->made),1500,32000);
             w->lift+=(goal-w->lift)/(goal>w->lift?256:32);
@@ -184,8 +214,8 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
     int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
     int32_t in=fast(dry,32767-mag(w->feed)*3/5);
-    if(organ==BG_GILL_ECHO){ /* the echo takes its share of what comes back, so the sum is the same */
-        const int32_t old=again(w),part=fast(g,w->echo);g-=part;in+=fast(old,part);
+    if(organ>=BG_GILL_ECHO){ /* the echo takes its share of what comes back, so the sum is the same */
+        const int32_t old=organ==BG_GILL_BUCKET?handed(w):again(w),part=fast(g,w->echo);g-=part;in+=fast(old,part);
     }
     const int32_t turn=fast(a,w->fold);
     int32_t left,right;
