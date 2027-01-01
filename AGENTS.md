@@ -4,7 +4,7 @@ For oscillator and control work, see the [GUIDE-0.29 audio path review](docs/opt
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.40-96K`.
+the owner says so. Version string `GUIDE-0.41-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -293,6 +293,9 @@ never is: the owner heard it go too soon. Hold BANK to read the load.
 
 ## Traps already met
 
+- Since 0.41 the copy of `.sound` from which `start.S` fills ITCM lies at 0x24020000 (SPARE), and the
+  reverb (`.axi`) goes right over it after that. So never read `__sound_load` after start-up, keep
+  the ITCM copy before the clearing of `.bss`, and do not add a restart that skips the loader.
 - The loader leaves interrupts on (it runs USB). `start.S` switches them all off
   before `cpsie i`; without that the first one lands in `fault`: silence. SINE
   never enables interrupts, so SINE working says nothing about this.

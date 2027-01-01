@@ -88,6 +88,20 @@ static void pond_test(void){
     unsigned least=999,most=0,laps=0,was=u.grown;
     for(int i=0;i<2400;++i){live(&in,1);if(u.scene<least)least=u.scene;if(u.scene>most)most=u.scene;laps+=u.grown<was;was=u.grown;}
     assert(laps>0&&least<80&&most>250);
+    /* Ten live a whole life, at any setting of the knobs, and it goes round. */
+    unsigned lives=0;
+    for(unsigned m=0;m<BG_ALL_MODELS;++m){
+        bg_ui_input a={0};a.model=(uint8_t)m;bg_ui_init(&u);frames(&a,200);if(!u.grown||m==7u)continue;
+        ++lives;static uint8_t at[4][1024];
+        for(int k=-1;k<2;++k)for(unsigned loud=0;loud<2;++loud)for(unsigned i=0;i<128;++i){
+            for(unsigned n=0;n<4;++n)a.knob[n]=(int16_t)(k*32767);
+            a.energy=loud?16384:2000;if(!i)frames(&a,30);
+            u.grown=(uint16_t)(i*512u);live(&a,1);if(!k&&loud&&i%32u==0)memcpy(at[i/32u],u.frame,1024);
+        }
+        for(unsigned i=0;i<4;++i)for(unsigned j=0;j<i;++j)assert(differ(at[i],at[j])>90);
+        bg_ui_init(&u);a.energy=0;frames(&a,300);const unsigned calm=u.grown;bg_ui_init(&u);a.energy=12000;frames(&a,300);assert(u.grown>calm*3u);
+    }
+    assert(lives==10);
     in.model=BG_PANFLUTE;frames(&in,1);in.model=BG_TRANSVERSE_FLUTE;frames(&in,1);assert(u.grown<200);
 }
 int main(void){
@@ -147,7 +161,7 @@ int main(void){
             bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0,0,0,0};
             bg_ui_init(&u);frames(&in,70);memcpy(keep[0],u.frame,1024);unsigned on=0,off=0;
             for(unsigned i=0;i<400;++i){
-                in.energy=(uint16_t)(i%40<20?16000:0);in.effort=(int16_t)((int)(i*5000%65534)-32767);frames(&in,1);
+                in.energy=(uint16_t)(i%40<20?16000:0);in.effort=(int16_t)((int)(i*5000%65534)-32767);u.grown=0;frames(&in,1); /* of this age */
                 for(unsigned y=foot[r].y;y<foot[r].y+(unsigned)foot[r].h;++y)for(unsigned x=foot[r].x;x<foot[r].x+(unsigned)foot[r].w;++x){
                     const unsigned n=y/8*128+x,b=y%8;on+=(keep[0][n]>>b)&1u;off+=((keep[0][n]^u.frame[n])>>b)&1u;
                 }
@@ -168,7 +182,7 @@ int main(void){
         }
         if(!rounds)continue;
         ++travellers;printf("%s: %u rounds, %u turns, %u pixels at least\n",bg_wind_info(m)->name,rounds,turns,fewest);
-        spinners+=turns>1;assert(rounds>0&&fewest>12);
+        spinners+=turns>1;assert(rounds>0&&fewest>(m==16u?3u:12u)); /* a moth flies off at the end */
     }
     assert(travellers==11&&spinners==11);
     for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
@@ -177,7 +191,8 @@ int main(void){
         unsigned quiet=0,loud=0,shades=0;uint8_t had[65]={0};
         for(int k=0;k<2;++k){
             bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0,0,0,0};
-            bg_ui_init(&u);frames(&in,90);*(k?&loud:&quiet)=lit(u.frame);
+            bg_ui_init(&u);for(int i=0;i<90;++i){u.grown=0;frames(&in,1);} /* at the same age */
+            *(k?&loud:&quiet)=lit(u.frame);
             for(unsigned y=1;y<7;++y)for(unsigned x=2;x<14;++x){unsigned n=0;for(unsigned i=0;i<8;++i)for(unsigned b=0;b<8;++b)n+=(u.frame[y*128+x*8+i]>>b)&1u;had[n]=1;}
         }
         for(unsigned i=1;i<50;++i)shades+=had[i];

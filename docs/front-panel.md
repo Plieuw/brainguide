@@ -585,6 +585,27 @@ caps and tendril hardly move, and swell over seconds. The sunflower takes a day 
 the sun and turn back; here that day lasts nine minutes, however loud it is. The flytrap is
 slow until something touches it.
 
+### A whole life
+
+Ten models live a life while you look (`lifetime` and `life()` in `ui/vector_display.c`): one round in one
+to fourteen minutes in silence, about six times as fast when played loud, and a stroke helps. MORPH is where
+in that life you are. None of it reaches the sound.
+
+| Model | Its life |
+|---|---|
+| Fern | comes up rolled, uncurls, withers, and makes room for the next |
+| Tree Rings | a ring a year, wide if it was played a lot |
+| Feather | dips its bill, comes up with a fish in the bag, and swallows that |
+| Moth | egg, caterpillar on a leaf, pupa, moth, and off it goes |
+| Amoeba | flows round its meal, digests it, and leaves the rest behind |
+| Mitosis | one cell becomes two; one goes its way, the other grows and does it again |
+| Flytrap | one fly in a round sits down inside; the trap stays shut until it is digested |
+| Dandelion | bud, flower, clock, and the seeds let go |
+| Toadstool | the family comes up in turn, and sinks back |
+| Sunflower | the petals fall, the ripe seeds go, and new petals come |
+
+Tadpoles have their own clock: how loud it is decides how far they get.
+
 ### Who goes along
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,

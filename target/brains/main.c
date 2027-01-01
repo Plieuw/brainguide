@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.40-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.41-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -550,7 +550,7 @@ static int opening(uint32_t ms){
 /* The error screen, from whatever state the program is in. frame: what the
  * processor put on the stack, or zero. Stays until the power goes. */
 #ifndef HOST
-uint8_t bg_crash_stack[2048] __attribute__((aligned(8),section(".bss.crash")));
+uint8_t bg_crash_stack[2048] __attribute__((aligned(8),section(".bss.axi.crash")));
 #endif
 static void crash(unsigned code,const uint32_t *frame,unsigned detail){
 #ifndef HOST

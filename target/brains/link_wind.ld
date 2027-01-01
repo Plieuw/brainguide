@@ -3,9 +3,12 @@
  * AXI memory, which the DMA can reach; everything else and the stack in DTCM,
  * which answers without waiting. What plays in every block runs from ITCM, which
  * does not wait either and needs no cache: drawing can no longer push the sound out
- * of it. start.S copies it there. A name that is missing here only runs slower. AXI stays within the 256 KB proven by the loader. */
+ * of it. start.S copies it there before anything else. The copy it came from (SPARE) is of no
+ * use after that, so the reverb starts right behind .text and goes over it. A reset loads the
+ * whole program again. A name that is missing here only runs slower. AXI stays within the 256 KB proven by the loader. */
 ENTRY(reset)
-MEMORY { AXI (rwx) : ORIGIN = 0x24000000, LENGTH = 0x3FFF0
+MEMORY { AXI (rwx) : ORIGIN = 0x24000000, LENGTH = 0x20000
+         SPARE (r)  : ORIGIN = 0x24020000, LENGTH = 0x1FFE0
          ITCM (rx)  : ORIGIN = 0x00000020, LENGTH = 0xFFE0
          DTCM (rw) : ORIGIN = 0x20000000, LENGTH = 0x20000 }
 SECTIONS {
@@ -75,16 +78,18 @@ SECTIONS {
              *(.text.grid_bend .text.grid_bend.*)
              *(.text.grid_pull .text.grid_pull.*)
              *(.text.jet .text.jet.*)
-             . = ALIGN(8); __sound_end = .; } > ITCM AT> AXI
+             *(.text.section_tick .text.section_tick.*)
+             *(.text.macro_goals .text.macro_goals.*)
+             . = ALIGN(8); __sound_end = .; } > ITCM AT> SPARE
   __sound_load = LOADADDR(.sound);
   .text : { . = ALIGN(8); *(.text*) *(.rodata*) *(.data*)
             . = ALIGN(4); } > AXI
-  .axi (NOLOAD) : { . = ALIGN(32); __bss_start = .;
-                    *(.bss.axi*) . = ALIGN(4); __bss_end = .; } > AXI
+  .axi ALIGN(ADDR(.text) + SIZEOF(.text), 32) (NOLOAD) : { __bss_start = .;
+                    *(.bss.axi*) . = ALIGN(4); __bss_end = .; }
   .bss (NOLOAD) : { *(.bss*) *(COMMON) . = ALIGN(4); __fast_end = .; } > DTCM
   /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) *(.comment*) *(.note*) }
   __stack_top = 0x20020000;
-  ASSERT(LOADADDR(.text) + SIZEOF(.text) <= 0x2403FFE0, "program record too large")
+  ASSERT(LOADADDR(.sound) + SIZEOF(.sound) <= 0x2403FFE0, "program record too large")
   ASSERT(__bss_end <= 0x2403FFF0, "BSS exceeds reserved application region")
   ASSERT(__fast_end <= 0x2001C000, "too little room for the stack")
 }

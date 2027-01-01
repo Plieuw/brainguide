@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops","no-tree-loop-im","no-move-loop-invariants","no-schedule-insns2") /* room for the sound */
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops") /* room for the sound */
 #include "splash.h"
 #include "canvas.h"
 #include "guests.h"
