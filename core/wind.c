@@ -2007,6 +2007,25 @@ static void panel_tick(bg_wind *w){
     /* What was let go must die: nothing goes back into a string or a skin then. */
     if(!w->gate&&bg_wind_struck(w->model))amounts[BG_W_BACK]=0;
     bg_warp_set(&w->warp,worlds[w->model].kind,worlds[w->model].stretch,worlds[w->model].ratio,w->step*2u,amounts,&gills[w->model],bg_wind_knob_value(w,gills[w->model].knob));
+    /* Q6 extra gain on the return to the physical model. Keep the new
+     * Stentor and the attack-driven skins conservative. See model order in wind.h. */
+    static const uint8_t drive[BG_ALL_MODELS]={
+         4, 8,10,16, 5, 8,10, 7,14,12,
+         8,11,13,20,16, 9,18,14,22,24,
+         3, 4, 5, 6, 8, 9,10,20, 6,16
+    };
+    const unsigned m=w->model;
+    int32_t gain=drive[m];
+    /* The bridge and the harp share their remaining headroom with
+     * sympathetic strings. Section voices compete with the leading voice. */
+    if(m==BG_GRAVITY_HARP||m==BG_MANDOLIN||m==BG_SITAR)
+        gain-=lim(w->exchange/2048,0,gain/2);
+    if(w->section.active)gain-=gain*w->section.mix/98304;
+    if(m==BG_CONTRABASS||m==BG_TUBA||m==BG_VIOLA)
+        gain+=lim(w->effort/4096,0,6);
+    w->warp.drive=(uint8_t)gain;
+    w->warp.soft=(uint8_t)(m==BG_BRASS_REED||m==BG_SINGING_BOWL||
+        m==BG_STEEL_SHEET||m==BG_GRAVITY_HARP||m==BG_COIL);
     const bg_crease *const crease=&creases[w->model];
     if(crease->kind){
         const int32_t x=bg_wind_knob_value(w,crease->knob),far=w->thrift>1u?0:x<0?mul(-x,crease->left):mul(x,crease->right);

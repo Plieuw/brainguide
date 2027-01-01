@@ -178,6 +178,26 @@ static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no s
     w->dc[i]+=(w->low[i]*64-w->dc[i])/1024;
     return (int16_t)lim(w->low[i]-w->dc[i]/64,-32767,32767);
 }
+/* Odd, monotone return curve. Q14 round(16384*tanh(i/16)), linear
+ * interpolation to four times the knee. No division in the audio path. */
+static int32_t shape_return(int32_t x,int32_t extra,unsigned soft){
+    static const uint16_t curve[65]={
+        0,1023,2037,3036,4013,4960,5871,6743,7571,8353,
+        9087,9771,10406,10993,11533,12027,12478,12888,13260,13595,
+        13898,14171,14415,14634,14830,15005,15161,15300,15423,15533,
+        15631,15718,15795,15863,15923,15977,16024,16066,16103,16136,
+        16165,16190,16213,16233,16251,16266,16280,16292,16303,16312,
+        16321,16328,16335,16341,16346,16350,16354,16358,16361,16363,
+        16366,16368,16370,16372,16373,
+    };
+    const int32_t a=mag(x);
+    const int32_t y=(a+(a*extra+32768)/65536)<<soft;
+    const int32_t i=y>>10;
+    int32_t out=curve[64];
+    if(i<64)out=curve[i]+((curve[i+1]-curve[i])*(y&1023)+512)/1024;
+    out=(out+(int32_t)soft)>>soft;
+    return x<0?-out:out;
+}
 /* One step of the network. */
 static void net(bg_warp *w,int32_t dry,int32_t aim){
     if(!(w->at&15u)){
@@ -264,7 +284,9 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     for(unsigned k=0;k<3u;++k){w->late[0][k]=w->late[0][k+1u];w->late[1][k]=w->late[1][k+1u];}
     w->late[0][3]=left;w->late[1][3]=right;
     const int32_t room=lim(36000-w->size*2,0,32767);
-    w->returned=lim(fast(fast(left,w->back),room),-32767,32767);
+    const int32_t back=lim(fast(fast(left,w->back),room),-32767,32767);
+    /* Let the existing back slew and energy follower withdraw the boost. */
+    w->returned=w->drive?shape_return(back,fast(mag(w->back),room)*w->drive/32,w->soft):back;
 }
 void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
     if(!w->running)return;

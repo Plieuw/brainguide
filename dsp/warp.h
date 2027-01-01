@@ -54,6 +54,7 @@ typedef struct {
     int32_t held,stay,raise,late[2][4];
     uint16_t at,bucket;
     uint8_t kind,stretch,running,half;
+    uint8_t drive,soft; /* extra return gain Q6, knee = 16384 >> soft */
     const bg_gill *gill;
     uint32_t note,swing;
     int32_t open,turn,cut,key_gain,near,band,apart,echo,echo_goal,quarter,heard_echo;
