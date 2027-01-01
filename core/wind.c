@@ -324,6 +324,17 @@ static const open_set *open_strings(unsigned model){
     }
 }
 int32_t bg_wind_sympathy(const bg_wind *w){return w->open.count?w->open.goal:0;}
+/* How far string i swings now, wherever it is in its swing, from where it was the last two
+ * times: their sum over the cosine of half the step and their difference over the sine. */
+BG_SELDOM int32_t bg_wind_string(const bg_wind *w,unsigned i){
+    if(i>=w->open.count)return 0;
+    const bg_resonator *r=&w->open.string[i];
+    const int64_t one=INT64_C(1)<<29,c=r->a1/2,s=((int64_t)r->y1+r->y2)>>14,d=((int64_t)r->y1-r->y2)>>10;
+    if(c>=one||c<=-one)return 0;
+    const int64_t square=(s*s<<28)/(one+c)+(d*d<<20)/(one-c);
+    int64_t x=0;for(int64_t b=32768;b;b/=2)if((x+b)*(x+b)<=square)x+=b;
+    return lim(mul((int32_t)lim((int32_t)x,0,32767),w->open.depth)*4,0,32767);
+}
 /* Folds inside one cycle of the note (dsp/fold.h), for who has the time and gains a
  * voice of its own by it: every kind, place and knob was measured (tools/bench overlap).
  * In front of the network the instrument itself folds; inside it every echo is folded

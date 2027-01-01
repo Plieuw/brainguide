@@ -26,7 +26,7 @@ static unsigned leaks(const uint8_t *alone,const uint8_t *over){
 static void solid_(void){
     static uint8_t alone[1024],over[1024],work[2048];
     for(unsigned m=0;m<BG_ALL_MODELS;++m)for(int i=0;i<4;++i){
-        const bg_ui_input in={{(int16_t)(i*9000-14000),(int16_t)(14000-i*9000),9000,0},{0},(uint16_t)(i*5000),(uint8_t)m,2,0,{0},0,0,0,0,0,0};
+        const bg_ui_input in={{(int16_t)(i*9000-14000),(int16_t)(14000-i*9000),9000,0},{0},(uint16_t)(i*5000),(uint8_t)m,2,0,{0},0,0,0,0,0,0,{0}};
         for(int k=0;k<2;++k){
             bg_ui_init(&u);u.time=(uint32_t)i*7777u;for(int j=0;j<90;++j){u.path=u.spin=0;bg_ui_begin(&u,&in,33);if(j==89&&k)memset(u.frame,255,1024);while(bg_ui_raster(&u,32)){}}
             memcpy(k?over:alone,u.frame,1024);
@@ -40,7 +40,7 @@ static void solid_(void){
         assert(lit(alone)>5&&!leaks(alone,over));
     }
     /* The beetle has a ball one time, and then it has not. */
-    const bg_ui_input in={{0},{0},5000,28,2,0,{0},0,0,0,0,0,0};static uint8_t with[1024];
+    const bg_ui_input in={{0},{0},5000,28,2,0,{0},0,0,0,0,0,0,{0}};static uint8_t with[1024];
     for(unsigned lap=0;lap<4u;++lap){
         bg_ui_init(&u);for(int j=0;j<60;++j){u.path=u.spin=0;u.lap=(uint8_t)lap;bg_ui_begin(&u,&in,33);while(bg_ui_raster(&u,32)){}}
         if(!lap)memcpy(with,u.frame,1024);
@@ -52,7 +52,7 @@ static void solid_(void){
 static int patient(unsigned m){return m==10u||m==12u||m==13u||m==17u||m==18u||m==19u||m==25u||m==26u||m==29u;}
 /* Everything lives at its own pace, whatever is played: angle units a second. */
 static uint32_t lived(unsigned m,uint16_t energy){
-    bg_ui_input in={{0},{0},energy,(uint8_t)m,1,0,{0},0,0,0,0,0,0};bg_ui_init(&u);frames(&in,60);
+    bg_ui_input in={{0},{0},energy,(uint8_t)m,1,0,{0},0,0,0,0,0,0,{0}};bg_ui_init(&u);frames(&in,60);
     const uint32_t was=u.turn;frames(&in,300);return (u.turn-was)*10u/99u;
 }
 static void pace_(void){
@@ -62,7 +62,7 @@ static void pace_(void){
     { /* a hit shuts the flytrap within a tenth of a second or two; the sunflower does not look up */
         static uint8_t open_[1024];unsigned d[2];
         for(int k=0;k<2;++k){
-            bg_ui_input in={{0},{0},0,(uint8_t)(k?26:23),1,0,{0},0,0,0,0,0,0};bg_ui_init(&u);frames(&in,90);memcpy(open_,u.frame,1024);
+            bg_ui_input in={{0},{0},0,(uint8_t)(k?26:23),1,0,{0},0,0,0,0,0,0,{0}};bg_ui_init(&u);frames(&in,90);memcpy(open_,u.frame,1024);
             in.energy=16000;frames(&in,3);d[k]=differ(open_,u.frame);
         }
         printf("After a hit: flytrap %u pixels, sunflower %u\n",d[0],d[1]);assert(d[0]>300u&&d[0]>2u*d[1]);
@@ -109,7 +109,7 @@ int main(void){
     solid_();pace_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0};
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0,{0}};
         bg_ui_init(&u);frames(&in,1);
         assert(u.label==5&&u.count>u.scene);          /* model name first */
         frames(&in,60);assert(!u.label_ms&&u.count==u.scene);
@@ -123,7 +123,7 @@ int main(void){
         }
         assert(d>60);if(d<moved)moved=d;
         for(unsigned k=0;k<4;++k){                    /* each knob reshapes the scene */
-            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0},b=a;static uint8_t plain[1024];
+            bg_ui_input a={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0,{0}},b=a;static uint8_t plain[1024];
             b.knob[k]=b.dial[k]=26000;
             bg_ui_init(&u);frames(&a,75);memcpy(plain,u.frame,1024);
             bg_ui_init(&u);frames(&a,1);frames(&b,1);assert(u.label==k&&u.label_ms);frames(&b,73);
@@ -154,11 +154,21 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
+    /* Every frond of the fern hangs on a string nobody plays: it shakes when that one rings, and only then. */
+    for(unsigned k=0;k<5;++k){
+        bg_ui_input in={{0},{0},0,10,1,0,{0},0,0,0,0,0,0,{0}};unsigned moved[2]={0,0};
+        for(unsigned ring=0;ring<2;++ring){
+            bg_ui_init(&u);in.ring[k]=(uint16_t)(ring?1200:0);frames(&in,60);
+            for(unsigned i=0;i<60;++i){memcpy(keep[0],u.frame,1024);u.grown=30000;frames(&in,1);for(unsigned n=0;n<1024;++n)moved[ring]+=(unsigned)__builtin_popcount(keep[0][n]^u.frame[n]);}
+            assert(u.scene<=BG_UI_SEGMENTS);
+        }
+        printf("String %u: %u dots change at rest, %u when it rings\n",k,moved[0]/60,moved[1]/60);fflush(stdout);assert(moved[1]>moved[0]*2+600);
+    }
     /* What is rooted keeps its foot still, however LEVEL is moved. */
     {
-        static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,61,48,3},{10,48,58,12,3},{13,0,9,128,1},{23,54,58,18,3},{24,59,61,10,2},{25,46,61,12,3},{29,14,26,6,16}};
+        static const struct {uint8_t model,x,y,w,h;} foot[]={{3,40,61,48,3},{10,80,54,12,10},{13,0,9,128,1},{23,54,58,18,3},{24,59,61,10,2},{25,46,61,12,3},{29,14,26,6,16}};
         for(unsigned r=0;r<sizeof foot/sizeof foot[0];++r){
-            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0,0,0,0};
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},0,foot[r].model,1,0,{0,0,0,0},0,0,0,0,0,0,{0}};
             bg_ui_init(&u);frames(&in,70);memcpy(keep[0],u.frame,1024);unsigned on=0,off=0;
             for(unsigned i=0;i<400;++i){
                 in.energy=(uint16_t)(i%40<20?16000:0);in.effort=(int16_t)((int)(i*5000%65534)-32767);u.grown=0;frames(&in,1); /* of this age */
@@ -173,7 +183,7 @@ int main(void){
     /* Whoever can move goes round and is never quite gone; the rest stays put. */
     unsigned travellers=0,spinners=0;roam=1;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
-        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0};unsigned fewest=9999,rounds=0,turns=0;
+        bg_ui_input in={{0,0,0,0},{0,0,0,0,0},4000,(uint8_t)m,1,0,{0,0,0,0},0,0,0,0,0,0,{0}};unsigned fewest=9999,rounds=0,turns=0;
         bg_ui_init(&u);frames(&in,60);
         for(unsigned i=0;i<6000;++i){
             const uint32_t was=u.path,then=u.spin;frames(&in,1);
@@ -190,7 +200,7 @@ int main(void){
     {
         unsigned quiet=0,loud=0,shades=0;uint8_t had[65]={0};
         for(int k=0;k<2;++k){
-            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0,0,0,0};
+            bg_ui_input in={{0,0,0,0},{0,0,0,0,0},(uint16_t)(k?14000:0),18,1,0,{0,0,0,0},0,0,0,0,0,0,{0}};
             bg_ui_init(&u);for(int i=0;i<90;++i){u.grown=0;frames(&in,1);} /* at the same age */
             *(k?&loud:&quiet)=lit(u.frame);
             for(unsigned y=1;y<7;++y)for(unsigned x=2;x<14;++x){unsigned n=0;for(unsigned i=0;i<8;++i)for(unsigned b=0;b<8;++b)n+=(u.frame[y*128+x*8+i]>>b)&1u;had[n]=1;}

@@ -42,5 +42,16 @@ int main(void){
         const uint32_t turn=w.open.turn;for(int i=0;i<64;++i)(void)bg_wind_tick(&w);assert(w.open.turn==turn); /* it costs nothing then */
     }
     assert(have==8);
+    /* What the display sees of them: the string whose note is played, and only that one, until it has died away. */
+    static const struct {uint32_t f;unsigned i;} play[3]={{146832,2},{195998,3},{246942,4}}; /* D3 G3 B3 */
+    for(unsigned k=0;k<3;++k){
+        bg_panel p;bg_panel_center(&p);assert(bg_wind_init(&w,RATE)&&bg_wind_select(&w,BG_GUITAR));bg_wind_panel(&w,&p);
+        assert(bg_wind_note(&w,play[k].f));for(int i=0;i<RATE/3;++i)(void)bg_wind_tick(&w);
+        for(unsigned i=0;i<5;++i)if(i!=play[k].i)assert(bg_wind_string(&w,play[k].i)>2*bg_wind_string(&w,i));
+        assert(bg_wind_string(&w,play[k].i)>500&&bg_wind_string(&w,play[k].i)<32767&&!bg_wind_string(&w,5));
+        /* It is how far it swings, not where it happens to be. */
+        int32_t least=1<<20,most=0;for(int i=0;i<1400;++i){(void)bg_wind_tick(&w);const int32_t v=bg_wind_string(&w,play[k].i);if(v<least)least=v;if(v>most)most=v;}
+        printf("string %u swings %d to %d\n",play[k].i,least,most);assert(least*10>most*8);
+    }
     puts("Strings that ring along: tuned, quiet between, silent in the end. Passed.");return 0;
 }

@@ -205,6 +205,9 @@ At noon they are modest. The knob mutes them to the left and opens them to the r
 | Moth | A3 D4 F#4 A4 D5, as a viola d'amore | MORPH |
 | Mycelium | C4 D4 E4 G4 A4 | FM |
 
+The Fern shows them: two of its ten fronds hang on each of the five strings; they shake as far as that string
+swings, slower for the low ones, and light up with it. Play a D and the D fronds go.
+
 They stand outside every feedback path and are the first to stop when time runs short,
 before the reverb.
 
@@ -516,7 +519,7 @@ plane, as in a dish; the diatom glides along its slit. They start in the middle
 when chosen. Paramecium screws itself straight on, and backs up when a stroke bumps into it. Tadpoles always swam: one big heap of them, a few strokes and then a rest, each its own way, and LEVEL sets how far apart: quiet is one lump, loud is all over the pond. What has roots, or is part of somebody, stays.
 
 What is rooted has a foot that never moves, however LEVEL is modulated: Anemone
-stands on its own foot, Flytrap in the soil, Fern, Dandelion and Toadstool (a
+stands on its own foot, Flytrap in the soil, Fern in a pot of which you see the rim; Dandelion and Toadstool (a
 group of liberty caps) rise from the edge of the picture without any ground, Roots hang
 from the soil and Tendril holds on to its stem. They bend more the further they are from there.
 
@@ -612,7 +615,7 @@ in that life you are. None of it reaches the sound.
 
 | Model | Its life |
 |---|---|
-| Fern | comes up rolled, uncurls, withers, and makes room for the next |
+| Fern | in a pot, a crown from one root: young fronds come up rolled in the middle, uncurl, lean out and wither at the outside |
 | Tree Rings | a ring a year, wide if it was played a lot |
 | Feather | dips its bill, comes up with a fish in the bag, and swallows that |
 | Moth | egg, caterpillar on a leaf, pupa, moth, and off it goes |

@@ -234,6 +234,8 @@ unsigned bg_wind_room(unsigned model);
 int32_t bg_wind_gill(const bg_wind *w);
 /* How loud the strings nobody plays may ring along, 0 to 32767; see dsp/sympathy.h. */
 int32_t bg_wind_sympathy(const bg_wind *w);
+/* How loud unplayed string i of them rings just now, 0 to 32767. */
+int32_t bg_wind_string(const bg_wind *w,unsigned i);
 /* How far the wave is folded inside its own cycle, 0 to 32767; see dsp/fold.h. */
 int32_t bg_wind_fold(const bg_wind *w);
 int32_t bg_wind_knob_alive(const bg_wind *w,unsigned knob);

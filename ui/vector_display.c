@@ -119,7 +119,7 @@ static pt deep(const view *v,pt p){
         case 28:z=dome(x/2,y,330,240);break;
         case 5:z=dome(x,0,1000,420);break;                       /* they stand in a ring, the middle ones in front */
         case 9:z=dome(x/2,y-60,440,200);break;
-        case 10:z=mag(x+164)/2-lim(400-y,0,900)/3;break;         /* leaflets fold back, the top leans over */
+        case 10:z=mag(x)/3-lim(400-y,0,900)/4;break;             /* the old fronds hang back, the young lean over */
         case 11:z=rs(260,x*22+y*31);break;                       /* dendrites go every way */
         case 13:z=rs(lim(y+360,0,900)/3,x*40);break;
         case 14:z=dome((x+264)*9/10,y+82,440,300);break;   /* two turns and a half, up to the top */
@@ -648,26 +648,51 @@ static void chorus(const view *v){ /* Breath Prism: frogs sing with vocal folds 
     frog(v,(pt){960,944},100,1,full);
 }
 /* ---------------------------------------------------------- what is strung --- */
-static void fern(const view *v){ /* Guitar: a frond that comes up rolled, uncurls from the foot up, withers, and makes room for the next */
-    const int32_t t=life(v->u,480),open=during(t,250,650),wilt=during(t,800,950),size=(during(t,0,250)*96/100+4)*(100-during(t,950,1023))/100;
-    enum{N=34};pt p={860,FLOOR+20};int32_t a=49152-4200;
-    line(v,(pt){866,64*PX},p,0);                      /* it stands on the edge of the plate, and there it never moves */
-    for(int32_t i=0;i<N;++i){
-        const int32_t out=lim((open*13/10+14-i*100/35)*4,0,100),rolled=100-out;    /* how far it is unrolled just here */
-        const int32_t step=(out*(34+v->h/16)+rolled*lim(52-i,12,40))/100*size/100;
-        a+=wilt*(i/4+1)+190+i*20+rs(i*6,(int32_t)v->a*3)+(i>5?rolled*(2500+i*85+v->e*6+v->hit*10-v->m*6)/100:0);
-        const pt q={p.x+rc(step,a),p.y+rs(step,a)};line(v,p,q,0);if(i<20)line(v,(pt){p.x+12,p.y+6},(pt){q.x+12,q.y+6},0);
-        /* Side leaves: longest a third of the way up, short at the tip; those below lie in the shade. */
-        if(i>5&&i%2){
-            const int32_t shape=i<13?56+(i-5)*6:104-(i-13)*9/2,len=shape*(390+v->t*3/2)/100*(out*96/100+4)/100*size/100*(100-wilt/3)/100,w=lim((15+v->b/8)*len/240,4,24);
-            if(len>30)for(int32_t s=-1;s<2;s+=2){
-                const int32_t b=a+s*(13000-i*130-wilt*50)+rs(400+v->hit*8,(int32_t)v->a*5+i*4000),n=b+s*(1500+wilt*50);
-                const pt m={q.x+rc(len*4/10,b),q.y+rs(len*4/10,b)},e={m.x+rc(len*6/10,n),m.y+rs(len*6/10,n)};
-                const pt leaf[6]={q,{(q.x+m.x)/2-rs(w,b),(q.y+m.y)/2+rc(w,b)},{m.x-rs(w,b),m.y+rc(w,b)},e,{m.x+rs(w,b),m.y-rc(w,b)},{(q.x+m.x)/2+rs(w,b),(q.y+m.y)/2-rc(w,b)}};
-                inside(v,leaf,6,s<0?0:1);curve(v,(const pt[3]){q,m,e},3,0,0);
-            }
-        }
-        p=q;
+#define POT (50*PX) /* where the earth in it is */
+/* One frond out of the crown, t of its life along: it comes up rolled in the middle, uncurls from
+ * the foot up, leans out to its side as it gets older, and withers at the outside. Two of them, half a
+ * life apart, hang on each of the five strings nobody plays: when that one rings along, so does the frond. */
+static void frond(const view *v,int32_t t,int32_t side,int32_t i){
+    enum{N=18};pt p[N+1],hull[2*N+2];int32_t d[N+1],l[N+1];
+    const int32_t open=during(t,210,470),wilt=during(t,830,970),size=(during(t,0,260)*94/100+6)*(100-during(t,960,1023))/100;
+    const int32_t own=i%5,ring=v->u->ring[own],beat=(int32_t)((v->time*(260u+(unsigned)own*50u))&65535u); /* the low strings swing slower */
+    int32_t a=49152+side*(lim(t-130,-40,800)*13/2+rs(260+v->hit*6,(int32_t)v->a*4+i*9000));
+    p[0]=(pt){CX+side*(6+t/8),POT+mag(i%4*14-20)};
+    for(int32_t k=0;k<N;++k){
+        const int32_t out=lim((open*13/10+12-k*100/N)*4,0,100),rolled=100-out;
+        const int32_t step=(out*(51+v->h/12)+rolled*lim(72-k*3,20,62))/100*size/100;
+        a+=side*(wilt*(k/2+1)+k*(21+t/13)+rs(k*12,(int32_t)v->a*3+i*7000)+(k>2?rolled*(5000+k*230+v->e*6-v->m*6)/100:0));
+        a+=rs(k*ring/4,beat-k*1300);
+        p[k+1]=(pt){p[k].x+rc(step,a),p[k].y+rs(step,a)};d[k+1]=a;
+        const int32_t shape=k<3?0:k<7?52+(k-3)*12:100-(k-7)*9;
+        l[k+1]=shape*(190+v->t/2)/100*(out*94/100+6)/100*size/100*(100-wilt/3)/100;
+    }
+    /* What lies behind it does not show through. Then the leaves, longest a third of the way up. */
+    int32_t n=0;for(int32_t k=4;k<=N;++k)hull[n++]=(pt){p[k].x+rs(l[k],d[k]),p[k].y-rc(l[k],d[k])};
+    for(int32_t k=N;k>=4;--k)hull[n++]=(pt){p[k].x-rs(l[k],d[k]),p[k].y+rc(l[k],d[k])};
+    if(open>20)inside(v,hull,n,ring>30?ROUND:i%3?ERASE:GHOST); /* and it catches the light */
+    if(open<30&&size>12){ /* the roll itself, clear of the leaves behind it */
+        pt c={0,0};int32_t far=0;for(int32_t k=6;k<=N;++k){c.x+=p[k].x;c.y+=p[k].y;}c.x/=N-5;c.y/=N-5;
+        for(int32_t k=6;k<=N;++k)far=lim(mag(p[k].x-c.x)+mag(p[k].y-c.y),far,110);
+        round_(v,c,far+4,far+4,10,4,ERASE);
+    }
+    curve(v,p,N+1,0,0);
+    for(int32_t k=4;k<N;k+=2)if(l[k]>20)for(int32_t s=-1;s<2;s+=2){
+        const int32_t b=d[k]+s*(12600-k*130-wilt*40),w=l[k]*(100+v->b/8)/100;
+        line(v,p[k],(pt){p[k].x+rc(w,b),p[k].y+rs(w,b)},0);
+    }
+}
+static void fern(const view *v){ /* Guitar: one plant, a crown of fronds from one root; the young in the middle, the old outside */
+    enum{M=10};const int32_t t=life(v->u,480);int32_t last=1024;
+    /* In a pot, seen from a little above: a round rim with earth in it, and the rest is below the picture. */
+    pt wall[4]={{CX-330,POT+90},{CX+330,POT+90},{CX+300,66*PX},{CX-300,66*PX}},rim[22];
+    body(v,wall,4,0);
+    for(int32_t i=0;i<11;++i){rim[i]=oval((pt){CX,POT+6},400,92,i*TURN/20);rim[21-i]=(pt){rim[i].x,rim[i].y+64};}
+    body(v,rim,22,0);round_(v,(pt){CX,POT+6},400,92,20,2,0);round_(v,(pt){CX,POT+12},350,70,20,4,SOIL);
+    for(int32_t i=0;i<M;++i){ /* the oldest first */
+        int32_t who=0,age=-1;
+        for(int32_t k=0;k<M;++k){const int32_t o=(t+k*1024/M)&1023;if(o<last&&o>age){age=o;who=k;}}
+        last=age;frond(v,age,who&1?1:-1,who);
     }
 }
 static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
@@ -1383,6 +1408,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         if(in->model==12u&&u->grown<was){for(unsigned i=8;i>0;--i)u->year[i]=u->year[i-1u];u->year[0]=(uint8_t)(u->calm/65);++u->lap;} /* a good year makes a wide ring */
     }
     u->time+=ms;
+    for(unsigned i=0;i<5u;++i){const int32_t r=lim(in->ring[i]-40,0,32767);u->ring[i]=(uint8_t)((u->ring[i]+r*100/(r+250)+1)/2);}
     /* Louder playing turns the scene faster, as far as its kind can go. */
     {
         const uint16_t *const pace=bg_tempo[in->shift?BG_ALL_MODELS:in->model];

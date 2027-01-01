@@ -22,6 +22,7 @@ typedef struct {
     int16_t gill;        /* the organ in the feedback, see bg_wind_gill */
     uint8_t gliss;       /* what this model does for a glissando: nothing, slide, half tones */
     uint8_t beat;        /* a trigger came in, less than a tenth of a second ago */
+    uint16_t ring[5];    /* the strings nobody plays, see bg_wind_string */
 } bg_ui_input;
 typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,wide;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey, with the height in the body for y1, 254 a thread begins, 255 clears between two lines */
 typedef struct {
@@ -39,6 +40,7 @@ typedef struct {
     int32_t effort,gill,calm,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms,grown; /* grown: how far the tadpoles are, spawn to frog, or how far in its life a model is */
     uint8_t model,label,ready,shift,plain,beat,lap; /* lap: times it has come round, or the years of the tree */
+    uint8_t ring[5];     /* how far each unplayed string swings, percent */
     uint8_t year[9];     /* how wide the last rings of the tree are */
 } bg_ui;
 void bg_ui_init(bg_ui *u);
