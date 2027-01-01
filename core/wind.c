@@ -1216,8 +1216,8 @@ static BG_SELDOM int32_t acid(bg_wind *w,int32_t raw){
     bg_acid *const a=&w->own_way.acid;
     if(w->odd&&!(++a->pace&7u)){
         const int32_t wow=bg_wind_knob_value(w,BG_KNOB_MORPH),bite=bg_wind_knob_value(w,BG_KNOB_BITE);
-        a->place=5000+bg_wind_knob_value(w,BG_KNOB_TIMBRE)/4+w->mod[SIZE]/10+mag(w->panel.sync)*3/2;a->wide=23000+wow/3+(w->pressure-BG_NATURAL)/4;
-        a->bite=11500+(bite<0?bite/4:bite/8);
+        a->place=5500+bg_wind_knob_value(w,BG_KNOB_TIMBRE)/4+w->mod[SIZE]/10+mag(w->panel.sync)*3/2;a->wide=23000+wow/3+(w->pressure-BG_NATURAL)/4;
+        a->bite=w->gate||a->air?11500+(bite<0?bite/4:bite/8):0; /* out of breath: nothing keeps ringing */
         bg_acid_slow(a,w->step,128-wow/364+(wow<0?-wow/200:0));
         a->on=lim(a->on+(w->panel.beat?256:-256),0,32767);if(a->air)--a->air;
     }

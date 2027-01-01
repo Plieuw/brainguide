@@ -151,7 +151,9 @@ a mouth and a voice sung along in the throat. Tree is how hollow the trunk is, M
 Stream a slow swell or a flutter, Voice a second voice sung into the tube.
 
 A cable in TRIG turns on a silver box behind it (`dsp/acid.h`): a saw as deep as the drone, a
-soft four-pole low-pass that squelches, and an envelope that every trigger throws open. Your
+soft four-pole low-pass that squelches, an envelope that every trigger throws open, and behind
+that a wavefolder. The drone goes through all of it together with the saw. The filter comes
+first, so the further it opens the more it folds, and the resonance folds along. Your
 clock is the rhythm; a trigger well above 5 V is an accent, which opens the filter further,
 falls twice as fast and squelches more. The drone lies under it, a quarter as loud, and goes on
 between the triggers as if breathed in through the nose; two and a half seconds after the last
