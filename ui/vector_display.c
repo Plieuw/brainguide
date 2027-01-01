@@ -40,7 +40,7 @@ static pt bent(const bg_ui *u,pt p){
  * silence and six times as fast when played loud; a stroke helps. MORPH is where in it you are. */
 static const uint8_t lifetime[BG_ALL_MODELS]={[10]=16,[12]=10,[15]=24,[16]=16,[17]=30,[18]=40,[23]=40,[24]=28,[25]=14,[26]=5};
 static int32_t life(const bg_ui *u,int32_t noon){ /* 0..1023; noon: where it begins with MORPH in the middle */
-    return (u->grown/64+noon+(u->shift?0:u->knob[2]*200/32767))&1023;
+    return (u->grown/64+noon+(u->shift?0:(u->knob[2]-u->sway[2])*200/32767))&1023; /* the hand, not a cable: nobody grows back and forth */
 }
 static int32_t during(int32_t t,int32_t from,int32_t to){return lim((t-from)*100/(to-from),0,100);}
 /* What has roots stands still where it is fixed, and gives way more the further from
@@ -113,7 +113,7 @@ static pt deep(const view *v,pt p){
         case 4:z=dome(x/4,y,250,150);break;
         case 6:z=dome(x/4,y,260,220)+rs(330,a*2+16384);break;
         case 8:z=-2*dome(x*2/3,y,470,280);break;                 /* the throat is far away */
-        case 16:{const int32_t q=1800+rs(6000+v->e*50+v->hit*20,a*9);x=x<0?-rc(out,q):rc(out,q);z=-rs(out,q);break;}
+        case 16:{const int32_t q=1500+rs(900+v->e*90+v->hit*25,a*9);x=x<0?-rc(out,q):rc(out,q);z=-rs(out,q);break;}
         case 17:z=-rs(230+v->e*3,(x+y)*24+a*3);break;            /* an arm lifts, and comes down */
         case 20:{z=dome(x,0,520,420);const int32_t q=(v->hit*26+v->e*12+S(a*4)/12)*lim(y,-400,600)/300;c=C(q);s=S(q);break;} /* it wrings itself out */
         case 21:{const int32_t u=lim(x+750,0,1800);z=rs((50+u/4)*(80+v->e)/100,u*30-a*8);break;} /* the tail does the work */
@@ -872,28 +872,36 @@ static void pelican(const view *v){ /* Mandolin: a pelican on the water, in more
 }
 static int flies(const bg_ui *u){const int32_t t=life(u,760);return u->shift||(t>=700&&t<1010);}
 static void imago(const view *v,int32_t open){ /* the moth, seen from above; its wings unfold, open in percent */
-    const int32_t flap=88; /* the beat is in deep() */
-    static const int8_t wing[2][11][2]={{{3,-6},{16,-22},{34,-29},{50,-29},{57,-25},{52,-15},{44,-6},{34,1},{22,4},{10,4},{3,2}},{{3,3},{14,5},{27,7},{35,13},{37,21},{31,27},{23,26},{17,29},{11,24},{6,16},{3,9}}};
+    static const int8_t wing[2][11][2]={ /* in pixels from the hinge: the long fore wing, and the round one under it */
+        {{2,-5},{17,-11},{33,-18},{46,-22},{50,-19},{48,-11},{43,-3},{37,4},{25,8},{12,7},{2,3}},{{2,2},{14,4},{26,5},{33,10},{34,17},{29,22},{22,24},{15,23},{9,19},{5,13},{2,7}}};
+    const int32_t wide=PX*(500+v->h)/500*open/100;
     for(int32_t s=-1;s<2;s+=2)for(int32_t w=1;w>=0;--w){
-        pt p[11],q[11];
-        for(int32_t i=0;i<11;++i){const int32_t x=wing[w][i][0]*PX*flap/85*open/100,y=wing[w][i][1]*PX*open/100+(w&&i>4&&i<8?v->b*(i==6?5:2)/3:!w&&i&1?v->b/3:0);p[i]=(pt){CX+s*(x+x*v->h/500),CY-10+y+x*v->m/900+(w?0:x*(flap-78)/90)};}
+        const int32_t a=v->b*(v->b>0?w?6:14:w?18:58)-(100-open)*70;pt p[11]; /* FM sweeps them: back as at rest, or forward as in flight */
+        for(int32_t i=0;i<11;++i){const int32_t x=wing[w][i][0]*wide,y=wing[w][i][1]*PX*open/100;p[i]=(pt){CX+s*(x*C(a)+y*S(a))/16384,CY-50+(y*C(a)-x*S(a))/16384+x*v->m/900};}
         body(v,p,11,0);
-        const pt c=w?(pt){CX+s*21*PX*flap/85*open/100,CY+15*PX*open/100}:(pt){CX+s*34*PX*flap/85*open/100,CY+(34*PX*v->m/900-15*PX)*open/100};
-        for(int32_t i=0;i<11;++i)q[i]=mid(p[i],c,16);
-        curve(v,q+2,8,0,1);
         for(int32_t i=3;i<8;++i){ /* five veins, and each has its string: it shivers to it */
             const int32_t own=i-3,on=v->u->ring[own];pt l=mid(p[0],p[i],25);
-            if(on<13)line(v,l,mid(p[0],p[i],80),2);
+            if(on<13)line(v,l,mid(p[0],p[i],90),2);
             else for(int32_t k=1;k<6;++k){pt e=mid(p[0],p[i],25+k*12);e.y+=swing(v,own,38,k*11000);line(v,l,e,0);l=e;}
         }
-        round_(v,c,(84+v->t/3)*open/100,(70+v->t/3)*open/100,14,1,0);round_(v,c,(40+v->e/3)*open/100,(34+v->e/3)*open/100,10,0,0);bead(v,c); /* eye spots */
+        if(open<60)continue;
+        /* No spots that stare at you: dark bands across, as most moths have. TIMBRE makes them narrow or broad. */
+        const int32_t broad=(w?5:3)+(v->t+100)*(w?10:13)/200;
+        for(int32_t k=0;k<(w?1:3);++k){pt q[12];const int32_t at=w?66:30+k*24;
+            for(int32_t i=0;i<12;++i){const int32_t j=i<6?i:11-i,n=j*12/5,in_=at+(j&1?3:-2)+(i<6?-broad/2:(broad+1)/2);q[i]=mid(p[0],mid(p[2+n/2],p[lim(3+n/2,2,8)],n%2*50),in_);}
+            inside(v,q,12,ERASE);if(k==1)curve(v,q+6,6,0,1);}
+        if(!w){const pt c=mid(p[0],mid(p[3],p[7],30),56);curve(v,(const pt[3]){{c.x-s*26,c.y-34},{c.x+s*14,c.y},{c.x-s*22,c.y+34}},3,0,0);} /* the kidney mark */
     }
-    round_(v,(pt){CX,CY+130},50,220,16,1,0);round_(v,(pt){CX,CY-70},62,90,12,1,0);
-    for(int32_t i=0;i<6;++i)line(v,(pt){CX-44,CY+30+i*46},(pt){CX+44,CY+30+i*46},i&1?1:0);
-    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*24,CY-150};pt l=r;for(int32_t i=1;i<11;++i){ /* it hears with its feelers: a comb, and every string has its own teeth, the low ones at the foot */
-        const int32_t own=(i-1)/2,on=v->u->ring[own],w=34+(i<6?i*5:(11-i)*5)+on/3,d=swing(v,own,26,i*5000);
-        const pt q={r.x+s*(i*26+i*i*(2+v->b/60))+d/2,r.y-i*36+i*i*2+d/3};line(v,l,q,0);
-        line(v,q,(pt){q.x+s*w,q.y+w*2/3+d},on>12?0:1);line(v,q,(pt){q.x-s*w*2/3,q.y-w*2/3+d},on>12?0:1);l=q;
+    { /* a stout body, and a collar of fur */
+        pt q[12];for(int32_t i=0;i<12;++i){const int32_t k=i<6?i:11-i;static const uint8_t thick[6]={40,58,60,50,34,8};q[i]=(pt){CX+(i<6?-1:1)*thick[k],CY+20+k*(52+v->e/12)};}
+        body(v,q,12,0);for(int32_t i=1;i<5;++i)line(v,q[i],q[11-i],i&1?1:0);
+    }
+    round_(v,(pt){CX,CY-56},82,104,14,1,0);round_(v,(pt){CX,CY-166},46,40,10,1,0);
+    for(int32_t i=-3;i<4;++i)line(v,(pt){CX+i*22,CY-112+mag(i)*8},(pt){CX+i*26,CY-62+mag(i)*6},0);
+    for(int32_t s=-1;s<2;s+=2){const pt r={CX+s*26,CY-192};pt l=r;for(int32_t i=1;i<11;++i){ /* it hears with its feelers: a comb, and every string has its own teeth, the low ones at the foot */
+        const int32_t own=(i-1)/2,on=v->u->ring[own],w=26+(i<6?i*6:(11-i)*6)+on/3,d=swing(v,own,26,i*5000);
+        const pt q={r.x+s*(i*22+i*i*(2+v->b/80))+d/2,r.y-i*34+i*i*2+d/3};line(v,l,q,0);
+        line(v,q,(pt){q.x+s*w/2,q.y-w+d},on>12?0:1);line(v,q,(pt){q.x+s*w,q.y+w/2+d},on>12?0:1);l=q;
     }}
 }
 static void moth(const view *v0){ /* Viola: egg, caterpillar, pupa, moth, and off it goes */
@@ -1463,7 +1471,8 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     }
     const int still=!in->shift&&slow(in->model);
     const gait *const g=&gaits[u->model];const uint32_t all_round=round_of(g);
-    u->path+=ms*g->pace*(8u+(uint32_t)u->energy/1600u);
+    const int sits=in->model==16u&&!in->shift&&u->energy<500&&u->path<all_round/40u; /* in silence the moth comes back to the middle, and rests */
+    if(sits)u->spin=0;else u->path+=ms*g->pace*(8u+(uint32_t)u->energy/1600u);
     if(u->path>=all_round){u->path%=all_round;++u->lap;}
     if(u->spin<=REST&&u->spin+ms>REST){ /* it waits until it is well in sight */
         if(u->path<all_round/6u||u->path>all_round/6u*5u)u->spin+=ms;else u->spin=REST;

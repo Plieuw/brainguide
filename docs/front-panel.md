@@ -638,7 +638,12 @@ change of weather, it does not shake with it: caps stay stiff on stems that nod,
 
 Ten models live a life while you look (`lifetime` and `life()` in `ui/vector_display.c`): one round in one
 to fourteen minutes in silence, about six times as fast when played loud, and a stroke helps. MORPH is where
-in that life you are. None of it reaches the sound.
+in that life you are, and that is the knob under your hand: a cable or a source inside does not send anybody back to
+the egg. None of it reaches the sound.
+
+The moth rests in the middle when nothing sounds, its wings hardly trembling; the louder it is played, the wider they beat, and
+then it flies. HARMONICS makes them long, TIMBRE paints the bands across them broad or narrow, FM sweeps them back as a
+moth does that sits, or forward. It has bands and a kidney mark, and no spots that stare.
 
 | Model | Its life |
 |---|---|

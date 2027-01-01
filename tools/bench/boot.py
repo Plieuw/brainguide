@@ -26,7 +26,7 @@ def crc(p):
         for _ in range(8):c=(c<<1^(0x1021 if c&0x8000 else 0))&0xffff
     return c
 rec=bytearray(32);rec[:4]=b'BGS\x01';rec[4]=1;rec[8]=model;rec[10:18]=struct.pack('<4h',20000,20000,20000,9000);rec[30:32]=struct.pack('>H',crc(rec[:30]));ee[0x7f00:0x7f20]=rec
-at=[0,0];knob=int(sys.argv[5]) if len(sys.argv)>5 else 60000
+at=[0,0];knob=int(sys.argv[5]) if len(sys.argv)>5 else 32768 # all at noon: turned up, the third one plays the model it points at, and all end in the same
 RCC=0x58024400
 def rd(uc,off,size,base):
     a=base+off;v=mm.get(a,0)
@@ -88,14 +88,14 @@ def isr(k):
     u.reg_write(UC_ARM_REG_LR,0x2407fff1);u.emu_start(serv|1,0x2407fff0,count=5_000_000)
 W=sym['wind'];out=hashlib.sha256()
 B=sym['bg_dma']
-def snd():out.update(bytes(u.mem_read(B,4096)))
+def snd():out.update(bytes(u.mem_read(B,2048))) # what comes after it is the reverb's own
 u.reg_write(UC_ARM_REG_SP,0x20020000)
 for k in range(260):
     isr(k)
     if k%4==0:snd()
 # next models
 
-print('fault',struct.unpack('<I',u.mem_read(sym['wind_fault'],4))[0],'model',u.mem_read(sym['wind'],80).find(bytes([model])) );print('peak',max(abs(x) for x in struct.unpack('<2048h',u.mem_read(B,4096))),'sound',out.hexdigest()[:16],'isr count ok')
+print('fault',struct.unpack('<I',u.mem_read(sym['wind_fault'],4))[0],'model',u.mem_read(sym['wind'],80).find(bytes([model])) );print('peak',max(abs(x) for x in struct.unpack('<1024h',u.mem_read(B,2048))),'plays',int.from_bytes(u.mem_read(sym['wind']+3760,1),'little'),'sound',out.hexdigest()[:16],'isr count ok')
 h1=u.hook_add(UC_HOOK_CODE,code);h2=u.hook_add(UC_HOOK_MEM_READ|UC_HOOK_MEM_WRITE,data)
 u.ctl_flush_tb()
 isr(300);isr(301)
