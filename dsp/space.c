@@ -43,7 +43,7 @@ static void steer(bg_space *s){
         s->decay+=(s->to_decay-s->decay)/8+(s->to_decay>s->decay)-(s->to_decay<s->decay);
         s->tone+=(s->to_tone-s->tone)/8+(s->to_tone>s->tone)-(s->to_tone<s->tone);
         /* About 85 ms end to end. Preserve the running tail on model changes. */
-        const int32_t target=s->room==BG_WOOD?-1024:s->room==BG_TIDE?1024:0;
+        const int32_t target=s->room==BG_WOOD?-1024:s->room>=BG_TIDE?1024:0;
         s->colour+=lim(target-s->colour,-32,32);
         const int32_t wood=lim(-s->colour,0,1024),tide=lim(s->colour,0,1024);
         s->knee=18000-9*wood-12*tide-s->decay/8;
@@ -135,12 +135,15 @@ ALWAYS void store(int16_t *at,int32_t y,int32_t *carry,int32_t knee){
 }
 ALWAYS void pass(bg_space *s,const int32_t *in,int32_t (*out)[2],unsigned n){
     int32_t v[4][BG_SPACE_LINES],x[4],first[4][2];
-    if(!s->pace){                         /* what moves takes the steps of all four at once */
+    const int fresh=!s->pace;
+    if(fresh){                            /* what moves takes the steps of all four at once */
         steer(s);s->near=(uint32_t)lim(s->size,1600,32767);s->smear=(uint32_t)lim(s->size+1500,0,32767);
         steer(s);move(s);
     }
     s->pace=(uint8_t)((s->pace+n)&3u);
-    for(unsigned t=0;t<n;++t)x[t]=entrance(s,in[t],first[t]);
+    int32_t sung[4];for(unsigned t=0;t<n;++t)sung[t]=in[t];
+    bg_choir_sing(&s->choir,sung,n,fresh,s->room==BG_CHOIR,s->tone,s->size,s->decay);
+    for(unsigned t=0;t<n;++t)x[t]=entrance(s,sung[t],first[t]);
     const int32_t damp=s->damp*65536;
 #pragma GCC unroll 1
     for(unsigned i=0;i<BG_SPACE_LINES;++i){

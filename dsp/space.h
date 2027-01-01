@@ -5,7 +5,8 @@
 #ifndef BG_SPACE_H
 #define BG_SPACE_H
 #include <stdint.h>
-enum { BG_AIR, BG_WOOD, BG_TIDE };
+#include "choir.h"
+enum { BG_AIR, BG_WOOD, BG_TIDE, BG_CHOIR /* the tide, and who sings in it */ };
 #define BG_SPACE_LINES 16u
 #define BG_SPACE_SAMPLES 35249u
 #define BG_SPACE_DIFFUSER 1400u
@@ -21,6 +22,7 @@ typedef struct {
     int32_t feed,damp,held,wet[2],rise[2],next[2],keep,rumble;
     uint8_t quarter,turn,pace,room;
     int32_t colour,knee; /* room transition and linear region in the tank */
+    bg_choir choir;
     int16_t early[BG_SPACE_EARLY],diffuser[BG_SPACE_DIFFUSER],line[BG_SPACE_SAMPLES];
 } bg_space;
 void bg_space_init(bg_space *s);

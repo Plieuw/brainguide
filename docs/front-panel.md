@@ -413,7 +413,8 @@ controls glissando. The four settings stay in place across model changes.
 | --- | --- | --- |
 | Lungs, Colony | Air | Clear reflections and the most headroom |
 | Tree | Wood | Stronger early reflections and a darker tail |
-| Sea, Dream | Tide | Softer early reflections, deeper slow drift and earlier saturation |
+| Sea | Tide | Softer early reflections, deeper slow drift and earlier saturation |
+| Dream | Choir | The tide, with six voices singing in it |
 
 The home selects the profile automatically. The reverb keeps ringing while its
 colour changes over about 43 ms between Air and either other profile, or
@@ -423,7 +424,17 @@ At 24 kHz a 16 by 16 matrix connects sixteen delay lines. Each line stays
 linear below a threshold, then bends smoothly along a tanh curve. Longer
 decay lowers the threshold. The last tenth of MORPH lets the tail sustain
 itself. Turn MORPH down to let it fade. Run `make space-test` to check all
-three profiles, including transitions and decay after sustained feedback.
+the profiles, including transitions and decay after sustained feedback.
+
+### The choir in the dream
+
+Only the toadstools have it. `dsp/choir.c` puts six voices in the hall: four on the note
+that is played, folded into the octave from 220 to 440 Hz, and two an octave below. They
+breathe what is played: louder is fuller, they swell in and let go later. Each is a few cents
+off and has its own vibrato. TIMBRE (tone) opens the mouth from ooh to aah, which also moves
+slowly by itself; HARMONICS (size) spreads the voices, MORPH (decay) makes them hold on, FM
+(mix) brings them in. It is no shimmer: the tail is never shifted in pitch. The voices sing
+into the tank and do not hear it, so nothing climbs and nothing adds up.
 
 If the processor load passes 90 percent the reverb switches off and says so.
 
@@ -617,6 +628,11 @@ amoeba oozes. What grows is not hurried by a sound: fern, tree, roots, mycelium,
 caps and tendril hardly move, and swell over seconds. The sunflower takes a day to follow
 the sun and turn back; here that day lasts nine minutes, however loud it is. The flytrap is
 slow until something touches it.
+
+A hand on a knob bends any of them at once. What modulates the sound is another matter: the picture follows cables,
+sources and the life of the model itself three quarters of the way, and of what has roots or is made of threads
+only half the way and over about half a second (`rooted()` in `ui/vector_display.c`). A tendril hardly follows at all: it does not wind and unwind in a second. A plant leans into a
+change of weather, it does not shake with it: caps stay stiff on stems that nod, the soil holds the mycelium.
 
 ### A whole life
 

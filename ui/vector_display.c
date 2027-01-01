@@ -20,7 +20,10 @@ static void add(bg_ui *u,unsigned limit,pt p,pt q,unsigned gap){
     s->x1=(int16_t)lim(q.x,-4000,6000);s->y1=(int16_t)lim(q.y,-4000,6000);s->gap=(uint8_t)gap;s->wide=0;
 }
 /* Who hardly moves, whatever is played; how fast is in core/critter.c. */
-static int slow(unsigned kind){return bg_tempo[kind][0]<=BG_PLANT;}
+static int slow(unsigned kind){return bg_tempo[kind][0]<=BG_PLANT||kind==5u||kind==24u||kind==29u;}
+/* What has roots, or is made of threads: a hand on the knob bends it at once, but what modulates the sound only
+ * gently. Of all these just the flytrap is quick, when it is touched. */
+static int rooted(unsigned kind){return slow(kind)?kind!=17u&&kind!=18u:kind==11u||kind==23u;}
 /* The whole picture bends with the force of playing: small and still when barely
  * touched, thrown about by a travelling wave when it is too much. */
 static pt bent(const bg_ui *u,pt p){
@@ -76,7 +79,7 @@ static posture stance(unsigned model){
         case 19:return (posture){1,1,3400,2400,0};               /* threads through the soil */
         case 23:return (posture){1,1,3000,700,0};                /* flytrap */
         case 24:return (posture){1,1,4200,1600,0};               /* seed head */
-        case 25:return (posture){1,1,3200,700,0};                /* liberty caps */
+        case 25:return (posture){1,1,1700,500,0};                /* liberty caps */
         case 26:return (posture){1,1,3600,1700,1500};            /* sunflower: looks for the sun */
         case 29:return (posture){1,1,2800,1500,0};               /* tendril */
         case LUNG:return (posture){1,1,2200,900,0};
@@ -667,7 +670,7 @@ static void frond(const view *v,int32_t t,int32_t side,int32_t i){
         const int32_t out=lim((open*13/10+12-k*100/N)*4,0,100),rolled=100-out;
         const int32_t step=(out*(51+v->h/12)+rolled*lim(72-k*3,20,62))/100*size/100;
         a+=side*(wilt*(k/2+1)+k*(21+t/13)+rs(k*12,(int32_t)v->a*3+i*7000)+(k>2?rolled*(5000+k*230+v->e*6-v->m*6)/100:0));
-        a+=swing(v,own,k*25,k*1300);
+        a+=swing(v,own,k*17,k*1300);
         p[k+1]=(pt){p[k].x+rc(step,a),p[k].y+rs(step,a)};d[k+1]=a;
         const int32_t shape=k<3?0:k<7?52+(k-3)*12:100-(k-7)*9;
         l[k+1]=shape*(190+v->t/2)/100*(out*94/100+6)/100*size/100*(100-wilt/3)/100;
@@ -712,7 +715,7 @@ static void neuron(const view *v){ /* Violin: a nerve cell, after Cajal */
     for(int32_t i=0;i<7;++i){
         const int32_t a=14000+i*6200+rs(500,(int32_t)v->a*2+i*9000);const pt k={c.x+rc(112,a),c.y+rs(92,a)};
         const int32_t own=i%4,in=v->u->ring[own];       /* each string speaks to its own dendrites */
-        const pt j=arm(v,k,a+swing(v,own,700,0),270+v->h/3,v->t*40,900,(int32_t)v->a*2+i*7000,40,13);
+        const pt j=arm(v,k,a+swing(v,own,200,0),270+v->h/3,v->t*40,900,(int32_t)v->a*2+i*7000,40,13);
         for(int32_t s=-1;s<2;s+=2){const pt e=limb(v,j,a+s*(3200+v->t*14),250+v->m,s*2600,1200,(int32_t)v->a*3+i*5000,4,0);limb(v,e,a+s*6400,110+v->b/2,s*1500,900,(int32_t)v->a*3,2,0);
             if(s>0)limb(v,e,a+s*900,120,-s*1500,900,(int32_t)v->a*3,2,1);
             if(in>12)for(int32_t n=0;n<2;++n){ /* and what they say runs from the tips to the cell, where it adds up */
@@ -732,7 +735,7 @@ static void rings_of_age(const view *v){ /* Cello: a cut through a tree, that gr
         const int32_t id=j<0?4:u->lap-j+900,own=id&3,rung=j<1?0:u->ring[own],R=at+S(id*2500-(int32_t)v->a*6)*(8+v->e/6)/16384;pt p[30];
         for(int32_t i=0;i<30;++i){
             const int32_t a=i*TURN/30,d=a-6000,bark=j<0?i*7%3*18+10:0;
-            const int32_t knot=lim((C(d)-13500)*(80+v->t)/3000,0,999),k=R+knot*at/560+rs(6+at*(12+v->b/9)/250,a*3+id*900)+bark+(rung?rs(swing(v,own,lim(at/9,4,28),0),a*5):0);
+            const int32_t knot=lim((C(d)-13500)*(80+v->t)/3000,0,999),k=R+knot*at/560+rs(6+at*(12+v->b/9)/250,a*3+id*900)+bark+(rung?rs(swing(v,own,lim(at/13,3,18),0),a*5):0);
             p[i]=(pt){c.x+rc(k*3/2,a),c.y+rs(k,a)};
         }
         if(j<0)shade(v,p,30);
@@ -742,7 +745,7 @@ static void rings_of_age(const view *v){ /* Cello: a cut through a tree, that gr
     for(int32_t i=0;i<3;++i){const int32_t a=i*21000+9000+v->t*20;const pt o={c.x+rc(700+v->hit,a+500),c.y+rs(470+v->hit,a+500)};line(v,(pt){c.x+rc(100,a),c.y+rs(66,a)},o,0);line(v,(pt){c.x+rc(700,a-500),c.y+rs(470,a-500)},o,0);}
 }
 static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t open,int32_t seed,int32_t sway,int32_t own){
-    a+=swing(v,own,depth>3?0:depth==3?2600:1300,depth*9000);         /* each string has a part of the roots, that turns to it and back */
+    a+=swing(v,own,depth>3?0:depth==3?1300:600,depth*9000);         /* each string has a part of the roots, that turns to it and back */
     const pt q=limb(v,p,a,len,rs(3000,seed*7919),sway,(int32_t)v->a*2+seed*5000,3,depth>1?0:1);
     if(!depth)return;
     branch(v,q,a-open-rs(1200,seed*4001),len*(70+seed%3*5)/100,depth-1,open,seed*3+1,sway,depth>3?(own*2)&3:own);
@@ -980,7 +983,7 @@ static void mycelium(const view *v){ /* Gravity Harp: threads under the forest *
     static const uint8_t tie[17][2]={{0,1},{0,2},{1,2},{1,3},{2,4},{2,5},{3,5},{3,7},{4,5},{4,6},{5,7},{5,6},{6,8},{7,8},{7,9},{8,9},{8,10}};pt p[11];
     for(int32_t i=0;i<11;++i)p[i]=(pt){CX+at[i][0]*PX*(100+v->h/4)/100+rs(26,(int32_t)v->a*2+i*7000),CY+at[i][1]*PX+rs(26+v->e/2,(int32_t)v->a*3+i*11000)};
     for(int32_t k=0;k<17;++k){
-        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t own=k%5,on=v->u->ring[own],run=(int32_t)((v->time*(60u+(uint32_t)own*10u)+(uint32_t)k*9001u)&65535u)*11/65536,hum=swing(v,own,120,0); /* a thread is a string, and carries word of it */
+        const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t own=k%5,on=v->u->ring[own],run=(int32_t)((v->time*(60u+(uint32_t)own*10u)+(uint32_t)k*9001u)&65535u)*11/65536,hum=swing(v,own,36,0); /* it lies in the soil and hardly stirs, but it carries word of it */
         const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;
         for(int32_t i=1;i<=10;++i){
             pt q=mid(a,b,i*10);const int32_t sag=rs(60+v->m*2/3,i*3277),s=k&1?1:-1;q.y+=sag*s+hum*S(i*3277)/16384;q.x+=rs(20+v->t/4,i*13000+k*5000)*(i<10);
@@ -1008,16 +1011,16 @@ static void heart(const view *v){ /* Kick: a heart */
 }
 static void fishbone(const view *v){ /* Snare: a skeleton, ribs that rattle */
     pt c[17];
-    for(int32_t i=0;i<17;++i)c[i]=(pt){420+i*82,CY+rs(40+v->e/2,i*3000-(int32_t)v->a*5)+height(v,i/2,4)*2};
+    for(int32_t i=0;i<17;++i)c[i]=(pt){420+i*82,CY+rs(40+v->e/2,i*3000-(int32_t)v->a*3)+height(v,i/2,4)};
     {   /* and the flesh there was, as an x-ray shows it */
         pt q[24];for(int32_t i=0;i<12;++i){const int32_t n=i*14/11,w=60+rs(300+v->h*2/3,5000+i*2450);q[i]=(pt){c[n].x,c[n].y-w};q[23-i]=(pt){c[n].x,c[n].y+w};}
         inside(v,q,24,GHOST);
     }
     curve(v,c,17,0,0);
     for(int32_t i=1;i<16;++i){
-        const int32_t len=(380-i*21+v->h)*(i<3?80:100)/100,shake=rs((10+v->hit+v->e/2)*(100+v->b)/90,i*21000+(int32_t)v->a*19),b=9500+v->t*28;
+        const int32_t len=(380-i*21+v->h)*(i<3?80:100)/100,shake=rs((10+v->hit+v->e/2)*(100+v->b)/90,i*21000+(int32_t)v->a*9),b=9500+v->t*28;
         round_(v,c[i],20,28,6,1,0);
-        if(i<13)for(int32_t s=-1;s<2;s+=2)limb(v,(pt){c[i].x,c[i].y+s*28},s*b+shake*9,len*(s<0?85:100)/100,-s*(2600+v->m*16),0,0,4,0);
+        if(i<13)for(int32_t s=-1;s<2;s+=2)limb(v,(pt){c[i].x,c[i].y+s*28},s*b+shake*5,len*(s<0?85:100)/100,-s*(2600+v->m*16),0,0,4,0);
     }
     const pt h=c[0];pt k[9]={{h.x+30,h.y-150},{h.x-110,h.y-170},{h.x-260,h.y-80},{h.x-350,h.y+10},{h.x-250,h.y+40},{h.x-330,h.y+90},{h.x-190,h.y+150},{h.x-20,h.y+140},{h.x+50,h.y}};
     k[5].y+=v->hit/2+v->e/3;body(v,k,9,0);round_(v,(pt){h.x-150,h.y-60},44,44,10,0,0);bead(v,(pt){h.x-150,h.y-60});line(v,k[0],k[7],1);
@@ -1167,8 +1170,8 @@ static void dandelion(const view *v){ /* Crash: a bud, a flower, and a seed head
  * ones you see the underside. They dance: a stroke squashes them, then up they go again. */
 static void bell(const view *v,int32_t foot,pt h,int32_t size,int32_t tilt,int32_t seed){
     static const int16_t out[8]={13,30,42,104,168,212,232,226},down[8]={0,20,72,122,210,312,414,462};
-    const int32_t squash=lim(v->hit/5,-10,28),tall=size*(100+v->b/5-squash)/100,wide=size*(100+v->h*2/5+squash)/100;
-    tilt+=rs(900+v->e*9,(int32_t)v->a*3+seed*11000);h.x+=rs(30+v->e/3,(int32_t)v->a*3+seed*11000);h.y+=squash*size/40;
+    const int32_t squash=lim(v->hit/5,-10,28),tall=size*(100+v->b/5-squash)/100,wide=size*(100+v->h/4+squash)/100; /* a cap is stiff: it swells when it is damp, and that is all */
+    tilt+=rs(600+v->e*6,(int32_t)v->a*4+seed*11000);h.x+=rs(22+v->e/5,(int32_t)v->a*4+seed*11000);h.y+=squash*size/40;
     const int32_t c=C(tilt),n=S(tilt),rx=226*wide/100,ry=rx*3/11,crook=(tilt<0?-1:1)*size/2;const int near_=seed==3||seed==4;pt p[25],q[20];
     #define ON(X,Y) (pt){h.x+((X)*c-(Y)*n)/16384,h.y+((Y)*c+(X)*n)/16384}
     /* First the stem: out of the hat the way that sits, then in a bend to where it stands. */
@@ -1178,7 +1181,7 @@ static void bell(const view *v,int32_t foot,pt h,int32_t size,int32_t tilt,int32
         const int32_t w=size*(15+i)/100+5,x=m.x+rs((16+v->t/5)*size/100,i*10922+seed*20000);leg[i]=(pt){x-w,m.y};leg[13-i]=(pt){x+w,m.y};
     }
     for(int32_t i=0;i<8;++i){
-        const int32_t give=i>2&&i<7?height(v,i,4)*size/260:0,y=(down[i]-462)*tall/100,x=i<3?crook*(3-i)*(3-i)/9:0,w=out[i]*wide/100+give;
+        const int32_t give=i>2&&i<7?height(v,i,4)*size/420:0,y=(down[i]-462)*tall/100,x=i<3?crook*(3-i)*(3-i)/9:0,w=out[i]*wide/100+give;
         p[i]=ON(x-w,y);p[24-i]=ON(x+w,y);
     }
     for(int32_t i=1;i<10;++i)p[7+i]=ON(-rc(rx,i*3277),rs(ry,i*3277));    /* the near side of the rim */
@@ -1198,7 +1201,7 @@ static void toadstool(const view *v){ /* Ride: a dancing family of liberty caps,
     for(int32_t i=0;i<8+(v->b+100)/8+v->e/6;++i){const int32_t z=(int32_t)((v->a*3u+(uint32_t)i*10007u)&65535u);grain(v,(pt){CX-900+(i*331)%1800+rs(60,z+i*5000),700+z*300/65536});}
     for(int32_t i=0;i<5;++i){ /* they come up in turn, small and tight, and sink back when the spores are gone */
         const int32_t t=(life(v->u,330)+i*150)&1023,g=v->kind==LUNG?100:during(t,0,130)*(100-during(t,900,1010))/100;if(g<6)continue;
-        bell(v,CX+at[i][0],(pt){CX+at[i][0]+(at[i][1]-at[i][0])*g/100,64*PX+60-(64*PX+60-at[i][2]+v->m*at[i][3]/200)*g/100},at[i][3]*(25+g*3/4)/100,at[i][4]*g/100,i+1);
+        bell(v,CX+at[i][0],(pt){CX+at[i][0]+(at[i][1]-at[i][0])*g/100,64*PX+60-(64*PX+60-at[i][2]+v->m*at[i][3]/300)*g/100},at[i][3]*(25+g*3/4)/100,at[i][4]*g/100,i+1);
     }
 }
 static void sunflower(const view *v){ /* Tam tam: seeds in their spirals, and when they are ripe the petals fall */
@@ -1284,15 +1287,15 @@ static void leaves(const view *v){
     }
 }
 static void tendril(const view *v){ /* Coil: a climbing tendril */
-    const int32_t turns=8+v->h/18;
+    const int32_t wound=(144+v->h)*(TURN/36)*2;    /* eight times round, and it winds without a jump */
     channel(v,(pt){270,-10},(pt){330,-10},(pt){236,1030},(pt){300,1030});
     line(v,(pt){330,-10},(pt){300,1030},0);line(v,(pt){270,-10},(pt){236,1030},0);
     leaves(v);
     /* Of every turn one half goes behind and the other comes back in front. */
     for(int32_t near_=0;near_<2;++near_){pt l={0,0},l2={0,0};int on=0;for(int32_t i=0;i<=170;++i){
-        const int32_t k=i*80/170,h=v->u->surface[k],a=i*turns*TURN/170,grown=i<20?i:20,x=318+i*8+h*(3+v->b/50)*grown/20,r=(190+v->m/2+h/2)*(i<20?i:20)/20*(i>150?170-i:20)/20;
+        const int32_t k=i*80/170,h=v->u->surface[k],a=(int32_t)((int64_t)i*wound/170),grown=i<20?i:20,x=318+i*8+h*(3+v->b/50)*grown/20,r=(190+v->m/2+h/2)*(i<20?i:20)/20*(i>150?170-i:20)/20;
         const pt p={x+rc(r/2,a),CY+rs(r,a)+rs(70+v->e/2,k*900+(int32_t)v->a*2)*grown/20},q={p.x+22,p.y+26};
-        const int here=(C(a-turns*TURN/340)>0)==near_;
+        const int here=(C(a-wound/340)>0)==near_;
         if(i&&here){if(!on)apart(v);line(v,l,p,0);if(near_)line(v,l2,q,S(a)>0?0:1);}
         on=i&&here;l=p;l2=q;
     }}
@@ -1412,7 +1415,8 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         u->grown=0;u->flock=0;u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
         for(unsigned i=0;i<9u;++i)u->year[i]=(uint8_t)(50u+i*7u%5u*20u);
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
-        if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
+        if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->dial[i];
+        for(unsigned i=0;i<4u;++i)u->sway[i]=0;
         u->ready=1;
     }
     if(u->label>=5u&&u->label<8u&&u->label_ms>1450u)for(unsigned i=5;i<7u;++i)u->shown[i]=in->dial[i]; /* MODEL just changed what they are */
@@ -1426,14 +1430,17 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     }
     if(u->notice&&u->label!=6u){u->label=6;u->label_ms=2000;}
     for(unsigned i=0;i<4u;++i){
-        const int32_t e=in->knob[i]-u->knob[i];
-        u->knob[i]=(int16_t)(u->knob[i]+(e/4?e/4:e));
+        const int calm_=rooted(in->model);const int32_t moved=in->knob[i]-in->dial[i],far=in->model==29u?moved/8:calm_?moved/2:moved*3/4,was=u->sway[i]; /* cables, sources and its own life */
+        const int32_t to=far-was,n=calm_?20:5;u->sway[i]=was+(to/n?to/n:to);
+        const int32_t e=in->dial[i]-(u->knob[i]-was);                     /* and the hand */
+        u->knob[i]=(int16_t)lim(u->knob[i]-was+(e/4?e/4:e)+u->sway[i],-32767,32767);
     }
     const int32_t level=in->energy>16384u?16384:in->energy;
     if(level>u->energy+2500)u->hit=16384;
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
     const int32_t strained=(in->shift?0:in->effort)-u->effort;
-    u->effort+=strained/3?strained/3:strained;
+    if(rooted(in->model)){const int32_t d=(in->shift?0:in->effort/3)-u->effort;u->effort+=d/20?d/20:d;}
+    else u->effort+=strained/3?strained/3:strained;
     if(in->model==BG_TRANSVERSE_FLUTE)u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
     const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
@@ -1450,7 +1457,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     /* Louder playing turns the scene faster, as far as its kind can go. */
     {
         const uint16_t *const pace=bg_tempo[in->shift?BG_ALL_MODELS:in->model];
-        u->part+=ms*(pace[0]+(uint32_t)((pace[1]-pace[0])*u->energy)/16384u);
+        u->part+=ms*(pace[0]+(uint32_t)((pace[1]-pace[0])*u->energy)/16384u)/(!in->shift&&in->model==29u?4u:1u); /* a tendril feels about, in minutes rather than beats */
         u->turn+=u->part>>4;u->part&=15u;
         const int32_t more=u->energy-u->calm;u->calm+=more/32?more/32:(more>0)-(more<0); /* a plant swells and sinks in seconds */
     }
@@ -1464,7 +1471,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(in->model==16u&&!flies(u))u->path=u->spin=0;       /* an egg, a caterpillar and a pupa go nowhere */
     for(unsigned i=0;i<sizeof u->frame;++i)u->frame[i]=0;
     u->count=u->drawn=u->stage=u->ball=0;
-    if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=in->surface[i];
+    if(in->surface)for(unsigned i=0;i<81u;++i)u->surface[i]=(int8_t)(rooted(in->model)?(u->surface[i]*7+in->surface[i])/8:in->surface[i]); /* wood and stem do not flap */
     else for(unsigned i=0;i<81u;++i) /* no grid to look at: a quiet standing wave */
         u->surface[i]=(int8_t)(S((int32_t)(i%9u)*8192+(int32_t)u->turn)/256*(C((int32_t)(i/9u)*8192-(int32_t)u->turn*2)/256)/128);
     int32_t k4[4];for(unsigned i=0;i<4u;++i)k4[i]=in->shift?(2*in->space[i]-32767)*100/32767:u->knob[i]*100/32767;
@@ -1490,7 +1497,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
     if(u->label>=5u&&u->label<8u){
-        static const char *const home[5]={"Lungs Air","Tree Wood","Sea Tide","Colony Air","Dream Tide"};
+        static const char *const home[5]={"Lungs Air","Tree Wood","Sea Tide","Colony Air","Dream Choir"};
         const char *s=u->label==6u?u->notice:u->label==7u?home[bg_wind_home(u->model)]:bg_wind_info(u->model)->name;
         if(!s)return;
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}

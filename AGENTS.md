@@ -4,7 +4,7 @@ For oscillator and control work, see the [GUIDE-0.29 audio path review](docs/opt
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.41-96K`.
+the owner says so. Version string `GUIDE-0.42-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -98,6 +98,7 @@ target/brains/main.c: 96 kHz I2S, 64 frames per block, two blocks per half buffe
 | `dsp/fold.c` | Folds and turns a wave inside one cycle of itself |
 | `dsp/blep.h`, `dsp/fixed.h` | Band-limited edges; one-instruction products, same bits in plain C |
 | `dsp/space.c` | Sixteen-line reverb |
+| `dsp/choir.c` | The choir that the toadstools hear in it: four tuned throats and two mouths, after the tank |
 | `ui/controls.c` | Inputs, calibration, triggers, MODEL layer |
 | `ui/crash.c` | The error screen, for a photograph. Codes in `docs/front-panel.md` |
 | `ui/keep.c` | What survives switching off, and the spare calibration |

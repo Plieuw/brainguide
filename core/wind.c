@@ -255,7 +255,7 @@ static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
 #include "models.h"
 };
 unsigned bg_wind_room(unsigned model){
-    static const uint8_t room[]={BG_AIR,BG_WOOD,BG_TIDE,BG_AIR,BG_TIDE};
+    static const uint8_t room[]={BG_AIR,BG_WOOD,BG_TIDE,BG_AIR,BG_CHOIR};
     return room[bg_wind_home(model)];
 }
 BG_SELDOM unsigned bg_wind_home(unsigned model){return (unsigned)"302231322010110003310201141201"[model]&7u;}
@@ -2147,6 +2147,7 @@ void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
         if(w->leaving||w->hush)leave(w,wide,most);
         if(w->space){
             w->space->room=(uint8_t)bg_wind_room(w->model);
+            if(w->space->room==BG_CHOIR)bg_choir_note(&w->space->choir,w->pitch_millihz);
             bg_space_run(w->space,wide,most);
         }
         for(unsigned i=0;i<most;++i)out[i]=(bg_frame){ceiling(wide[i][0]),ceiling(wide[i][1])};

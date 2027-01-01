@@ -154,6 +154,7 @@ int main(void){
             if(u.scene>most)most=u.scene;
         }
     }
+    for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b){const unsigned d=differ(keep[a],keep[b]);if(d<=250){printf("%s and %s differ by %u\n",bg_wind_info(a)->name,bg_wind_info(b)->name,d);fflush(stdout);}assert(d>250);}
     /* Who has strings that nobody plays shows each of them: something of it shakes when that one rings, and only then. */
     {
         static const struct {uint8_t model,strings;uint16_t age;} who[]={{10,5,30000},{11,4,0},{12,4,30000},{13,4,0},{14,5,0},{15,4,0},{16,5,0},{16,5,20700},{16,5,33000},{16,5,50700},{19,5,0}};
@@ -205,7 +206,6 @@ int main(void){
         spinners+=turns>1;assert(rounds>0&&fewest>(m==16u?3u:12u)); /* a moth flies off at the end */
     }
     assert(travellers==11&&spinners==11);
-    for(unsigned a=0;a<BG_ALL_MODELS;++a)for(unsigned b=0;b<a;++b)assert(differ(keep[a],keep[b])>250);
     /* Grey: a big round body has light and dark sides and much in between; louder is lighter. */
     {
         unsigned quiet=0,loud=0,shades=0;uint8_t had[65]={0};

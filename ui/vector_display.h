@@ -37,6 +37,7 @@ typedef struct {
     int16_t box[4];      /* where the frame is not empty: left, right, top, bottom */
     int16_t reach[4];    /* the same of the scene, in 1/16 pixel */
     int8_t surface[81];
+    int32_t sway[4];     /* what modulates the knobs, as far as the picture follows it */
     int32_t effort,gill,calm,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms,grown; /* grown: how far the tadpoles are, spawn to frog, or how far in its life a model is */
     uint8_t model,label,ready,shift,plain,beat,lap; /* lap: times it has come round, or the years of the tree */
