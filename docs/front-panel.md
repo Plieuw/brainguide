@@ -295,10 +295,10 @@ that climb or sink, FM drives the instrument from inside.
 
 ### Gills
 
-Fifteen creatures that leave the processor time for it have one organ in the way
+Sixteen creatures that leave the processor time for it have one organ in the way
 back of this network. Every round trip passes it. It moves with loudness, by itself
 and with one knob, and gives nothing extra, so the loop stays as safe as it was. The
-drawing of eight of them shows how far it is open.
+drawing of nine of them shows how far it is open.
 
 | Model | Organ | Knob | In the drawing |
 | --- | --- | --- | --- |
@@ -310,6 +310,7 @@ drawing of eight of them shows how far it is open.
 | Xylem | Echo, 310 ms | MORPH | small drops follow each drop |
 | Paramecium | Low-pass | TIMBRE | the groove to its mouth |
 | Tadpoles | Quick, thin comb | TIMBRE | the tails |
+| Lamprey | Sallen-Key low-pass that screams, see below | FM | the mouth opens |
 | Heart | Echo, 235 ms | MORPH | the second beat |
 | Fishbone | Comb, wider when loud | HARMONICS | |
 | Tortoise | Hollow band-pass | HARMONICS | |
@@ -317,6 +318,12 @@ drawing of eight of them shows how far it is open.
 | Toadstool | Loop length sways, and lingers | MORPH | |
 | Beetle | High-pass that lifts | MORPH | the wing cases |
 | Tendril | Echo, 142 ms | HARMONICS | |
+
+Lamprey has the circuit of Sallen and Key (`key()` in `dsp/warp.c`), known from a small
+Japanese synthesizer: two resistors, two capacitors, and the first capacitor stands on the
+output instead of on the ground. Two diodes clip what it gets back. So it rings hard on soft
+sounds and growls on loud ones. FM (Snarl) opens it and turns up the resonance, from hardly
+any to just below singing by itself; playing louder opens it too.
 
 At noon the network is silent, and so is the gill. `make gill-test` measures each.
 

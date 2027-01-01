@@ -28,6 +28,7 @@ enum { BG_W_FEED,        /* feedback; negative inverts it: hollow, an octave low
 enum { BG_GILL_NONE,
        BG_GILL_LOW,      /* lets the lows through, up to a place that moves */
        BG_GILL_BAND,     /* favours one region */
+       BG_GILL_KEY,      /* Sallen and Key: a low-pass that screams, with diodes in its own way back */
        BG_GILL_HIGH,     /* lets the highs through */
        BG_GILL_SPLIT,    /* read at two places: a comb that slides over the partials */
        BG_GILL_WOW,      /* the length of the loop sways, as under water */

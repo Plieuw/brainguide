@@ -58,6 +58,7 @@ SECTIONS {
              *(.text.heads .text.heads.*)
              *(.text.elsewhere .text.elsewhere.*)
              *(.text.sieve .text.sieve.*)
+             *(.text.key .text.key.*)
              *(.text.folded .text.folded.*)
              *(.text.again .text.again.*)
              *(.text.radiation_vector .text.radiation_vector.*)

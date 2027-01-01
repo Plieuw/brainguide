@@ -546,7 +546,7 @@ static int32_t arc(int32_t e,int32_t a,int32_t b){
     return e<16384?a*e/16384:a+(b-a)*(e-16384)/16383;
 }
 /* Everything that follows from how hard the model is played. */
-static void strain(bg_wind *w,int now){
+static BG_SELDOM void strain(bg_wind *w,int now){
     const int32_t p=w->pressure,goal=p<=BG_NATURAL?(p-BG_NATURAL)*32767/BG_NATURAL:(p-BG_NATURAL)*32767/(32767-BG_NATURAL);
     const int32_t d=goal-w->effort;
     if(d)w->effort=(int16_t)(now||(d<8&&d>-8)?goal:w->effort+d/8);

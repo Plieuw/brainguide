@@ -2,6 +2,7 @@
  * The organ in the feedback of the lighter creatures: silent at noon, heard once
  * the network runs, never louder than bounded, and dead after letting go. */
 #include "../core/wind.h"
+#include "../dsp/warp.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -23,8 +24,23 @@ static double play(unsigned m,int bare,int turn,int16_t *to){
     }
     return sqrt(e/N);
 }
+/* Lamprey at every note with FM fully up: struck with noise through the filter, then silence.
+ * The circuit may ring, but it may not sing by itself. */
+static void screams(void){
+    for(uint32_t note=20000;note<=2400000;note=note*3/2){
+        bg_panel p;bg_panel_center(&p);p.knob[BG_KNOB_BITE]=32767;p.knob[BG_KNOB_TIMBRE]=32767;
+        memset(&w,0,sizeof w);assert(bg_wind_init(&w,96000)&&bg_wind_select(&w,BG_BRASS_REED));bg_wind_panel(&w,&p);
+        (void)bg_wind_note(&w,note);
+        for(int n=0;n<N/2;++n)assert(abs(bg_wind_tick(&w).out1)<=16383);
+        w.warp.near=3000000;w.warp.band=-3000000;
+        for(int n=0;n<N/2;++n)assert(abs(bg_wind_tick(&w).out1)<=16383);
+        bg_panel_center(&p);bg_wind_panel(&w,&p);bg_wind_controls(&w,23500,16384,0);
+        for(int n=0;n<N;++n)(void)bg_wind_tick(&w);
+        assert(!w.warp.running);
+    }
+}
 int main(void){
-    unsigned organs=0;
+    unsigned organs=0;screams();
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
         (void)play(m,0,0,with);assert(!least&&!most&&!w.warp.running);      /* noon stays plain */
         double heard=0,level=0;int32_t moves=0;
@@ -43,5 +59,5 @@ int main(void){
         for(int n=0;n<N;++n)(void)bg_wind_tick(&w);
         assert(!w.warp.running&&!bg_wind_gill(&w));
     }
-    assert(organs==15u);puts("Gill tests passed.");
+    assert(organs==16u);puts("Gill tests passed.");
 }

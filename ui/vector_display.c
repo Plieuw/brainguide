@@ -511,7 +511,7 @@ static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in 
     }
 }
 static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey */
-    const int32_t R=470+v->h/2+v->e/2,in=90+v->e+v->hit+v->m/3;
+    const int32_t R=470+v->h/2+v->e/2,in=lim(90+v->e+v->hit+v->m/3+v->g,50,R-170); /* the filter in its throat opens it */
     round_(v,(pt){CX,CY},R*3/2,R,32,3,0);round_(v,(pt){CX,CY},R*3/2-70,R-56,32,4,GHOST); /* down it gets dark */
     for(int32_t r=0;r<4;++r){
         const int32_t n=22-r*4,q=in+(R-60-in)*(4-r)/4;

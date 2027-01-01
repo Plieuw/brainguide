@@ -41,7 +41,7 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     const uint64_t period=(UINT64_C(1)<<44)/(step?step:1u);
     const uint64_t span=(period*(uint32_t)pow2(w->rung))>>12;
     /* A low-pass holds the sound up a little; the line is that much shorter. */
-    const int32_t held=gill->kind==BG_GILL_LOW?(int32_t)((period*(uint32_t)pow2(-16*(gill->low+(gill->high-gill->low)*gill->rest/32767)))>>12)*2/9:0;
+    const int32_t held=gill->kind==BG_GILL_LOW||gill->kind==BG_GILL_KEY?(int32_t)((period*(uint32_t)pow2(-16*(gill->low+(gill->high-gill->low)*gill->rest/32767)))>>12)*2/9:0;
     w->goal[0]=fit(span);if(w->goal[0]>held*2)w->goal[0]-=held;
     w->goal[1]=fit((span*ratio)>>12);
 }
@@ -82,7 +82,7 @@ static int32_t stage(bg_warp *w,unsigned n,int32_t x,int32_t c){
     *cell=v;return old+fast(v,c);
 }
 /* Once in 16 steps: how far the organ is open now. */
-__attribute__((noinline)) static void breathe(bg_warp *w){
+static BG_SELDOM void breathe(bg_warp *w){
     const bg_gill *const g=w->gill;
     w->swing+=(uint32_t)g->rate*1432u;       /* 2^32 / 3000 Hz / 1000 */
     const int32_t goal=lim(g->rest+fast(lim(w->size*2,0,32767),g->follow)+fast(bg_sine_q15(w->swing),g->sway)+fast(w->turn,g->turn),0,32767);
@@ -98,6 +98,19 @@ __attribute__((noinline)) static void breathe(bg_warp *w){
         w->heard_echo-=w->heard_echo/256+(w->heard_echo>0);
     }else w->apart=g->kind==BG_GILL_SPLIT?fast(g->high,w->open):fast(g->high,lim(shown,-32767,32767));
     w->shown=fast(lim(shown,-32767,32767),lim(w->wet*2,0,32767));
+}
+/* The circuit of Sallen and Key with equal parts. Two resistors in a row, a capacitor
+ * behind each; the first one does not stand on the ground but on the output, K times as
+ * large. At K = 3 that would sing by itself. Two diodes hold what it gets back, so the
+ * louder it is, the less it rings: it screams when soft and growls when loud. */
+__attribute__((noinline)) static int32_t key(bg_warp *w,int32_t x){
+    /* Q12: 1.6 to 2.9, 2.2 at noon. One step late, it would already sing at less the further it opens. */
+    const int32_t k=lim(9200+w->turn/13,6600,12000-w->cut/8),v=fast(w->near,k*2)*4;
+    const int32_t u=lim(v/128,-5793,5793),back=lim(v,-5793*128,5793*128)-((u*((u*u)>>13))>>12)/3*128;
+    const int32_t node=w->band+back,on=fast(node-w->near,w->cut);
+    w->near=lim(w->near+on,-4000000,4000000);
+    w->band=lim(w->band+fast(x*64-node,w->cut)-on,-8000000,8000000);
+    return fast(w->near/64,32767-(k-6600)*2);        /* the more it rings the softer, or only a whistle is left */
 }
 /* A state variable filter: low and band are kept 64 times as large. */
 __attribute__((noinline)) static int32_t sieve(bg_warp *w,int32_t x){
@@ -163,7 +176,8 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     int32_t a=moved?elsewhere(w,PLACE(w->length[0])):heads(w,w->a,PLACE(w->length[0])),b=tap(w->b,w->at,w->length[1]);
     if(w->cross){a+=fast((moved?elsewhere(w,PLACE(w->next[0])):heads(w,w->a,PLACE(w->next[0])))-a,w->cross);b+=fast(tap(w->b,w->at,w->next[1])-b,w->cross);}
     #undef PLACE
-    if(organ&&organ<=BG_GILL_HIGH)a=sieve(w,a);
+    if(organ==BG_GILL_KEY)a=key(w,a);
+    else if(organ&&organ<=BG_GILL_HIGH)a=sieve(w,a);
     if(creased){(void)folded(w,a);if(w->crease){if(w->crest.lift>4096)w->crest.lift=4096;a=bg_crest_fold(&w->crest,a);}} /* never more than came in */
     /* The louder it gets, the less comes back: it can sing, but not run away. */
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);

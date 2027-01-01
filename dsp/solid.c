@@ -188,7 +188,7 @@ static int32_t noise(bg_solid *s){
     uint32_t x=s->rng;x^=x<<13;x^=x>>17;x^=x<<5;s->rng=x;
     return (int32_t)(x>>16)-32768;
 }
-static void hit(bg_solid *s,int32_t level,const int16_t *mod){
+static BG_SELDOM void hit(bg_solid *s,int32_t level,const int16_t *mod){
     const solid *p=&solids[s->model];
     s->level=(int16_t)lim(level,0,32767);
     /* A harder stroke is a shorter one. */

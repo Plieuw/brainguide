@@ -12,7 +12,7 @@ OPT=-Os
 LINK=target/brains/link.ld
 PARTS="-j .text"
 case "${1:-wind}" in
-  wind) VERSION=GUIDE-0.28-96K; MODE=-DBRAIN_WIND; OPT="-O2 -funroll-loops -fpeel-loops -fno-tree-pre -flto"; LINK=target/brains/link_wind.ld; PARTS="-j .vectors -j .sound -j .text"; EXTRA="core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/sympathy.c dsp/fold.c ui/vector_display.c ui/controls.c ui/crash.c ui/splash.c ui/guests.c ui/canvas.c ui/keep.c" ;;
+  wind) VERSION=GUIDE-0.29-96K; MODE=-DBRAIN_WIND; OPT="-O2 -funroll-loops -fpeel-loops -fno-tree-pre -flto"; LINK=target/brains/link_wind.ld; PARTS="-j .vectors -j .sound -j .text"; EXTRA="core/wind.c core/organism.c core/critter.c dsp/vector_waveguide.c dsp/resonator.c dsp/string_tail.c dsp/solid.c dsp/space.c dsp/warp.c dsp/twist.c dsp/knots.c dsp/cross.c dsp/sympathy.c dsp/fold.c ui/vector_display.c ui/controls.c ui/crash.c ui/splash.c ui/guests.c ui/canvas.c ui/keep.c" ;;
   sine) VERSION=SINE-0.1; MODE=; EXTRA= ;;
   *) echo "Unknown preview mode"; exit 1 ;;
 esac
