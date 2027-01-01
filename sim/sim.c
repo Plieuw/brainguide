@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Browser simulator: the firmware's own engine and display, as WebAssembly. */
-#include "../ui/vector_display.h"
+#include "../ui/performance.h"
 #include "../core/wind.h"
 #define OUT(name) __attribute__((export_name(#name))) name
 void *memset(void *to,int v,__SIZE_TYPE__ n);
@@ -52,6 +52,7 @@ const uint8_t *display(unsigned ms){
     static int8_t surface[81];in.effort=w.effort;in.gliss=0;in.space[4]=0;in.surface=0;in.gill=(int16_t)bg_wind_gill(&w);in.shift=(uint8_t)shifted;for(unsigned k=0;k<4u;++k)in.space[k]=(int16_t)room[k];
     if(w.model>=BG_MODEL_COUNT){bg_solid_shape(&w.solid,surface);in.surface=surface;}
     in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);
+    in.plain=0;bg_ui_listen(&ui,&w);
     return draw(&ui,&in,ms);
 }
 const uint8_t *thumb(unsigned m,unsigned ms,unsigned energy){

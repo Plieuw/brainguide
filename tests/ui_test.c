@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#include "../ui/vector_display.h"
+#include "../ui/performance.h"
 #include "../ui/guests.h"
 #include "../core/wind.h"
 #include <assert.h>
@@ -70,6 +70,22 @@ static void pace_(void){
     for(unsigned m=0;m<BG_ALL_MODELS;++m)assert(lived(m,16384)>=lived(m,0)&&(!patient(m)||lived(m,16384)<3000u));
 }
 int main(void){
+    {
+        static bg_wind w;
+        bg_ui_input in={0};in.model=BG_PANFLUTE;
+        bg_ui_init(&u);frames(&in,1);
+        in.dial[2]=12000;in.dial[6]=1100;in.knob[2]=-16000;
+        frames(&in,1);assert(u.label==2);
+        const int marked=u.count-u.scene;
+        in.knob[2]=12000;frames(&in,1);assert(marked==u.count-u.scene+5);
+        w.model=in.model;w.section.active=1;w.section.count=2;w.section.mix=32767;
+        w.section.player[0].level=14000;w.section.player[1].level=1800;
+        bg_ui_listen(&u,&w);assert(u.voice[0]>u.voice[1]&&u.voice[1]&&!u.voice[2]);
+        frames(&in,1);assert(u.count-u.scene==marked-3);
+        w.section.active=0;bg_ui_listen(&u,&w);assert(!u.voice[0]&&!u.voice[1]);
+        w.exchange=8192;bg_ui_listen(&u,&w);assert(u.transfer==8);
+        in.model=BG_VIOLA;in.knob[2]=-23000;frames(&in,1);assert(u.knob[2]==-23000);
+    }
     solid_();pace_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
@@ -94,6 +110,7 @@ int main(void){
             d=differ(plain,u.frame);if(d<=25)printf("%s knob %u only %u pixels\n",bg_wind_info(m)->name,k,d);
             assert(d>25);if(d<turned)turned=d;
         }
+        frames(&in,1); /* settle BITE before moving FREQ alone */
         in.dial[4]=9000;frames(&in,1);assert(u.label==4&&u.label_ms); /* FREQ says Tune */
         in.knob[0]=20000;frames(&in,60);assert(!u.label_ms);          /* CV moves the picture, not the label */
         bg_ui_notice(&u,"NO CAL");frames(&in,2);assert(u.label==6&&u.count>u.scene);

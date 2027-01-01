@@ -37,6 +37,7 @@ typedef struct {
     int8_t surface[81];
     int32_t effort,gill,calm,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms;
+    uint8_t patched,voice[3],transfer; /* display-rate panel and section snapshot */
     uint8_t model,label,ready,shift,plain,lap; /* lap: times it has come round */
 } bg_ui;
 void bg_ui_init(bg_ui *u);

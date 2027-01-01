@@ -165,7 +165,7 @@ build/space_test: tests/space_test.c dsp/space.c dsp/space.h core/sine.c core/al
 controls-test: build/controls_test
 	./build/controls_test
 
-build/controls_test: tests/controls_test.c ui/controls.c ui/controls.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+build/controls_test: tests/controls_test.c ui/controls.c ui/controls.h ui/glide.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/controls_test.c -lm -o $@
 
@@ -186,7 +186,7 @@ build/splash_test: tests/splash_test.c ui/splash.c ui/splash.h ui/guests.c ui/gu
 ui-test: build/ui_test
 	./build/ui_test
 
-build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/guests.c ui/guests.h ui/canvas.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
+build/ui_test: tests/ui_test.c ui/vector_display.c ui/vector_display.h ui/performance.h ui/glide.h ui/guests.c ui/guests.h ui/canvas.h $(WIND_SRC) $(WIND_HDR) core/sine.c core/allpass.c
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 ui/vector_display.c ui/guests.c ui/canvas.c $(WIND_SRC) core/sine.c core/allpass.c tests/ui_test.c -o $@
 
@@ -200,7 +200,7 @@ build/overlap_test: tests/overlap_test.c $(WIND_SRC) $(WIND_HDR) core/sine.c cor
 wind-target-test: build/wind_target_test
 	./build/wind_target_test
 
-build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/splash.c ui/splash.h ui/guests.c ui/guests.h ui/canvas.c ui/canvas.h ui/keep.c ui/keep.h ui/vector_display.c ui/vector_display.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
+build/wind_target_test: tests/wind_target_test.c ui/crash.c ui/crash.h ui/splash.c ui/splash.h ui/guests.c ui/guests.h ui/canvas.c ui/canvas.h ui/keep.c ui/keep.h ui/vector_display.c ui/vector_display.h ui/performance.h ui/glide.h ui/controls.c ui/controls.h target/brains/main.c $(WIND_SRC) $(WIND_HDR) core/sine.c core/sine.h core/allpass.c core/allpass.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 -DHOST -DBRAIN_WIND target/brains/main.c ui/crash.c ui/splash.c ui/guests.c ui/canvas.c ui/keep.c ui/vector_display.c ui/controls.c $(WIND_SRC) core/sine.c core/allpass.c tests/wind_target_test.c -o $@
 

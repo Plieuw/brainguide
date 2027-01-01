@@ -7,7 +7,7 @@
 #include "../../core/sine.h"
 #ifdef BRAIN_WIND
 #include "../../core/wind.h"
-#include "../../ui/vector_display.h"
+#include "../../ui/performance.h"
 #include "../../ui/controls.h"
 #include "../../ui/crash.h"
 #include "../../ui/keep.h"
@@ -638,6 +638,7 @@ int bg_display_service(void){
         bg_ui_notice(&ui,load);
     }else if(eased==1u){eased=2;bg_ui_notice(&ui,"REVERB OFF");}
     in.energy=loudest;loudest=0;in.model=wind.model;in.notes=(uint8_t)bg_wind_notes(&wind);
+    bg_ui_listen(&ui,&wind);
     bg_ui_begin(&ui,&in,passed*2u/3u);
     if(!in.shift&&!plain)bg_guests_draw(ui.frame,in.model,ui.time,0);
     while(bg_ui_raster(&ui,32u)){}

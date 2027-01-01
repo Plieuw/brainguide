@@ -27,6 +27,9 @@ static void fresh(unsigned model){home();bg_controls_init(&c);assert(bg_wind_ini
 static void near(double got,double want,double room){if(fabs(got-want)>room)printf("got %.4f, want %.4f\n",got,want);assert(fabs(got-want)<=room);}
 static void put(uint8_t *p,float f){memcpy(p,&f,4);}
 int main(void){
+    fresh(BG_PANFLUTE);jacks=BG_JACK_TIMBRE|BG_JACK_MORPH;
+    in[BG_IN_TIMBRE_AMOUNT]=65535;in[BG_IN_MORPH_AMOUNT]=0;run(60);
+    assert(c.dial[5]>32000&&c.dial[6]<-32000);
     double worst=0;
     for(int s=-36*4096;s<=60*4096;s+=37){const double e=fabs(1200*log2(bg_pitch_millihz(s)/130812.7827)-s*100/4096.);if(e>worst)worst=e;}
     assert(worst<.25);

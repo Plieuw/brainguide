@@ -2,6 +2,7 @@
  * Default scaling, thresholds and the calibration layout are from BRAINIAC
  * (Nuno Zimas, MIT), which read them from the stock 1.0.3 program. */
 #include "controls.h"
+#include "glide.h"
 #include "../dsp/fixed.h"
 #include "../core/sine.h"
 #define ONE 4096
@@ -221,11 +222,11 @@ static int32_t sounding(const bg_wind *w,int32_t held,int32_t rest){
 static BG_SELDOM int32_t slid(bg_controls *c,const bg_wind *w){
     const unsigned way=bg_controls_gliss(w->model);const int32_t v=c->space[4],was=c->goal;
     c->goal=c->held;
-    if(!way||v<1600||!c->slides){c->at=c->held;c->lift=0;c->slides=1;return c->held;}
+    if(!way||v<BG_GLIDE_MIN||!c->slides){c->at=c->held;c->lift=0;c->slides=1;return c->held;}
     if(mag(c->held-was)>SEMI/2){
         const int32_t rest=tune(c)+natural(w);
         c->at=sounding(w,c->at,rest);c->lift=sounding(w,c->held,rest)-c->held;
-        c->pace=mag(c->held+c->lift-c->at)/(30+v*(v/128)/2796)+1; /* updates, 1500 a second */
+        c->pace=mag(c->held+c->lift-c->at)/bg_glide_ticks(v)+1; /* updates, 1500 a second */
     }else if(c->at==was+c->lift)c->at=c->held+c->lift;
     const int32_t to=c->held+c->lift;
     c->at+=lim(to-c->at,-c->pace,c->pace);
@@ -357,8 +358,8 @@ unsigned bg_controls_update(bg_controls *c,bg_wind *w,const uint16_t in[BG_INPUT
     p.level=force((int32_t)((int64_t)lean*c->touch/4096));
     for(unsigned i=0;i<3u;++i)c->dial[i]=(int16_t)lim(2*((int32_t)p.knob[i]-16384),-32767,32767);
     c->dial[BG_KNOB_BITE]=attenuverter(set[3],0,32767);
-    if(!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,32767); /* the display shows the knob */
-    if(!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,32767);
+    if(w->model!=BG_TRUMPET||!(jacks&BG_JACK_TIMBRE))c->dial[5]=attenuverter(c->input[BG_IN_TIMBRE_AMOUNT],1,32767); /* the display shows the knob */
+    if(w->model!=BG_TRUMPET||!(jacks&BG_JACK_MORPH))c->dial[6]=attenuverter(c->input[BG_IN_MORPH_AMOUNT],1,32767);
     c->dial[4]=(int16_t)lim(centred(c->value[0][4])/2,-32767,32767);
     bg_wind_panel(w,&p);
     bg_wind_controls(w,p.level,16384,trig?(c->gate||c->hold>1u)&&!(c->queued&&c->settle):1); /* opens with the note, once */

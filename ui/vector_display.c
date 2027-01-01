@@ -4,6 +4,7 @@
 #endif
 #include "vector_display.h"
 #include "canvas.h"
+#include "glide.h"
 #include "../core/wind.h"
 #define PX 16
 #define CX (64*PX)
@@ -336,7 +337,7 @@ static void medusa(const view *v){ /* Flugelhorn: a jellyfish */
     for(int32_t i=0;i<22;++i){ /* tentacles all round the hem, the far ones first; what the bell pushes away follows later */
         const int32_t az=i%11*TURN/11+round;const pt r=ON(az,15000);if((C(az)<0)!=(i<11))continue;
         apart(v);
-        limb(v,r,16384-S(az)/6+lean*20,((i&1?420:560)+v->m*2+v->hit)*(100+C(az)/900)/100,S(az)*v->t/500,4200+v->b*30,(int32_t)v->a*4-9000+i%11*3000,7,C(az)<0?1:0);
+        limb(v,r,16384-S(az)/6+lean*20,((i&1?420:560)+v->m*2+v->hit)*(100+C(az)/900)/100,S(az)*v->t/500,4200+v->b*30,(int32_t)v->a*4-9000+i%11*(3000-300*v->u->voice[(i%11)&1]),7,C(az)<0?1:0);
     }
     pt p[25];
     for(int32_t i=0;i<=12;++i){const int32_t el=(i-6)*16384/6;p[i]=(pt){c.x+rs(w,el)+rc(lean,el),c.y-rc(tall,el)};}
@@ -359,7 +360,7 @@ static void anemone(const view *v){ /* Didgeridoo: an anemone, one foot where it
             pt hem[13];for(int32_t i=0;i<13;++i)hem[i]=(pt){CX+(i-6)*72,FLOOR+(i&1?52:38)-mag(i-6)*2}; /* the foot it holds on with */
             curve(v,hem,13,0,0);
             for(int32_t k=1;k<6;++k){pt q[5];for(int32_t i=0;i<5;++i)q[i]=mid(p[i+2],p[11-i],k*100/6);curve(v,q,5,0,k&1?2:1);}
-            round_(v,(pt){CX,top},w,ry,20,3,0);round_(v,(pt){CX,top-6},70+v->e/2+v->hit/2,20+v->e/6,10,2,0);
+            round_(v,(pt){CX,top},w,ry,20,3,0);round_(v,(pt){CX,top-6},70+v->e/2+v->hit/2+v->g/2,20+v->e/6+v->g/7,10,2,0);
         }
         for(int32_t i=0;i<7;++i){ /* from the sides to the middle, so that the nearest comes last */
             const int32_t j=i&1?6-i/2:i/2,k=ring?j:6-j,a=(ring?0:TURN/2)+(k*2+1)*TURN/28,out=C(a)/160,far=mag(out);
@@ -402,7 +403,7 @@ static void xylem(const view *v){ /* Panflute: sap rising through a stem */
             else{grain(v,(pt){x-w/2,y});grain(v,(pt){x+w/2,y+36});}
         }
         const int32_t rise=(int32_t)((v->a*(3u+(uint32_t)i%3u)+(uint32_t)i*20000u)&65535u);
-        const pt b={x+rs(w/3,rise*3),1020-rise*(1000-top)/65536};round_(v,b,24+v->e/5+v->hit/4,24+v->e/5+v->hit/4,8,1,0);
+        const pt b={x+rs(w/3+v->u->voice[kind]*4,rise*3),1020-rise*(1000-top)/65536};round_(v,b,24+v->e/5+v->hit/4,24+v->e/5+v->hit/4,8,1,0);
         for(int32_t k=1;k<3&&v->g>k*6;++k){ /* the echo climbs after it */
             const int32_t y=b.y+k*92,r=10+v->g/(k*5);if(y<1020)round_(v,(pt){x+rs(w/3,rise*3-k*9000),y},r,r,7,1,0);
         }
@@ -516,7 +517,7 @@ static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey 
     for(int32_t r=0;r<4;++r){
         const int32_t n=22-r*4,q=in+(R-60-in)*(4-r)/4;
         for(int32_t i=0;i<n;++i){ /* rows of teeth that turn against each other */
-            const int32_t a=i*TURN/n+(r&1?-1:1)*(int32_t)v->a/2+v->t*r*30,w=TURN/n*(34+v->b/8)/100,len=(R-in)/5+v->t/4+20;
+            const int32_t a=i*TURN/n+(r&1?-1:1)*(int32_t)v->a/2+v->t*r*30,w=TURN/n*(34+v->b/8)/100,len=(R-in)/5+v->t/4+20+v->g*r/9;
             const pt a0={CX+rc(q*3/2,a-w),CY+rs(q,a-w)},a1={CX+rc(q*3/2,a+w),CY+rs(q,a+w)},tip={CX+rc((q-len)*3/2,a+v->b*12),CY+rs(q-len,a+v->b*12)};
             line(v,a0,tip,0);line(v,tip,a1,0);
         }
@@ -598,7 +599,7 @@ static void branch(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_
 static void roots(const view *v){ /* Contrabass: roots that look for depth */
     earth(v,10*PX,SOIL);
     for(int32_t x=0;x<16;++x){const int32_t y=150+rs(16,x*9000);line(v,(pt){x*137,y},(pt){x*137+137,150+rs(16,(x+1)*9000)},0);line(v,(pt){x*137+40,y},(pt){x*137+20+rs(20+v->b/4,x*7000+(int32_t)v->a*3),y-60-(x*29)%50-v->b/5},0);}
-    for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20);
+    for(int32_t i=0;i<3;++i)branch(v,(pt){CX+(i-1)*(300+v->h),150},16384+rs(140*v->u->voice[0],(int32_t)(v->a/2))-(i-1)*(2600+v->h*12),270+v->m+v->e/2,4,3900+v->t*18,i+1,500+v->e*20+v->hit*20);
     for(int32_t i=0;i<9;++i)grain(v,(pt){100+(i*463)%1900,300+(i*271)%680});
 }
 static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ear */
@@ -663,7 +664,7 @@ static void feather(const view *v){ /* Mandolin: a feather, its barbs in pairs *
     for(int32_t i=0;i<31;++i){
         a-=24-v->m/5;const pt q={p.x+rc(66,a),p.y+rs(66,a)};line(v,p,q,0);
         if(i>4)for(int32_t s=-1;s<2;s+=2){
-            const int32_t shape=rs(330+v->h,(i-3)*32768/29),len=shape*(s<0?100:78)/100+(i%7==3?v->b:0),b=a+s*(8200+v->t*25)+rs(400+v->e*6+v->hit*6,(int32_t)v->a*9+i*3600);
+            const int32_t shape=rs(330+v->h,(i-3)*32768/29),len=shape*(s<0?100:78)/100+(i%7==3?v->b:0),b=a+s*(8200+v->t*25)+rs(400+v->e*6+v->hit*6+v->u->voice[i%3]*180,(int32_t)v->a*9+i*3600);
             const pt t={q.x+rc(len,b),q.y+rs(len,b)},e={t.x+rc(60,b-s*4000),t.y+rs(60,b-s*4000)};
             line(v,q,t,i%2?1:0);line(v,t,e,0);
         }
@@ -671,9 +672,10 @@ static void feather(const view *v){ /* Mandolin: a feather, its barbs in pairs *
     }
 }
 static void moth(const view *v){ /* Viola: a moth, seen from above */
-    const int32_t flap=88; /* the beat is in deep() */
+
     static const int8_t wing[2][11][2]={{{3,-6},{16,-22},{34,-29},{50,-29},{57,-25},{52,-15},{44,-6},{34,1},{22,4},{10,4},{3,2}},{{3,3},{14,5},{27,7},{35,13},{37,21},{31,27},{23,26},{17,29},{11,24},{6,16},{3,9}}};
     for(int32_t s=-1;s<2;s+=2)for(int32_t w=1;w>=0;--w){
+        const int32_t flap=88+rs(v->u->voice[w+(s>0)],(int32_t)v->a*7+s*8000);
         pt p[11],q[11];
         for(int32_t i=0;i<11;++i){const int32_t x=wing[w][i][0]*PX*flap/85,y=wing[w][i][1]*PX+(w&&i>4&&i<8?v->b*(i==6?5:2)/3:!w&&i&1?v->b/3:0);p[i]=(pt){CX+s*(x+x*v->h/500),CY-10+y+x*v->m/900+(w?0:x*(flap-78)/90)};}
         body(v,p,11,0);
@@ -703,9 +705,9 @@ static void amoeba(const view *v){ /* Hollywood Boombass: an amoeba that flows *
 }
 static void mitosis(const view *v){ /* Singing Bowl: one cell becoming two */
     const int32_t cycle=(S((int32_t)v->a*2)+16384)/328,d=100+cycle*3+v->h*3/2;pt p[40];
-    const int32_t waist=100-cycle*3/5-v->b/6;
+    const int32_t waist=100-cycle*3/5-v->b/6+v->u->voice[2];
     for(int32_t i=0;i<40;++i){
-        const int32_t a=i*TURN/40,pinch=C(a)<0?-C(a):C(a),R=425+rs(10+v->e/3+v->hit/2,a*6+(int32_t)v->a*12);
+        const int32_t a=i*TURN/40,pinch=C(a)<0?-C(a):C(a),R=425+rs(v->u->voice[C(a)>0]*6+10+v->e/3+v->hit/2,a*6+(int32_t)v->a*12);
         const int32_t k=waist+(100-waist)*pinch/16384;p[i]=(pt){CX+rc(R+d*5/4,a),CY+rs(R,a)*k/100*(pinch<9000?100:104)/100};
     }
     body(v,p,40,0);pt q[40];for(int32_t i=0;i<40;++i)q[i]=mid(p[i],(pt){CX,CY},7);curve(v,q,40,1,1);
@@ -726,7 +728,7 @@ static void mycelium(const view *v){ /* Gravity Harp: threads under the forest *
         const pt a=p[tie[k][0]],b=p[tie[k][1]];const int32_t pulse=(int32_t)((v->a*(5u+(uint32_t)k%3u)+(uint32_t)k*9001u)&65535u)*11/65536;pt l=a;
         for(int32_t i=1;i<=10;++i){
             pt q=mid(a,b,i*10);const int32_t sag=rs(60+v->m*2/3,i*3277),s=k&1?1:-1;q.y+=sag*s;q.x+=rs(20+v->t/4,i*13000+k*5000)*(i<10);
-            line(v,l,q,k%3==2?1:0);if(i==pulse)round_(v,q,16+v->e/5+v->hit/5,16+v->e/5+v->hit/5,6,1,0);
+            line(v,l,q,k%3==2?1:0);if(i==pulse){const int32_t r=16+v->e/5+v->hit/5+v->u->transfer;round_(v,q,r,r,6,1,0);}
             if(i==4||i==7)limb(v,q,(s>0?16384:49152)+k*1500,100+v->t/2+v->b/2,2600,900,(int32_t)v->a*2+k*4000,3,1);
             l=q;
         }
@@ -953,7 +955,7 @@ static void sunflower(const view *v){ /* Tam tam: seeds in their spirals */
 static void manta(const view *v){ /* Steel Sheet: a manta ray on the wing */
     pt f[2][9],b[2][9];const int32_t beat=(int32_t)v->a*4;const pt c={CX,CY+rs(50,beat+20000)};
     for(int32_t s=0;s<2;++s)for(int32_t i=0;i<9;++i){
-        const int32_t k=s?1:-1,x=i*(100+v->h/6),up=(i>5?v->b*(i-5)/3:0)+rs((120+v->e+v->m/2)*i*i/64,beat-i*(2200+v->t*10))-height(v,4+k*i/2,4)*i/9;
+        const int32_t k=s?1:-1,x=i*(100+v->h/6),up=rs(v->u->voice[i%3]*i,beat*2-i*5000)+(i>5?v->b*(i-5)/3:0)+rs((120+v->e+v->m/2)*i*i/64,beat-i*(2200+v->t*10))-height(v,4+k*i/2,4)*i/9;
         f[s][i]=(pt){c.x+k*x,c.y-150+i*i*2-up};b[s][i]=(pt){c.x+k*x*(98-(i<8?v->b*i/50:0))/100,c.y+230-i*(44+v->t/8)+i*i*3-up};
     }
     pt all[36];for(int32_t i=0;i<9;++i){all[i]=f[0][8-i];all[9+i]=f[1][i];all[18+i]=b[1][8-i];all[27+i]=b[0][i];}
@@ -1117,6 +1119,7 @@ static const char *const digits[10]={"103041453616050110 0541","112026 1636","01
 static void text(bg_ui *u,const char *s,int32_t x,int32_t y){
     for(;*s;++s,x+=6*PX){
         const char c=*s>='a'?(char)(*s-32):*s;
+        if(c=='.')add(u,BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS,(pt){x+PX,y+6*PX},(pt){x+2*PX,y+6*PX},0);
         if((c<'A'||c>'Z')&&(c<'0'||c>'9'))continue;
         pt last={0,0};int down=0;
         for(const char *g=c<='9'?digits[c-'0']:letters[c-'A'];*g;){
@@ -1141,16 +1144,23 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(!u->ready||u->model!=in->model){
         u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
-        if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
+        if(!u->ready||in->model!=BG_TRUMPET)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
     }
-    for(unsigned i=0;i<7u;++i){
-        const int32_t d=in->dial[i]-u->shown[i];
-        if(d>600||d<-600){u->shown[i]=in->dial[i];u->label=(uint8_t)(i<5u?i:i+7u);u->label_ms=1300;}
-    }
-    if(in->shift)for(unsigned i=0;i<5u;++i){
-        const int32_t d=in->space[i]-u->room[i];
-        if(d>300||d<-300){u->room[i]=in->space[i];u->label=(uint8_t)(i<4u?8u+i:14u);u->label_ms=1300;}
+    const int live=in->model!=BG_TRUMPET;
+    const unsigned previous=u->label_ms?u->label:255;
+    int32_t best=0;
+    for(unsigned i=0;i<(in->shift?12u:7u);++i){
+        const int room=i>=7u;
+        int16_t *last=room?&u->room[i-7]:&u->shown[i];
+        const int16_t now=room?in->space[i-7]:in->dial[i];
+        const int32_t delta=now-*last,move=(delta<0?-delta:delta)*(room?2:1);
+        if(move<=600)continue;
+        *last=now;
+        const unsigned label=room?(i==11?14:i+1):(i<5?i:i+7);
+        const int32_t score=move+(label==previous?300:0);
+        if(live&&score<=best)continue;
+        best=score;u->label=(uint8_t)label;u->label_ms=1300;
     }
     if(u->notice&&u->label!=6u){u->label=6;u->label_ms=2000;}
     for(unsigned i=0;i<4u;++i){
@@ -1217,10 +1227,39 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         static const char *const room[5][3]={{"Chest","Tone","Breath"},{"Crown","Light","Leaves"},{"Depth","Light","Current"},{"Dish","Stain","Growth"},{"World","Haze","Sleep"}},*const way[3]={"No slide","Slide","Steps"};
         const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
         const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label==11u?"Mix":u->label>=8u?room[bg_wind_home(u->model)][u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        char duration[11];
+        if(live&&let&&(u->patched&(1u<<(u->label-11u))))s=u->label==12?"Timbre CV":"Morph CV";
+        if(live&&gliss&&in->gliss%3u){
+            const int32_t value=u->room[4];
+            if(value<BG_GLIDE_MIN)s=way[0];
+            else{
+                /* Nominal travel at 1500 control ticks/s, rounded to 10 ms. */
+                const int32_t cs=(bg_glide_ticks(value)+7)/15;
+                duration[10]=0;duration[9]='s';duration[8]=(char)('0'+cs%10);
+                duration[7]=(char)('0'+cs/10%10);duration[6]='.';duration[5]=(char)('0'+cs/100);
+                for(unsigned j=0;j<5;++j)duration[j]=s[j];
+                s=duration;
+            }
+        }
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
         const int32_t x=96*PX+(gliss?2*u->room[4]-32767:let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;
         const unsigned all=BG_UI_SEGMENTS+BG_UI_LABEL_SEGMENTS;
+        if(live&&u->label<4){
+            const int32_t y=96*PX+in->knob[u->label]*28/2048;
+            if(y-x>=4*PX||x-y>=4*PX){
+                add(u,all,(pt){x,58*PX},(pt){y,58*PX},0);
+                for(int i=-1;i<=1;i+=2){
+                    const pt edge={y+i*2*PX,58*PX};
+                    add(u,all,edge,(pt){y,55*PX},0);
+                    add(u,all,edge,(pt){y,61*PX},0);
+                }
+            }
+        }
+        if(live&&u->label==BG_KNOB_MORPH)for(int i=0;i<3;++i){
+            const int32_t h=u->voice[i],at=(56+4*i)*PX;
+            if(h)add(u,all,(pt){at,62*PX},(pt){at,(62-h)*PX},0);
+        }
         add(u,all,a,b,1);add(u,all,c,d,0);
         for(int32_t i=-1;i<2;++i)add(u,all,(pt){x+i*PX,55*PX},(pt){x+i*PX,61*PX},0);
         add(u,all,(pt){96*PX,58*PX},(pt){x,58*PX},0);
