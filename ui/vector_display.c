@@ -1082,8 +1082,9 @@ static void tendril(const view *v){ /* Coil: a climbing tendril */
 }
 /* The reverb: a pair of lungs, and for what grows a tree, which is a lung on its head: airways
  * that fork, and where the air goes in and out a leaf. h size, t tone, m decay, b mix.
- * There DECAY makes it grow leaves, and leaves damp. Who lives in water has the sea, microbes
- * a dish, and the toadstools dream of themselves: see bg_wind_home() and place() in controls.c. */
+ * There DECAY makes it grow leaves. Who lives in water has the sea, microbes a dish, and the
+ * toadstools dream of themselves: see bg_wind_home(). Only the picture differs; the reverb is
+ * the same for everyone. */
 
 static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t s,int32_t seed){
     const pt q=limb(v,p,a,len,0,300,(int32_t)v->a*2+seed*4000,2,depth>1?0:v->t>0?0:1);
@@ -1104,7 +1105,7 @@ static void lung(const view *v){
 }
 static void tree(const view *v){
     static const int8_t at[8][2]={{-3,-20},{-24,-12},{23,-11},{-39,4},{38,5},{-15,1},{14,4},{1,-7}}; /* tufts of leaves, the near ones last */
-    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(92+v->u->calm/1000)/100; /* bare it rings on, in full leaf it hushes; the leaves open to the light, but nothing in it breathes */
+    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(92+v->u->calm/1000)/100; /* the leaves open to the light, but nothing in it breathes */
     pt c[8],p[18];
     for(int32_t i=0;i<8;++i)c[i]=(pt){CX+at[i][0]*big*4/25+rs(24+v->e/3,(int32_t)v->a*2+i*2000),CY-20+at[i][1]*big*4/25+rs(12,(int32_t)v->a*3+i*9000)};
     for(int32_t i=0;i<8;++i){

@@ -366,19 +366,12 @@ through a 16 x 16 matrix, at half rate. From 0.12 s in a box of a few
 milliseconds to about 28 s in a huge hall; the last tenth of DECAY goes past
 unity and sustains itself without running away. `make space-test` measures it.
 
-Everyone rings where it lives (`bg_wind_home()` in `core/wind.c`, `place()` in `ui/controls.c`).
-The network is the same; what drives it is not:
+It does what its four knobs say, the same for every model, and nothing else moves it. (From
+GUIDE-0.24 to 0.32 each model drove it in its own way, and it kept coming and going.) Only the
+picture with MODEL held still shows where somebody lives (`bg_wind_home()` in `core/wind.c`):
+lungs, a tree, the sea, a dish or a dream.
 
-| Home | Who | What it does |
-| --- | --- | --- |
-| Lungs | everyone else: who breathes air, and the organs | in and out: the mix breathes a little, every four seconds at rest and every two when it works hard |
-| Tree | Xylem, Fern, Tree Rings, Roots, Mycelium, Flytrap, Dandelion, Sunflower, Tendril | DECAY the other way round: bare it rings for about 28 s, in full leaf it hushes, and it never sustains itself. No breath: its pores open to the sound in seconds, slowly close again, and let more of it through |
-| Sea | Jellyfish, Anemone, Tadpoles, Lamprey, Fishbone, Manta | no in and out, but water that goes one way: the louder, the stronger the current, the wider and brighter it is; it is murky when still |
-| Colony | Stentor, Diatom, Paramecium, Amoeba, Mitosis | no organ for it at all: fed by sound each becomes two, until the dish is full, and the more there are the longer they ring. Then they slowly die back |
-| Dream | Toadstool only | silence puts it to sleep: what still sounds goes on longer and comes closer. A stroke wakes it |
-
-A new model takes over the reverb in an eighth of a second and what was ringing rings on; the
-instrument itself changes within 3 ms.
+What was ringing rings on when the model changes; the instrument itself changes within 3 ms.
 
 If the processor load passes 90 percent the reverb switches off and says so.
 

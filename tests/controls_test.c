@@ -81,52 +81,22 @@ int main(void){
         in[BG_IN_HARMONICS]=0;run(60);in[BG_IN_HARMONICS]=32768;run(60);assert(c.dial[0]==0);
         assert(!bg_controls_shift(&c,1));run(20);assert(!bg_controls_shift(&c,0)&&c.space[0]>32700);
     }
-    /* DECAY makes a tree grow leaves: the more of them, the shorter it rings, and never by itself. */
+    /* The reverb does what its four knobs say, for every model, loud or quiet, and nothing else
+     * moves it. GUIDE-0.24 to 0.32 let each model drive it: it kept coming and going. */
     {
         static bg_space room;static const int16_t at[4]={0,10000,16384,32767};
         for(unsigned m=0;m<BG_ALL_MODELS;++m){
-            fresh(m);bg_space_init(&room);w.critter.energy=0;w.space=&room;for(unsigned i=0;i<200;++i)(void)bg_controls_update(&c,&w,in,0); /* it has arrived */int32_t was=0;
-            for(unsigned i=0;i<4;++i){
-                c.space[2]=at[i];(void)bg_controls_update(&c,&w,in,0);const int32_t d=room.to_decay;
-                if(bg_wind_home(m)==BG_TREE){assert(d<=29500&&(!i||d<was));if(i==1)assert(abs(d-at[i])<200);if(!i)assert(d>29400);}
-                else if(bg_wind_home(m)!=BG_DREAM)assert(abs(d-at[i])<100);
-                was=d;
-            }
-            assert(bg_wind_home(m)!=BG_TREE||!was);w.space=0;
-        }
-    }
-    /* Everyone rings where it lives, and only what has lungs goes in and out; whatever the others
-     * have instead of a breath gets to where it is going and stays. None of them rings for ever. */
-    {
-        static bg_space room;
-        for(unsigned m=0;m<BG_ALL_MODELS;++m){
-            const unsigned home=bg_wind_home(m);assert(home<=BG_DREAM&&(home!=BG_DREAM)==(m!=25u));
-            int32_t end[2][4];
-            for(unsigned loud=0;loud<2;++loud){
-                fresh(m);bg_space_init(&room);w.space=&room;for(unsigned i=0;i<4;++i)c.space[i]=16384;
-                int32_t was=16384,turns=0,way=0;
-                for(unsigned i=0;i<36000;++i){
-                    w.critter.energy=loud?16384:0;(void)bg_controls_update(&c,&w,in,0);assert(room.to_decay<=29500);
-                    if(i<200){was=room.to_mix;continue;}
-                    const int32_t d=room.to_mix+room.to_size+room.to_tone+room.to_decay-was;if(i==200){was+=d;continue;}
-                    if(d){if(way&&(d>0)!=(way>0))++turns;way=d;was+=d;}
+            fresh(m);bg_space_init(&room);w.space=&room;
+            for(unsigned k=0;k<4;++k){
+                for(unsigned i=0;i<4;++i)c.space[i]=at[(k+i)&3u];
+                for(unsigned i=0;i<4000;++i){
+                    w.critter.energy=i&1024u?16384:0;(void)bg_controls_update(&c,&w,in,0);
+                    assert(room.to_size==c.space[0]&&room.to_tone==c.space[1]&&room.to_decay==c.space[2]&&room.to_mix==c.space[3]);
                 }
-                if(home==BG_LUNGS)assert(turns>(loud?18:9)&&turns<(loud?26:14)); /* 24 seconds */
-                else assert(!turns);
-                end[loud][0]=room.to_size;end[loud][1]=room.to_tone;end[loud][2]=room.to_decay;end[loud][3]=room.to_mix;
-                c.space[3]=0;(void)bg_controls_update(&c,&w,in,0);assert(!room.to_mix);
             }
-            if(home==BG_TREE)assert(end[1][3]>end[0][3]+3000&&end[1][2]==end[0][2]);
-            if(home==BG_SEA)assert(end[1][0]>end[0][0]+900&&end[1][1]>end[0][1]+6000);
-            if(home==BG_COLONY)assert(end[1][2]>26000&&end[0][2]<17000);
-            if(home==BG_DREAM)assert(end[1][2]<17000&&end[0][2]>26000&&end[0][3]>18000);
             w.space=0;
         }
-        /* From one home to the next in an eighth of a second, without a jump. */
-        fresh(10);bg_space_init(&room);w.space=&room;c.space[2]=0;for(unsigned i=0;i<400;++i)(void)bg_controls_update(&c,&w,in,0);
-        int32_t was=room.to_decay;assert(was>29000);assert(bg_wind_select(&w,9));c.anchor=9;
-        for(unsigned i=0;i<200;++i){(void)bg_controls_update(&c,&w,in,0);assert(abs(room.to_decay-was)<200);was=room.to_decay;}
-        assert(!was);
+        fresh(9);bg_space_init(&room);w.space=&room;
         /* Changing instruments: it is gone within 3 ms, and the room rings on. */
         c.space[0]=c.space[2]=20000;c.space[3]=32767;run(3000);w.leaving=1;double left=0,loudest=0;
         for(unsigned i=0;i<960;++i){const int v=bg_wind_tick(&w).out1;if(i>=300)left+=abs(v);else loudest+=abs(v);}
