@@ -366,10 +366,9 @@ through a 16 x 16 matrix, at half rate. From 0.12 s in a box of a few
 milliseconds to about 28 s in a huge hall; the last tenth of DECAY goes past
 unity and sustains itself without running away. `make space-test` measures it.
 
-It does what its four knobs say, the same for every model, and nothing else moves it. (From
-GUIDE-0.24 to 0.32 each model drove it in its own way, and it kept coming and going.) Only the
-picture with MODEL held still shows where somebody lives (`bg_wind_home()` in `core/wind.c`):
-lungs, a tree, the sea, a dish or a dream.
+There is one reverb, the same for every model. It does what its four knobs say and nothing
+else moves it. (From GUIDE-0.24 to 0.32 each model drove it in its own way, and it kept coming
+and going.)
 
 What was ringing rings on when the model changes; the instrument itself changes within 3 ms.
 
@@ -392,11 +391,8 @@ a trumpet, the Earthworm reaches and gathers like a slide, the Lamprey is a
 mouth that is all reed. Each moves as it does in nature: cilia beat, sap rises, a
 nerve fires, a cell divides. In the third bank the body is bent by the surface
 of the simulated object itself. The reverb is a pair of lungs whose airways
-branch further with DECAY; for the plants it is a tree, for who lives in water the sea, for microbes a colony in
-a dish, and for the toadstools their own dream, in half the dots. With MODEL held the display says
-which it is and names the knobs (size, tone, decay) after it: Chest, Tone, Breath; Crown, Light,
-Leaves; Depth, Light, Current; Dish, Stain, Growth; World, Haze, Sleep.
-The fourth is always Mix. All four knobs, loudness, attacks and the number of notes shape it. A
+branch further with DECAY, whatever the model. The display names the knobs Size,
+Tone, Decay and Mix. All four knobs, loudness, attacks and the number of notes shape it. A
 turned knob shows its name and position for a moment. Audio runs in the DMA
 interrupt and the display in the foreground, so drawing cannot delay sound.
 

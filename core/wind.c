@@ -254,7 +254,6 @@ static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
 #define SYNC(id,...) [id]={__VA_ARGS__},
 #include "models.h"
 };
-BG_SELDOM unsigned bg_wind_home(unsigned model){return (unsigned)"302231322010110003310201141201"[model]&7u;}
 int bg_wind_synced(unsigned model){return model<BG_MODEL_COUNT&&syncs[model].rest!=0;}
 int32_t bg_wind_knob_value(const bg_wind *w,unsigned k){
     const bg_panel *p=&w->panel;
