@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "warp.h"
+#include "tanh.h"
 #include "../core/sine.h"
 #include "fixed.h"
 #define MASK (BG_WARP_LINE-1u)
@@ -181,20 +182,9 @@ static int16_t kept(bg_warp *w,unsigned i,int32_t x){ /* a little air loss, no s
 /* Odd, monotone return curve. Q14 round(16384*tanh(i/16)), linear
  * interpolation to four times the knee. No division in the audio path. */
 static int32_t shape_return(int32_t x,int32_t extra,unsigned soft){
-    static const uint16_t curve[65]={
-        0,1023,2037,3036,4013,4960,5871,6743,7571,8353,
-        9087,9771,10406,10993,11533,12027,12478,12888,13260,13595,
-        13898,14171,14415,14634,14830,15005,15161,15300,15423,15533,
-        15631,15718,15795,15863,15923,15977,16024,16066,16103,16136,
-        16165,16190,16213,16233,16251,16266,16280,16292,16303,16312,
-        16321,16328,16335,16341,16346,16350,16354,16358,16361,16363,
-        16366,16368,16370,16372,16373,
-    };
     const int32_t a=mag(x);
     const int32_t y=(a+(a*extra+32768)/65536)<<soft;
-    const int32_t i=y>>10;
-    int32_t out=curve[64];
-    if(i<64)out=curve[i]+((curve[i+1]-curve[i])*(y&1023)+512)/1024;
+    int32_t out=bg_tanh_q14(y);
     out=(out+(int32_t)soft)>>soft;
     return x<0?-out:out;
 }

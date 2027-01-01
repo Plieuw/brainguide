@@ -1093,8 +1093,7 @@ static void tendril(const view *v){ /* Coil: a climbing tendril */
 /* The reverb: a pair of lungs, and for what grows a tree, which is a lung on its head: airways
  * that fork, and where the air goes in and out a leaf. h size, t tone, m decay, b mix.
  * There DECAY makes it grow leaves. Who lives in water has the sea, microbes a dish, and the
- * toadstools dream of themselves: see bg_wind_home(). Only the picture differs; the reverb is
- * the same for everyone. */
+ * toadstools dream of themselves: see bg_wind_home(). The five homes share three acoustic profiles. */
 
 static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t s,int32_t seed){
     const pt q=limb(v,p,a,len,0,300,(int32_t)v->a*2+seed*4000,2,depth>1?0:v->t>0?0:1);
@@ -1271,7 +1270,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
     if(u->label>=5u&&u->label<8u){
-        static const char *const home[5]={"Lungs","Tree","Sea","Colony","Dream"};
+        static const char *const home[5]={"Lungs Air","Tree Wood","Sea Tide","Colony Air","Dream Tide"};
         const char *s=u->label==6u?u->notice:u->label==7u?home[bg_wind_home(u->model)]:bg_wind_info(u->model)->name;
         if(!s)return;
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
