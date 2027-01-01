@@ -1,6 +1,6 @@
 # BrainGuide: hand-over for agents
 
-For oscillator and control work on `feature/gesture-response`, start with the [DSP handoff](docs/oscillator-handoff.md). It covers the seven sections, implementation limits, experiments and validation at `7c9b8ff`.
+For oscillator and control work, see the [GUIDE-0.29 audio path review](docs/optimization-029.md), [implemented physical models](docs/lively.md) and [earlier DSP handoff](docs/oscillator-handoff.md). The handoff describes `7c9b8ff`.
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
@@ -196,7 +196,7 @@ make guide-page        the same for this firmware
 make firmware          this firmware, two update files in build/brains
 make core test target-test wind-test string-test voice-test overlap-test \
      panel-test ui-test splash-test keep-test controls-test source-test knots-test critter-test sync-test cross-test sympathy-test gill-test fold-test space-test \
-     force-test section-test lively-test expressive-test \
+     force-test articulation-test gesture-test section-test lively-test run-test expressive-test \
      wind-target-test model-vector-test vector-test pack-test
 sh sim/build.sh        build/sim/index.html
 make manual            docs/manual.pdf, from the tables and screens in the code

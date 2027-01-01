@@ -333,3 +333,10 @@ lively-test: build/lively_test
 build/lively_test: tests/lively_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
 	mkdir -p build
 	$(CC) $(CFLAGS) -std=c99 core/*.c dsp/*.c tests/lively_test.c -lm -o $@
+
+.PHONY: run-test
+run-test: build/run_test
+	./build/run_test
+build/run_test: tests/run_test.c $(wildcard core/*.c core/*.h dsp/*.c dsp/*.h)
+	mkdir -p build
+	$(CC) $(CFLAGS) -std=c99 -DBRAIN_WIND core/*.c dsp/*.c tests/run_test.c -o $@

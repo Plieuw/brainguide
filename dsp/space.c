@@ -189,7 +189,6 @@ static inline void land(bg_space *s,const int32_t next[2],unsigned steps){
     s->keep=lim(65534-2*s->mix,0,32767);
     for(unsigned c=0;c<2u;++c){s->wet[c]=bg_scale(s->next[c]*3,wet);s->rise[c]=(bg_scale(next[c]*3,wet)-s->wet[c])>>2;s->next[c]=next[c];}
 }
-#ifndef BRAIN_WIND /* the module only ever asks for whole blocks */
 static BG_SMALL void loose(bg_space *s,int32_t io[2]){
     if(s->quarter&1u){const int32_t d=s->to_mix-s->mix;s->mix+=d/512+(d>0)-(d<0);}
     s->held+=lim((io[0]+io[1])/2,-60000,60000);
@@ -197,7 +196,6 @@ static BG_SMALL void loose(bg_space *s,int32_t io[2]){
     if(!s->quarter){const int32_t in=s->held/4;int32_t next[1][2];s->held=0;pass(s,&in,next,1);land(s,next[0],0);}
     for(unsigned c=0;c<2u;++c){io[c]=bg_scale(io[c],s->keep)+s->wet[c];s->wet[c]+=s->rise[c];}
 }
-#endif
 static __attribute__((noinline)) void whole(bg_space *s,int32_t (*io)[2]){ /* 16 frames */
     int32_t in[4],next[4][2];
 #pragma GCC unroll 1
@@ -220,9 +218,7 @@ static __attribute__((noinline)) void whole(bg_space *s,int32_t (*io)[2]){ /* 16
 void bg_space_run(bg_space *s,int32_t (*io)[2],unsigned n){
     while(n){
         if(!s->mix&&!s->to_mix)return;
-#ifndef BRAIN_WIND
         if(s->quarter||s->pace||n<16u){loose(s,*io++);--n;continue;}
-#endif
         whole(s,io);io+=16;n-=16u;
     }
 }

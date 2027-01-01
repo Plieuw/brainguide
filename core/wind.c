@@ -981,6 +981,7 @@ int bg_wind_init(bg_wind *w,uint32_t rate){
     bg_panel_center(&w->panel);w->panel_on=0;
     w->thrift=0;w->rate=rate;w->pressure=BG_NATURAL;w->color=16384;w->gate=1;
     if(rate<64000u||rate>96000u||!bg_allpass_init(&w->spatial,rate,BG_DEFAULT_PHASE_CORNER_MILLIHZ))return 0;
+    w->flutter_unit=UINT32_MAX/(rate/2u);
     return bg_wind_select(w,BG_TRUMPET);
 }
 static int32_t tone(const bg_wind *w);
@@ -1802,10 +1803,12 @@ static BG_COMPACT void conduct(bg_wind *w){
     s->active=0;
     s->colour=e->colour*(128+touch/128);
     s->link=lock/4;
+    s->count=0;
     for(unsigned i=0;i<3&&e->ratio[i];i++){
         bg_player *p=&s->player[i];
         /* For paired strings, cos(delta*t) times the carrier gives two
          * equal sidebands. Give each pair its own width in Hz. */
+        ++s->count;
         p->drift+=pick?(6u+i*5u+(uint32_t)spread/900u)*286331u:(e->rate+i*7u)*286331u;
         const int32_t vibrato=bg_sine_q15(p->drift);
         const int32_t width=4096+spread/2+mul(morph,morph);
@@ -1855,6 +1858,8 @@ static BG_COMPACT void conduct(bg_wind *w){
         /* The bow of each follows the lead's turn in its own time. */
         const int32_t way=w->stroke<0?-32767:32767;
         p->cosine+=lim(way-p->cosine,-3600+(int32_t)i*900,3600-(int32_t)i*900);
+        if(w->model==BG_FLUGELHORN)
+            bg_lip_set(&p->lip,p->step,6000+p->impulse/2,(s->link+p->impulse)/9);
         air+=p->impulse;
         const int32_t target=mul(mul(lim(s->held*(p->impulse/8)*(w->model==BG_CONTRABASS?4+mul(w->woken,8):w->model==BG_FLUGELHORN?7:5)/14000,0,22000),seat),band);
         const int32_t d=target-p->level;
@@ -1865,6 +1870,10 @@ static BG_COMPACT void conduct(bg_wind *w){
     s->pitch=(uint32_t)((int32_t)s->pitch+((int32_t)w->step-(int32_t)s->pitch)/12);
     s->mix+=(morph-s->mix)/16;s->gate=w->gate;
     s->share=w->model==BG_PANFLUTE?lim(38000-air/8,0,32767):32767; /* the pipes drink from one bag of air */
+    if(w->model==BG_PANFLUTE)for(unsigned i=0;i<s->count;i++){
+        bg_player *p=&s->player[i];
+        p->beat=lim((bg_scale(p->impulse,s->share)-20500-(int32_t)i*1300)*3,0,16000);
+    }
     if(modal&&s->active){
         /* Equal and opposite transfer between neighbouring velocity states. */
         for(unsigned i=1;i<3;i++){
@@ -1885,7 +1894,7 @@ static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2],unsigned odd){
     bg_section *s=&w->section;
     if(odd){
         int32_t drive=lim(wide[0],-32767,32767),l=0,r=0;
-        for(unsigned i=0;i<3;i++){
+        for(unsigned i=0;i<s->count;i++){
             bg_player *p=&s->player[i];
             int32_t sample;
             if(modal_section(w->model)){
@@ -1898,27 +1907,25 @@ static BG_COMPACT void section_tick(bg_wind *w,int32_t wide[2],unsigned odd){
             }else{
                 if(!p->level)continue;
                 p->phase+=p->step;
-                const uint32_t phase=p->phase+((uint32_t)bg_scale(drive,s->link)<<15);
-                const int32_t wave=bg_sine_q15(phase);
                 if(w->model==BG_FLUGELHORN){
-                    /* Lips that swing by themselves, each on its own breath. The one before
-                     * pulls them along: the harder they blow, the closer they lock. */
-                    bg_lip lip={p->x,p->y,0,0,0};
-                    bg_lip_set(&lip,p->step,6000+p->impulse/2,(s->link+p->impulse)/9);
-                    const int32_t swing=bg_lip_tick(&lip,drive);p->x=lip.x;p->y=lip.v;
+                    const int32_t swing=bg_lip_tick(&p->lip,drive);
                     drive=swing+bg_scale(bg_scale(swing,swing)-13000,s->colour);
-                }else if(w->model==BG_PANFLUTE){
-                    p->noise=p->noise*1664525u+1013904223u;
-                    p->x+=((int32_t)(p->noise>>16)-32768-p->x)/4;
-                    const int32_t jet=bg_scale(p->x,s->colour*2);
-                    drive=wave+jet+bg_scale(bg_sine_q15(phase*2u),lim((bg_scale(p->impulse,s->share)-20500-(int32_t)i*1300)*3,0,16000)); /* the long one jumps up first */
                 }else{
-                    /* A bowed course builds strain until it slips. */
-                    const int32_t ramp=(int32_t)(phase>>16)-32768;
-                    const int32_t edge=ramp-bg_blep(phase,p->step);
-                    const int32_t friction=bg_scale(edge,s->colour);
-                    p->x+=(bg_scale(friction,p->cosine)-p->x)/3;
-                    drive=wave+p->x;
+                    const uint32_t phase=p->phase+((uint32_t)bg_scale(drive,s->link)<<15);
+                    const int32_t wave=bg_sine_q15(phase);
+                    if(w->model==BG_PANFLUTE){
+                        p->noise=p->noise*1664525u+1013904223u;
+                        p->x+=((int32_t)(p->noise>>16)-32768-p->x)/4;
+                        const int32_t jet=bg_scale(p->x,s->colour*2);
+                        drive=wave+jet+(p->beat?bg_scale(bg_sine_q15(phase*2u),p->beat):0); /* the long one jumps up first */
+                    }else{
+                        /* A bowed course builds strain until it slips. */
+                        const int32_t ramp=(int32_t)(phase>>16)-32768;
+                        const int32_t edge=ramp-bg_blep(phase,p->step);
+                        const int32_t friction=bg_scale(edge,s->colour);
+                        p->x+=(bg_scale(friction,p->cosine)-p->x)/3;
+                        drive=wave+p->x;
+                    }
                 }
                 drive=lim(drive,-32767,32767);
                 sample=bg_scale(drive,p->level);
@@ -1949,8 +1956,6 @@ static void section_run(bg_wind *w,int32_t (*wide)[2],unsigned n,unsigned odd){
     for(unsigned i=0;i<n;++i){odd^=1u;section_tick(w,wide[i],odd);}
 }
 static void panel_tick(bg_wind *w){
-    w->flutter_phase+=(uint32_t)((UINT32_MAX/(w->rate/2u))*(w->mod[FLUTTER]>0?23u:5u));
-    if(w->panel_count){--w->panel_count;return;}
     w->panel_count=31;w->sync_goal=w->panel.sync?exp2_q12(lim(w->panel.sync,-20480,20480))<<8:1<<20;
     w->envelope-=w->envelope>>8;sources_step(w);
     interact(w);conduct(w);
@@ -2074,7 +2079,11 @@ void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
         for(unsigned done=0;done<most;){
             const unsigned odd=w->odd,from=done;
             /* Up to where the control step moves things those others look at. */
-            do inside(w,wide[done++]);while(done<most&&(w->odd||w->panel_count||!w->panel_on));
+            /* The next control update starts on an odd sample. If it is
+             * due now, the following one lies outside this 64-frame run. */
+            const unsigned span=2u*w->panel_count+odd;
+            const unsigned end=w->panel_on&&span&&span<most-from?from+span:most;
+            do inside(w,wide[done++]);while(done<end);
             if(w->open.count)for(unsigned i=from;i<done&&(w->open.goal|w->open.depth>>5);++i)bg_sympathy_tick(&w->open,wide[i]);
             if(w->section.active)section_run(w,wide+from,done-from,odd);
         }
@@ -2088,7 +2097,11 @@ bg_frame bg_wind_tick(bg_wind *w){bg_frame f;bg_wind_run(w,&f,1);return f;}
 static void model_tick(bg_wind *w,int32_t wide[2]){
     if(w->glide.total)glide_tick(w);
     /* Smooth timbre continuously (~2.7 ms), not the pluck event. */
-    if(w->panel_on&&w->odd)panel_tick(w);
+    if(w->panel_on&&w->odd){
+        w->flutter_phase+=w->flutter_unit*(w->mod[FLUTTER]>0?23u:5u);
+        if(w->panel_count)--w->panel_count;
+        else panel_tick(w);
+    }
     if(is_solid(w)){
         if(w->gate&&(!w->string_gate||w->pluck_pending)){sources_begin(w);if(w->model==BG_STEEL_SHEET)w->strike=w->pressure;bg_solid_strike(&w->solid,w->pressure,w->mod);}
         w->solid.over=(int16_t)(w->panel_on?past(w):0);
