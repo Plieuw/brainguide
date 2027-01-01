@@ -94,8 +94,10 @@ for k in range(260):
     isr(k)
     if k%4==0:snd()
 # next models
+plays=u.mem_read(sym['wind']+3768,1)[0]
+assert plays==model,'another model plays, or bg_wind.model is no longer at 3768'
 
-print('fault',struct.unpack('<I',u.mem_read(sym['wind_fault'],4))[0],'model',u.mem_read(sym['wind'],80).find(bytes([model])) );print('peak',max(abs(x) for x in struct.unpack('<1024h',u.mem_read(B,2048))),'plays',int.from_bytes(u.mem_read(sym['wind']+3760,1),'little'),'sound',out.hexdigest()[:16],'isr count ok')
+print('fault',struct.unpack('<I',u.mem_read(sym['wind_fault'],4))[0],'model',u.mem_read(sym['wind'],80).find(bytes([model])) );print('peak',max(abs(x) for x in struct.unpack('<1024h',u.mem_read(B,2048))),'plays',plays,'sound',out.hexdigest()[:16],'isr count ok')
 h1=u.hook_add(UC_HOOK_CODE,code);h2=u.hook_add(UC_HOOK_MEM_READ|UC_HOOK_MEM_WRITE,data)
 u.ctl_flush_tb()
 isr(300);isr(301)
