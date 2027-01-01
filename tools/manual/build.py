@@ -70,7 +70,7 @@ BOWL = {13: (("huddles together", ""), ("stretches in all directions", ""))}
 # What core/critter.c makes each of them do, for the ear.
 LISTEN = [
     "the lashes beating, and a shy little shrink when you touch it", "a squeeze that travels from nose to tail", "every pulse of the bell", "arms going wa-wa",
-    "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "its mouth opening and closing", "tails, wriggling, and then a little rest", "teeth turning, right after the bite", "vowels wandering about, and a tremble",
+    "a shimmer along the glass ribs", "bubbles going up, one straw at a time", "its mouth opening and closing", "tails, wriggling, and then a little rest", "teeth turning, right after the bite", "vowels wandering about, and a tremble in the bag",
     "the frond uncurling after every pluck", "a spark racing down the tail", "another ring being added", "it reaching down and bumping into things", "a note walking in at the bright end and out at the dark one",
     "a rustle, then a flutter", "wings", "it changing its mind about its shape", "one becoming two becoming one", "little messages in the threads",
     "lub, and then dub. Play faster and its heart races", "ribs rattling one after the other", "a shell in no hurry at all", "the snap, and then it slowly opening again", "seeds leaving in gusts", "spores drifting down",
@@ -87,9 +87,9 @@ ABOUT = [
     ("a recorder", "Lives in a tiny glass box with one slit in it. Very tidy. Whistles through the gap."),
     ("a pan flute", "A row of straws with bubbles going up. Always thirsty."),
     ("a clarinet", "A slipper that lost its foot. Swims like a corkscrew, bumps, backs up, tries again."),
-    ("a flute", "Forty of them in one heap. Say boo and they are gone. Will be frogs."),
+    ("a flute", "A whole heap of them. Say boo and they are gone. Will be frogs."),
     ("a kazoo with ambitions", "All mouth, all teeth. Would like a hug. Do not hug it."),
-    ("a ghost doing choir practice", "You have a pair of these in your neck. These two have learned to sing without you."),
+    ("a ghost doing choir practice", "You have a pair of these in your neck. So has this frog, and it practises more. A friend answers from the next leaf."),
     ("a guitar", "Shy. Rolled up most of the time. Pluck it and it peeks out."),
     ("a violin", "Has a thought. Sends it down its tail. Has another one."),
     ("a cello", "Remembers every winter it ever had, and would like to tell you about them. Slowly."),
@@ -105,16 +105,17 @@ ABOUT = [
     ("a tom", "Has been carrying its drum around for eighty years. Knock first."),
     ("a tabla", "All fingers and very quick. Smells of dinner. The fly has been told, several times."),
     ("a crash cymbal", "One good whack and all its children leave home."),
-    ("a ride cymbal", "A pointy hat with nobody under it. Stands in wet grass with its cousins and drops glitter when it is happy."),
+    ("a rubber hammer on soft wood", "A pointy hat with nobody under it. Stands about with its cousins and drops glitter when it is happy."),
     ("a gong", "Takes a deep breath, opens slowly, and then there is no stopping it."),
     ("thunder in a kitchen", "A flying tablecloth. Flap it and the weather changes."),
     ("an anvil", "Dressed for battle since Tuesday. Opens its coat when you knock."),
     ("a spring from an old sofa", "Hugs things. Winds itself up. Goes sproing."),
 ]
 # What lives in the feedback of each, gills[] in core/wind.c. Which way it goes is in the table there.
-GILL = {0: "a funnel that opens wide when it shouts", 1: "a lump that crawls from nose to tail and rubs out colours on its way", 2: "water. Everything wobbles a little",
-        3: "a curtain, slowly opening and closing", 4: "a glass pipe that only likes the high bits", 5: "drops that fall up, and then the same drops again", 6: "the groove to its mouth. Open is bright, shut is dark",
-        7: "a tail, going swish swish swish", 20: "a second heart, a moment later", 21: "a comb made of ribs", 22: "a hollow shell with somebody humming in it", 23: "a trap. Hit it hard, and it shuts on the sound",
+GILL = {0: "a funnel that opens wide when it shouts", 1: "a lump that crawls from nose to tail and rubs out colours on its way. Turn Rasp and it folds itself up", 2: "water. Everything wobbles a little",
+        3: "a curtain, slowly opening and closing", 4: "a window. Every puff of light opens it, and then it slowly gets dark", 5: "drops that fall up, and then the same drops again", 6: "the groove to its mouth. Open is bright, shut is dark",
+        7: "a tail, going swish swish swish", 8: "a throat that bites, and then screams", 20: "a second heart, a moment later", 21: "a comb made of ribs", 22: "a hollow shell with somebody humming in it", 23: "a trap. Hit it hard, and it shuts on the sound",
+        25: "a room that breathes in and out", 26: "the sun. Every stroke is a sunrise, and then it gets dark",
         28: "a lid that keeps the rumble out", 29: "a spring that sends everything back, sproing"}
 PANEL = ["HARMONICS", "TIMBRE", "MORPH", "FM"]
 PAIRS = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
@@ -233,7 +234,7 @@ out.append(page(b, "", 3))
 # waking
 b = '<h2>How to wake one up</h2><p>Send it a trigger. A small one is a pat on the head. A tall one is a surprise party.</p><div class="wake">' + "".join(f'<div>{screen(r + 3 + i, t)}<p><b>{t}</b>{u}</p></div>' for i, (t, u) in enumerate([("Asleep", "Do not be fooled. It can hear you."), ("Awake", "You are playing nicely. It hums along and thinks well of you."), ("Too much!", "You are not playing nicely at all. Keep going.")])) + '''</div>
 <p>Push past nice and it doesn’t get much louder. It gets <b>stranger</b>. The Puffers jump up to another note. The bowed ones growl. The plucked ones howl, and so do most of the Bonkers.</p>
-<p>With no trigger cable, the Puffers and the bowed ones sing all day. The others wait until the note changes, and then they jump.</p>'''
+<p>With no trigger cable, the Puffers and the bowed ones sing all day. The others wait until the note changes, and then they jump. Those show a small pulse in the corner of the screen. It means: poke me.</p><p>Anemone sings all day too. Poke it anyway and it starts to chew.</p>'''
 out.append(page(b, "", 4))
 
 # walks
@@ -245,7 +246,7 @@ out.append(page(b, "", 5))
 # visitors
 b = '<h2>Sometimes there is a visitor</h2><p>Once in a couple of minutes a neighbour sneaks past in the distance, turns round, and comes back right under your nose. Only ever one, and only somebody who really lives there.</p><div class="film guests">' + "".join(f'<figure>{screen(r + 20 + i, t)}<figcaption><b>{t}</b>{u}</figcaption></figure>' for i, (t, u) in enumerate([
     ("A volvox", "rolls past Stentor with its children inside."), ("A woodlouse", "takes the same damp road as Cochlea. It is the one in a hurry."), ("A fly", "visits Flytrap. We did warn it."), ("A snail", "came for the toadstools and brought its house."),
-    ("A grain of pollen", "flies into the throat. Sorry about the sneeze."), ("A woodlouse", "has fourteen feet and all of them say hello to Earthworm."), ("A grasshopper", "lands on Dandelion’s lawn."), ("Another beetle", "with another ball. Beetle’s is bigger.")])) + '</div><p>They never stay for supper. When the music gets really difficult they wait outside.</p>'
+    ("A grain of pollen", "drifts past the frog. Sorry about the sneeze."), ("A woodlouse", "has fourteen feet and all of them say hello to Earthworm."), ("A grasshopper", "lands on Dandelion. Mind the seeds."), ("Another beetle", "with another ball. Beetle’s is bigger.")])) + '</div><p>They never stay for supper. When the music gets really difficult they wait outside.</p>'
 out.append(page(b, "", 6))
 
 # pets
@@ -257,12 +258,12 @@ b = '<h2>Knobs have friends</h2><p>One knob makes a creature look different. Two
 out.append(page(b, "", 8))
 
 # what lives in the echo
-b = '<h2>Something lives in the echo</h2><p>When a creature listens to itself, the sound goes round and round inside. For fourteen of them there is something sitting on that road, and everything has to pass it. Every time.</p><div class="pairs">' + "".join(f'<div>{screen(r + 12 + 2 * i, "")}{screen(r + 13 + 2 * i, "")}<p><b>{t}</b> {u}</p></div>' for i, (t, u) in enumerate([
+b = '<h2>Something lives in the echo</h2><p>When a creature listens to itself, the sound goes round and round inside. For seventeen of them there is something sitting on that road, and everything has to pass it. Every time.</p><div class="pairs">' + "".join(f'<div>{screen(r + 12 + 2 * i, "")}{screen(r + 13 + 2 * i, "")}<p><b>{t}</b> {u}</p></div>' for i, (t, u) in enumerate([
     ("Paramecium", "has a mouth in the way. Shut is dark, open is bright."), ("Flytrap", "has, well, a trap. Hit it hard and it shuts, and the bright bits are inside."), ("Earthworm", "has a lump that crawls along and rubs out colours."), ("Heart", "has another heart. That one is always a bit late.")])) + '</div><p>With all knobs straight up there is no echo, so nobody is home. Turn something and watch: what you see moving is what you hear.</p>'
 out.append(page(b, "", 9))
 
 # lungs
-b = '<h2>They all share one pair of lungs</h2><p>Hold MODEL and turn the four knobs. You are now changing the room they sing in, and the room breathes.</p><div class="moods">' + "".join(f'<figure>{screen(r + i, t)}<figcaption><b>{t}</b> {u}</figcaption></figure>' for i, (t, u) in enumerate([("A shoebox.", "Cosy."), ("A church.", "Mind the pigeons."), ("The inside of a mountain.", "Say something once and it stays.")])) + '</div><div class="four">' + ctl("HARMONICS", "How big", "Shoebox to mountain.") + ctl("TIMBRE", "How light", "Cellar to greenhouse.") + ctl("MORPH", "How long", "At the very end it never stops.") + ctl("FM", "How much", "One toe in, or under water.") + '</div><p>And FREQ? Hold MODEL, turn FREQ, and they stop hopping from note to note. The slippery ones slide. The ones with buttons take the stairs. The anvil does neither. It is an anvil.</p><p>Let go of MODEL and the knobs belong to the creature again. A knob you moved picks up where the creature left off, without a fright.</p>'
+b = '<h2>They all share one pair of lungs</h2><p>Hold MODEL and turn the four knobs. You are now changing the room they sing in, and the room breathes. Plants draw it as a tree, sea folk as the sea, microbes as a dish. The toadstools just dream.</p><div class="moods">' + "".join(f'<figure>{screen(r + i, t)}<figcaption><b>{t}</b> {u}</figcaption></figure>' for i, (t, u) in enumerate([("A shoebox.", "Cosy."), ("A church.", "Mind the pigeons."), ("The inside of a mountain.", "Say something once and it stays.")])) + '</div><div class="four">' + ctl("HARMONICS", "How big", "Shoebox to mountain.") + ctl("TIMBRE", "How light", "Cellar to greenhouse.") + ctl("MORPH", "How long", "At the very end it never stops.") + ctl("FM", "How much", "One toe in, or under water.") + '</div><p>And FREQ? Hold MODEL, turn FREQ, and they stop hopping from note to note. The slippery ones slide. The ones with buttons take the stairs. The anvil does neither. It is an anvil.</p><p>Let go of MODEL and the knobs belong to the creature again. A knob you moved picks up where the creature left off, without a fright.</p>'
 out.append(page(b, "", 10))
 
 # the creatures
@@ -291,7 +292,7 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
 <h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Far too much thinking. It puts its toys away one by one, first its dotted coat, last of all the lungs. They come back when it calms down.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
-<p class="note"><b>These creatures have only just moved out.</b> Their older brothers and sisters live in one real module. When we wrote this down, this litter had only been tried in a computer. The volts are our best guess. Start quietly.</p><p>BrainGuide GUIDE-0.19-96K</p>'''
+<p class="note"><b>These creatures have only just moved out.</b> Their older brothers and sisters live in one real module. When we wrote this down, their newest tricks had only been tried in a computer. Volts are guesses. Start quietly.</p><p>BrainGuide GUIDE-0.38-96K</p>'''
 out.append(page(b, "last", FIRST + 30))
 
 CSS = """

@@ -63,7 +63,7 @@ int main(int argc,char **argv){
     puts("]}");
     static const int16_t rooms[3][4]={{4000,16384,4000,8000},{16384,16384,16384,16384},{30000,26000,31000,30000}};
     const int16_t none[4]={0,0,0,0};
-    for(unsigned i=0;i<3u;++i)screen(f,0,none,rooms[i],9000);
+    for(unsigned i=0;i<3u;++i)screen(f,20,none,rooms[i],9000);
     for(int i=0;i<3;++i)mood(f,28,i);
     static const uint8_t who[6]={2,27,28,1,3,25};static const uint16_t far[6]={8,0,8,40,0,0},turn[6]={0,6680,0,0,0,0};
     for(unsigned i=0;i<6u;++i)walk(f,who[i],far[i],turn[i],0);
