@@ -90,12 +90,12 @@ ABOUT = [
     ("a flute", "A whole heap of them. Say boo and they are gone. Will be frogs."),
     ("a kazoo with ambitions", "All mouth, all teeth. Would like a hug. Do not hug it."),
     ("a ghost doing choir practice", "You have a pair of these in your neck. So has this frog, and it practises more. A friend answers from the next leaf."),
-    ("a guitar", "Shy. Rolled up most of the time. Pluck it and it peeks out."),
+    ("a guitar", "Lives in a pot with its whole family. The little ones are still rolled up. Every note tickles somebody."),
     ("a violin", "Has a thought. Sends it down its tail. Has another one."),
     ("a cello", "Remembers every winter it ever had, and would like to tell you about them. Slowly."),
     ("a double bass", "Nobody has seen the top half. The bottom half is looking for something."),
     ("a sitar", "A snail that moved into your ear and hung up strings. They all join in."),
-    ("a mandolin", "Fell off a bird and started a career. Everything it says, it says twice."),
+    ("a mandolin", "Came for the fish, stayed for the music. Gargles in tune. Everything it says, it says twice."),
     ("a viola", "Four big eyes, all painted on. Dusty, husky, up all night."),
     ("a boom from the cellar", "Has no shape and is fine with that. Oozes towards the nearest speaker."),
     ("a singing bowl", "Can’t decide, so it becomes two. Then the two of them wobble."),
@@ -287,12 +287,12 @@ b = '''<h2>The very small print</h2><p>For grown-ups, and for people who want to
 <table class="plain"><tr><th>V/OCT</th><td>One volt is one octave. FREQ goes one octave up or down and stops at notes that get along.</td></tr>
 <tr><th>TRIG</th><td>About 5 volts is an ordinary poke. Higher is harder.</td></tr>
 <tr><th>LEVEL</th><td>Nice until about 3.6 volts. After that, see “Too much!”</td></tr>
-<tr><th>HARMONICS in</th><td>Is added to the knob.</td></tr>
+<tr><th>HARMONICS in</th><td>Has no small knob, so it borrows. Hold MODEL: TIMBRE’s looks after the cable, MORPH’s lets out a third pet.</td></tr>
 <tr><th>TIMBRE, MORPH, FM in</th><td>Go through the small knobs that belong to them. With a cable in FM, the FM knob looks after the cable. For Stentor, Earthworm, Anemone, Roots and Moth, turn that knob up: the note stays, and the colours run up and down.</td></tr>
 <tr><th>MODEL in</th><td>Moves you a few doors along.</td></tr>
 <tr><th>Hold BANK</th><td>Shows how hard it is thinking.</td></tr></table>
-<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Far too much thinking. It puts its toys away one by one, first its dotted coat, last of all the lungs. They come back when it calms down.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
-<p class="note"><b>These creatures have only just moved out.</b> Their older brothers and sisters live in one real module. When we wrote this down, their newest tricks had only been tried in a computer. Volts are guesses. Start quietly.</p><p>BrainGuide GUIDE-0.38-96K</p>'''
+<h3>If the screen says</h3><table class="plain"><tr><th>REVERB OFF</th><td>Far too much thinking. It puts its toys away one by one, last of all the lungs, until it calms down.</td></tr><tr><th>NO CAL</th><td>It forgot its tuning and is guessing politely.</td></tr><tr><th>NO KNOBS</th><td>It can’t feel you turning. Everything stays straight up.</td></tr><tr><th>ERROR</th><td>It fell over. Take its picture, then switch off and on.</td></tr></table>
+<p class="note"><b>These creatures have only just moved out.</b> Their older brothers and sisters live in one real module. When we wrote this down, their newest tricks had only been tried in a computer. Volts are guesses. Start quietly.</p><p>BrainGuide GUIDE-0.41-96K</p>'''
 out.append(page(b, "last", FIRST + 30))
 
 CSS = """
