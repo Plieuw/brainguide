@@ -223,6 +223,9 @@ int32_t bg_wind_knob_value(const bg_wind *w,unsigned knob);
 /* The same after everything else in the model has pulled at it, for a display. */
 /* Nonzero for models whose source is a hard-synced oscillator. */
 int bg_wind_synced(unsigned model);
+/* Where it lives, and so what its reverb is: who breathes air has lungs, what grows is a wood. */
+enum { BG_LUNGS, BG_TREE, BG_SEA, BG_COLONY, BG_DREAM };
+unsigned bg_wind_home(unsigned model);
 /* Where the organ in the feedback stands, +-32767; 0 at rest or when there is none. */
 int32_t bg_wind_gill(const bg_wind *w);
 /* How loud the strings nobody plays may ring along, 0 to 32767; see dsp/sympathy.h. */

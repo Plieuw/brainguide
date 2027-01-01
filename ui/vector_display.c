@@ -1080,7 +1080,12 @@ static void tendril(const view *v){ /* Coil: a climbing tendril */
     }}
     apart(v);line(v,(pt){1690,CY},(pt){1690+280,CY-120+rs(40,(int32_t)v->a*2)},0);
 }
-/* The reverb: a pair of lungs, the same for everyone. h size, t tone, m decay, b mix. */
+/* The reverb: a pair of lungs, and for what grows a tree, which is a lung on its head: airways
+ * that fork, and where the air goes in and out a leaf. h size, t tone, m decay, b mix.
+ * There DECAY makes it grow leaves. Who lives in water has the sea, microbes a dish, and the
+ * toadstools dream of themselves: see bg_wind_home(). Only the picture differs; the reverb is
+ * the same for everyone. */
+
 static void bronchi(const view *v,pt p,int32_t a,int32_t len,int32_t depth,int32_t s,int32_t seed){
     const pt q=limb(v,p,a,len,0,300,(int32_t)v->a*2+seed*4000,2,depth>1?0:v->t>0?0:1);
     if(!depth){round_(v,q,14+(v->b+100)/7,14+(v->b+100)/7,7,0,seed&1?1:0);return;}
@@ -1096,6 +1101,56 @@ static void lung(const view *v){
         for(int32_t i=0;i<20;++i){const int32_t t=i*TURN/20;const int32_t notch=s>0&&C(t)<-6000&&S(t)>2000?70:0;p[i]=(pt){CX+s*(110+w/2+notch+rc(w/2,t)*(S(t)>0?115:80)/100),CY+40+rs(400+v->h/3+air,t)};}
         body(v,p,20,0);line(v,mid(p[13],p[14],50),p[4],1);if(s<0)line(v,mid(p[13],p[4],55),p[0],1);
         bronchi(v,(pt){CX+s*30,190},s>0?8600:32768-8600,185+v->h/2,lim(deep,1,4),s,s>0?1:2);
+    }
+}
+static void tree(const view *v){
+    static const int8_t at[8][2]={{-3,-20},{-24,-12},{23,-11},{-39,4},{38,5},{-15,1},{14,4},{1,-7}}; /* tufts of leaves, the near ones last */
+    const int32_t n=(v->m+124)/25,big=100+v->h/4,r=(170+v->b*2/3)*(92+v->u->calm/1000)/100; /* the leaves open to the light, but nothing in it breathes */
+    pt c[8],p[18];
+    for(int32_t i=0;i<8;++i)c[i]=(pt){CX+at[i][0]*big*4/25+rs(24+v->e/3,(int32_t)v->a*2+i*2000),CY-20+at[i][1]*big*4/25+rs(12,(int32_t)v->a*3+i*9000)};
+    for(int32_t i=0;i<8;++i){
+        const pt b[3]={{CX-24,800-i*24},c[i],{CX+24,790-i*24}};shade(v,b,3);curve(v,b,3,0,0);
+        for(int32_t k=-1;k<2;++k)limb(v,mid(b[0],c[i],70+k*k*20),49152+at[i][0]*180+k*5000,150,k*3000,0,0,2,0); /* twigs */
+    }
+    arm(v,(pt){CX,64*PX+30},49152,330,0,0,0,70,34);
+    for(int32_t i=0;i<n;++i){
+        for(int32_t k=0;k<18;++k){const int32_t a=k*TURN/18+i*3000,l=r*(k&1?84:108)/100;p[k]=(pt){c[i].x+rc(l*5/4,a),c[i].y+rs(l,a)};}
+        shade(v,p,18);curve(v,p,18,1,v->t>-60?0:1);
+    }
+}
+static void sea(const view *v){
+    for(int32_t i=0;i<4;++i){ /* from the horizon to your feet: DECAY is how high they go, size how long they are */
+        static const int16_t at[4][2]={{270,50},{350,80},{480,130},{680,210}};
+        const int32_t near_=at[i][1],high=near_*(150+v->m+v->e)/160,wave=65536*20/(near_*(150+v->h/2)),y=at[i][1]/4+at[i][0]-high/2;pt p[25];
+        for(int32_t k=0;k<23;++k){
+            const int32_t x=k*100-60,a=x*wave+i*21000-(int32_t)v->a*(4-i);
+            p[k]=(pt){x+rs(high/3,a),y+mag(rs(high,a/2))}; /* sharp on top and round below, as water is */
+        }
+        p[23]=(pt){2300,y+near_*2+high};p[24]=(pt){-200,y+near_*2+high};
+        inside(v,p,25,ERASE);if(v->t>-60)inside(v,p,25,i&1?GLASS:HOLLOW);
+        curve(v,p,23,0,0);
+        if(v->t>-60)for(int32_t k=0;k<5;++k){ /* what drifts in it goes one way, as through gills */
+            const int32_t at=(int32_t)(((uint32_t)k*13107u+(uint32_t)i*5000u+v->a*(6u-(uint32_t)i))&65535u)*22;const pt q=mid(p[at>>16],p[(at>>16)+1],(at&65535)*100>>16);
+            line(v,(pt){q.x,q.y+near_/2},(pt){q.x+near_/2,q.y+near_/2},v->t>20?0:1);
+        }
+    }
+}
+static void colony(const view *v){ /* bacteria in a dish: they divide, and the louder it is, the more there are */
+    const int32_t w=560+v->h*2,n=lim(5+(v->m+100)/7+v->u->calm/250,5,60);const pt c={CX,CY};
+    round_(v,c,w+50,w*3/4+44,28,0,0);round_(v,c,w,w*3/4,28,4,v->t<0?HOLLOW:GLASS);round_(v,c,w,w*3/4,28,0,1);
+    for(int32_t i=0;i<n;++i){
+        int32_t root=8;while(root*root<i*256+128)root+=4;
+        const int32_t a=i*25033,turn=i*14000+rs(3000,(int32_t)v->a*2+i*9000),l=36+(v->b+100)/8+i%3*8;
+        const pt p={CX+rc(root*w/138,a)+rs(12,(int32_t)v->a*5+i*7000),CY+rs(root*w/184,a)};
+        apart(v);
+        for(int32_t k=-1;k<2;++k){const pt q={p.x-rs(k*14,turn),p.y+rc(k*14,turn)};const int32_t s=k?l-10:l;line(v,(pt){q.x-rc(s,turn),q.y-rs(s,turn)},(pt){q.x+rc(s,turn),q.y+rs(s,turn)},0);}
+        if(i&1)line(v,(pt){p.x-rs(20,turn),p.y+rc(20,turn)},(pt){p.x+rs(20,turn),p.y-rc(20,turn)},ERASE); /* this one is two already */
+    }
+}
+/* A dream has only half the dots. */
+static void doze(uint8_t *f){
+    for(unsigned i=0;i<1024u;i+=2u){
+        const unsigned a=f[i],b=f[i+1u],one=a^b,two=a&b,q=(two|two>>1|(one&one>>1))&0x55u;f[i]=f[i+1u]=(uint8_t)(q*3u);
     }
 }
 static void (*const scenes[BG_ALL_MODELS])(const view *)={
@@ -1191,7 +1246,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     else if(!in->shift&&g->axis&&u->spin>REST){ /* starts and stops softly */
         const int32_t t=(int32_t)((u->spin-REST)*256u/SPIN),a=t*t*(768-2*t)/65536*256;v.axis=g->axis;v.c=C(a);v.s=S(a);
     }
-    if(in->shift)lung(&v);else scenes[u->model](&v);
+    if(in->shift){static void (*const homes[5])(const view *)={lung,tree,sea,colony,toadstool};homes[bg_wind_home(u->model)](&v);}else scenes[u->model](&v);
     u->scene=u->count;
     int32_t left=9999,right=-9999,top=9999,low=-9999;
     for(const bg_ui_segment *s=u->line,*const end=s+u->count;s<end;++s)if(s->gap!=APART){
@@ -1206,14 +1261,15 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(!u->label_ms)return;
     u->label_ms=(uint16_t)(u->label_ms>ms?u->label_ms-ms:0u);
     if(u->label>=5u&&u->label<8u){
-        const char *s=u->label==6u?u->notice:u->label==7u?"Space":bg_wind_info(u->model)->name;
+        static const char *const home[5]={"Lungs","Tree","Sea","Colony","Dream"};
+        const char *s=u->label==6u?u->notice:u->label==7u?home[bg_wind_home(u->model)]:bg_wind_info(u->model)->name;
         if(!s)return;
         if(u->label==6u&&!u->label_ms){u->notice=0;u->label=5;}
         text(u,s,(64-width(s)/2)*PX,55*PX);
     }else{
-        static const char *const room[4]={"Size","Tone","Decay","Mix"},*const way[3]={"No slide","Slide","Steps"};
+        static const char *const room[5][3]={{"Chest","Tone","Breath"},{"Crown","Light","Leaves"},{"Depth","Light","Current"},{"Dish","Stain","Growth"},{"World","Haze","Sleep"}},*const way[3]={"No slide","Slide","Steps"};
         const unsigned let=u->label==12u||u->label==13u,gliss=u->label==14u; /* what the attenuverter lets in */
-        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label>=8u?room[u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
+        const char *s=gliss?way[in->gliss%3u]:let?bg_wind_source_name(u->model,u->label-12u):u->label==11u?"Mix":u->label>=8u?room[bg_wind_home(u->model)][u->label-8u]:u->label==4u?"Tune":bg_wind_knob_name(u->model,u->label);
         text(u,s,2*PX,55*PX);
         const pt a={68*PX,58*PX},b={124*PX,58*PX},c={96*PX,55*PX},d={96*PX,61*PX};
         const int32_t x=96*PX+(gliss?2*u->room[4]-32767:let?u->shown[u->label-7u]:u->label>=8u?2*u->room[u->label-8u]-32767:u->shown[u->label])*28/2048;
@@ -1353,7 +1409,7 @@ int bg_ui_raster(bg_ui *u,unsigned n){
         const unsigned end=u->stage==WORDS?u->count:u->scene,stage=u->stage;
         if(stage==WORDS?u->drawn<u->scene:!u->drawn){
             if(stage==WORDS){
-                u->drawn=u->scene;
+                u->drawn=u->scene;if(u->shift&&bg_wind_home(u->model)==BG_DREAM)doze(u->frame);
                 if(u->drawn<end)for(unsigned i=0;i<128u;++i){u->frame[6u*128u+i]&=0x1fu;u->frame[7u*128u+i]=0;} /* a strip for the label */
             }else if((stage<=SMALL_ONE&&(u->shift||u->plain||!has_young(u->model)))||
                 ((stage==OUT_EDGE||stage==GOES_OUT)&&(!here||!seen(u,g->across*(here-all_round),g->across?g->down*((here-all_round)*SLANT/ACROSS):g->down*(here-all_round))))||

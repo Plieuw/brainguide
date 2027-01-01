@@ -1,4 +1,4 @@
-# BrainGuide GUIDE-0.34-96K / SINE-0.1 engineering previews
+# BrainGuide GUIDE-0.33-96K / SINE-0.1 engineering previews
 
 Experimental STM32H750 RAM application for Behringer BRAINS, based on public
 BRAINIAC hardware documentation. SINE-0.1 and GUIDE-0.10-96K run on one module.
@@ -7,7 +7,7 @@ original application + resource recovery pair have been confirmed. Installation
 replaces external contents; the manufacturer loader and calibration EEPROM
 are not intentionally modified. No original firmware is distributed.
 
-GUIDE-0.34-96K: thirty reduced wind, string and struck models, synthesis at the
+GUIDE-0.33-96K: thirty reduced wind, string and struck models, synthesis at the
 nominal 96 kHz of the stereo DMA output. OUT 1 direct, OUT 2
 first-order all-pass (frequency-dependent phase). BANK steps through the three banks, preserving the slot; MODEL advances in the selected
 bank. The ten indicators use separate bits for the two banks (physical color
