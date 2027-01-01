@@ -69,7 +69,23 @@ static void pace_(void){
     }
     for(unsigned m=0;m<BG_ALL_MODELS;++m)assert(lived(m,16384)>=lived(m,0)&&(!patient(m)||lived(m,16384)<3000u));
 }
+/* Tadpoles: silence is spawn, playing makes them grow up, MORPH pushes them on or holds them
+ * back, and it runs both ways. Everybody is always there: the list never fills up. */
+static void live(bg_ui_input *in,unsigned n){for(unsigned i=0;i<n;++i){frames(in,1);assert(u.scene<BG_UI_SEGMENTS);}}
+static void pond_test(void){
+    bg_ui_input in={0};in.model=BG_TRANSVERSE_FLUTE;bg_ui_init(&u);
+    live(&in,300);assert(!u.grown);
+    unsigned grown[3];
+    for(int k=-1;k<2;++k){in.energy=9000;in.knob[2]=(int16_t)(k*32767);live(&in,600);grown[k+1]=u.grown;}
+    assert(grown[0]>3000&&grown[0]<grown[1]&&grown[1]<grown[2]);
+    in.knob[2]=0;in.energy=16384;live(&in,600);assert(u.grown>32000);
+    in.shift=1;in.energy=0;live(&in,60);assert(u.grown>32000);in.shift=0;
+    live(&in,600);assert(u.grown<100);
+    in.energy=16384;live(&in,60);assert(u.grown>0);
+    in.model=BG_PANFLUTE;frames(&in,1);in.model=BG_TRANSVERSE_FLUTE;frames(&in,1);assert(u.grown<200);
+}
 int main(void){
+    pond_test();
     solid_();pace_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){

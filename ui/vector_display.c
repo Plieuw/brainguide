@@ -140,6 +140,7 @@ static pt turned(const view *v,pt p){
 }
 static pt pulled(const view *v,pt p){
     const bg_ui *const u=v->u;
+    if(v->kind==7u)return p;                              /* they swim apart, but keep their size */
     if(v->near_)return afar(v,deep(v,p));
     const unsigned at=u->shift?0u:fixed(u->model);const pt q=bent(u,deep(v,p));
     if(!at)return v->axis?turned(v,q):q;
@@ -494,62 +495,88 @@ static void paramecium(const view *v){ /* Clarinet */
     #undef MID
     #undef WIDE
 }
-/* Where one of them is at a moment: round its own place in the heap, and the heap
- * as a whole drifts about. The first ones are the big ones, all over the pond. */
-#define BIG 2
-#define NEAR 10 /* these you see well; the rest is further down, dim in the water */
-static pt wander(const view *v,int32_t k,uint32_t way){
-    const int32_t a=(int32_t)((way*(3u+(uint32_t)k%3u)/4u+(uint32_t)k*23431u)&65535u),b=(int32_t)((way*(5u-(uint32_t)k%2u*2u)/4u+(uint32_t)k*40503u)&65535u),drift=(int32_t)(v->time*3u&65535u);
-    const int32_t apart=lim(36+v->u->flock*80/16384+v->hit/3+v->h/12,30,122),room=40+apart/2; /* quiet: one lump; loud: all over the pond */
-    if(k<BIG)return (pt){CX+(k*2-1)*430*apart/100+rs(210*room/100,a)+rs(60,b*2),CY+(k*2-1)*110*apart/100+rs(190*room/100,b)};
-    const int32_t n=k-BIG+1,far=n<4?80*n:170+n*16,turn=n*25033; /* like the seeds of a sunflower */
-    return (pt){CX+rs(170,drift)+rc(far*3/2*apart/100,turn)+rs(90*room/100,a),CY+rs(70,drift*2)+rs(far*4/5*apart/100,turn)+rs(70*room/100,b)};
+/* A pond from above, and a life in it that runs both ways: spawn, tadpole, hind legs, fore
+ * legs, no tail, frog. How far they get is up to the playing, see bg_ui_begin(); when it
+ * falls silent they go all the way back into the egg. Quiet they lie in a heap, loud they
+ * are all over the pond. Each goes round a place of its own. */
+#define GROWN 5   /* the ones you see well */
+#define FROGS 2   /* and of those, who makes it all the way */
+#define EGGS 14   /* two more clutches, that stay small */
+static pt pond(const view *v,int32_t k,int32_t phase){
+    const int32_t apart=lim(34+v->u->flock*76/16384+v->hit/4+v->h/8,26,118),room=46+apart/2,drift=(int32_t)(v->time*2u&65535u);
+    const int32_t n=k<GROWN?k+1:(k-GROWN)*4/3+1,far=k<FROGS?400:(k<GROWN?70:130)+n*21,turn=k<FROGS?3500+k*32768:n*25033+(k>=GROWN?9000:0); /* like the seeds of a sunflower */
+    return bent(v->u,(pt){CX+rs(90,drift)+rc(far*5/4*apart/100,turn)+rs((120+v->t/3)*room/100,phase),
+                          CY+rs(40,drift*2)+rs(far*3/5*apart/100,turn)+rc((84+v->t/4)*room/100,phase*(1+k%2)+k*9100)});
 }
-static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in a puddle */
-    for(int32_t k=BIG+21-lim(v->h+v->m,0,200)/14;k-->0;){ /* the bigger, the fewer: there is only so much ink */
-        /* A few strokes of the tail, then it drifts and rests, each in its own time;
-         * a loud note scares them apart. */
-        const int big=k<BIG,near_=k<NEAR;
-        const uint32_t beat=(big?1700u:1100u)+(uint32_t)(k*170%900),now=v->time+(uint32_t)k*911u,in=now%beat*256u/beat;
-        const int32_t go=in<120u?(int32_t)(in*in*(360u-2u*in)/6750u):256,tail=in<120u?100:in<170u?(int32_t)(170u-in)*2:0; /* k counts down: the big ones on top */
-        const uint32_t way=((now/beat)*256u+(uint32_t)go)*(big?20u:34u)+v->a/6u;
-        const pt at=wander(v,k,way),to=wander(v,k,way+500u);
-        int32_t dx=to.x-at.x,dy=to.y-at.y;const int32_t ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;int32_t far=ax>ay?ax+ay*3/8:ay+ax*3/8;
-        if(far<1){far=1;dx=1;}
-        dx=dx*256/far;dy=dy*256/far;           /* the way it looks */
-        const int32_t L=(big?112-k*11:near_?64+k*5%13:38+k*5%13)*(100+v->h/3)/100*(100+rs(24,(int32_t)(way*(3u+(uint32_t)k%2u)/3u&65535u)+k*7000))/100, /* up for air, and down again */
-            w=L*(74+v->t/5)/100,swish=(tail*(30+v->b/8)/100+9+v->e/12+v->g/12)*L/(big?95:near_?80:60);
-        #define AT(f,g) (pt){at.x+(dx*(f)-dy*(g))/256,at.y+(dy*(f)+dx*(g))/256}
-        const int32_t len=L*(250+v->m/2)/100,n=big?8:near_?6:4;pt up[8],dn[8],spine[8];
-        for(int32_t i=0;i<n;++i){ /* the tail waves from the root to the tip; round the muscle is a fin */
-            const int32_t f=-L*8/10-len*i/(n-1),g=rs(swish*i*7/(n-1)/3,(int32_t)(v->time*(big?35u:60u)&65535u)-i*(big?38000:50000)/(n-1)+k*9000),fin=i<n-1?L*(40-i*30/(n-1))/100:0;
-            spine[i]=AT(f,g);up[i]=AT(f,g-fin);dn[i]=AT(f,g+fin);
+/* One of them, age from 0 in the egg to 1024, a frog. */
+static void tadpole(const view *v,int32_t k,pt egg,int32_t age){
+    const int near_=k<GROWN;const int32_t beat=(near_?1500:1000)+k*137%710,born=lim(age*3/2,0,256);
+    const int32_t hind=lim(age-430,0,200)/2,fore=lim(age-640,0,150)*2/3,tail_=100-lim(age-720,0,250)*2/5; /* percent */
+    const uint32_t now=v->time+(uint32_t)k*911u;const int32_t part=(int32_t)(now%(unsigned)beat)*256/beat;
+    /* A few strokes, then it drifts and rests: the same way in every beat. */
+    const int32_t push=part<144?part*part*(432-2*part)/20736:144,kick=part<120?100:part<180?(180-part)*5/3:0;
+    const int32_t phase=(int32_t)(((now/(unsigned)beat)*6144u+(unsigned)(part*6+push*32))&65535u)+k*9241;
+    pt at=pond(v,k,phase);const pt to=pond(v,k,phase+900);
+    int32_t dx=to.x-at.x,dy=to.y-at.y;const int32_t ax=mag(dx),ay=mag(dy),norm=ax>ay?ax+ay*3/8:ay+ax*3/8;
+    if(norm){dx=dx*256/norm;dy=dy*256/norm;}else dx=256;
+    if(born<256)at=mid(egg,at,born*born/256*(768-2*born)/1311);
+    const int32_t L=near_?(34+lim(age,0,450)/9+k*5%4*7)*(100+fore*45/100)/100:30,w=L*(80-fore/5)/100,len=L*230*tail_/100*(100+v->m/3)/10000;
+    const int32_t swish=(kick*(26+v->b/5)/100+9+v->e/10+v->g/10+v->hit/8)*L/70,n=near_?6:4;
+    #define AT(f,g) (pt){at.x+(dx*(f)-dy*(g))/256,at.y+(dy*(f)+dx*(g))/256}
+    apart(v);
+    if(tail_>4){ /* it waves from the root to the tip; round the muscle is a clear fin */
+        pt fin[12],spine[6];
+        for(int32_t i=0;i<n;++i){
+            const int32_t f=-L*8/10-len*i/(n-1),g=rs(swish*i*2/(n-1),(int32_t)(v->time*45u&65535u)-i*43000/(n-1)+k*9000)*tail_/100,wide=L*(i?38-i*36/(n-1):20)*tail_/10000;
+            spine[i]=AT(f,g);fin[i]=AT(f,g-wide);fin[2*n-1-i]=AT(f,g+wide);
         }
-        apart(v);
-        if(near_){
-            pt all[16];for(int32_t i=0;i<n;++i){all[i]=up[i];all[2*n-1-i]=dn[i];}
-            if(big)inside(v,all,2*n,ROUND);
-            curve(v,all,2*n,0,0);
+        if(near_){inside(v,fin,2*n,GLASS);curve(v,fin,2*n,0,0);}else curve(v,spine,n,0,k&1?1:0);
+    }
+    if(!near_){ /* small, and no more than a dot with a tail */
+        for(int32_t y=-1;y<2;++y){const int32_t x=y&&k%3?0:PX;line(v,(pt){at.x-x,at.y+y*PX},(pt){at.x+x,at.y+y*PX},0);}
+        return;
+    }
+    for(int32_t q=-1;q<2;q+=2){ /* legs: first the hind ones, that kick, folded at rest; then the fore ones */
+        if(hind){
+            #define LEG(F,G,F1,G1) AT(-L*(70+((F)+((F1)-(F))*kick/100)*hind/100)/100,q*w*(50+((G)+((G1)-(G))*kick/100)*hind/100)/100)
+            const pt hip=AT(-L*7/10,q*w/2),knee=LEG(-75,105,45,62),heel=LEG(30,75,115,38),foot=LEG(20,165,185,85);
+            /* a thick thigh, a thin shin, and a long foot with toes */
+            const int32_t ex=knee.x-hip.x,ey=knee.y-hip.y,far=mag(ex)+mag(ey)+1,fat=4+hind*10/100+fore*12/100,nx=-ey*fat/far,ny=ex*fat/far;
+            const pt thigh[4]={{hip.x+nx,hip.y+ny},{knee.x+nx,knee.y+ny},{knee.x-nx,knee.y-ny},{hip.x-nx,hip.y-ny}};
+            inside(v,thigh,4,fore>50?ROUND:0);curve(v,thigh,4,1,0);line(v,knee,heel,0);line(v,heel,foot,0);
+            if(hind>60){const pt toe=LEG(5,150,215,45);line(v,heel,toe,0);}
+            #undef LEG
         }
-        if(!near_)curve(v,spine,n,0,0);else if(big)curve(v,spine,n,0,1);
-        pt p[14];const int32_t round=big?14:near_?9:7;
-        for(int32_t i=0;i<round;++i){const int32_t a=i*TURN/round;p[i]=AT(rc(L*(C(a)<0?115:100)/100,a),rs(w*(C(a)>12000?90:100)/100,a));}
-        if(near_){ /* a dark edge keeps them apart in the heap */
-            pt edge[14];for(int32_t i=0;i<round;++i)edge[i]=mid(at,p[i],C(i*TURN/round)<-4000?100:100+1900/L);
-            hide(v,edge,round);
-        }
-        inside(v,p,round,near_&&!big?0:ROUND);
-        if(near_){
-            if(big){ /* a pale head; the belly behind it you can almost look into */
-                curve(v,p,round,1,0);for(int32_t i=0;i<10;++i)p[i]=AT(L*42/100+rc(L*56/100,i*6553),rs(w*84/100,i*6553));
-                inside(v,p,10,0);
-            }
-            for(int32_t q=-1;q<2;q+=2){ /* two eyes on top */
-                const pt e=AT(L*44/100,q*w*48/100);const int32_t r=big?14:8;
-                for(int32_t y=-r;y<=r;y+=PX)add(v->u,BG_UI_SEGMENTS,pulled(v,(pt){e.x-r,e.y+y}),pulled(v,(pt){e.x+r,e.y+y}),ERASE);
-            }
-        }
-        #undef AT
+        if(fore){const pt elbow=AT(L*(20-fore/4)/100,q*w*(80+fore*6/10)/100);line(v,AT(L*3/10,q*w*7/10),elbow,0);line(v,elbow,AT(L*(20+fore*5/10)/100,q*w*(80+fore*8/10)/100),0);}
+    }
+    pt p[12],h[10];
+    for(int32_t i=0;i<12;++i){const int32_t a=i*TURN/12;p[i]=AT(rc(C(a)<0?L*115/100:L*(100+fore*35/100)/100,a),rs(w,a)*(C(a)>12000?90-fore*30/100:100)/100);} /* blunt in front; a frog gets a snout */
+    hide(v,(const pt[6]){AT(L*9/10,w),AT(L*125/100,w/3),AT(L*125/100,-w/3),AT(L*9/10,-w),AT(0,-w*125/100),AT(0,w*125/100)},6);
+    inside(v,p,12,ROUND);curve(v,p,12,1,0);
+    /* a pale head, and behind it a belly you can almost look into; a frog has a skin */
+    if(fore<80){
+        for(int32_t i=0;i<10;++i)h[i]=AT(L*(40+fore*30/100)/100+rc(L*(56-fore*30/100)/100,i*6553),rs(w*(88-fore*50/100)/100,i*6553));
+        inside(v,h,10,0);
+    }else curve(v,(const pt[3]){AT(L*12/10,0),AT(0,w/12),AT(-L*11/10,0)},3,0,0);
+    for(int32_t q=-1;q<2;q+=2){ /* two small eyes on top; those of a frog stand out at the sides */
+        const pt e=AT(L*(46+fore*14/100)/100,q*w*(50+fore*30/100)/100);
+        if(fore>50){hide(v,(const pt[4]){{e.x-38,e.y-22},{e.x+38,e.y-22},{e.x+38,e.y+22},{e.x-38,e.y+22}},4);round_(v,e,28,26,8,4,0);add(v->u,BG_UI_SEGMENTS,(pt){e.x-4,e.y},(pt){e.x+4,e.y},ERASE);}
+        else for(int32_t y=0;y<2;++y)add(v->u,BG_UI_SEGMENTS,(pt){e.x-8,e.y-8+y*PX},(pt){e.x+8,e.y-8+y*PX},ERASE);
+    }
+    #undef AT
+}
+static void tadpoles(const view *v){ /* Transverse flute */
+    for(int32_t k=GROWN+EGGS;k-->0;){ /* k counts down: the grown ones swim on top */
+        /* balls of clear jelly that stick together, each with somebody in it */
+        const int32_t j=k-GROWN,left=j<7,q=j<0?k:j%7,a=(q-1)*TURN/(j<0?GROWN-1:6)+2000*left,far=j<0?92:104;
+        const pt egg={(j<0?CX:left?330:1700)+(q?rc(far,a):0),(j<0?CY:left?770:250)+(q?rs(far,a):0)};
+        const int32_t age=((int32_t)v->u->grown-(j<0?3000+k*700:2600+j*5%EGGS*900))/23;
+        if(age>0){tadpole(v,k,egg,lim(age,0,j<FROGS-GROWN?1024:630));continue;}
+        const int32_t t=(int32_t)(v->time*(9u+(unsigned)k%4u)&65535u)+k*9000,turn=rs(5000,t)+k*11000;
+        const pt c={egg.x+rs(7,t),egg.y};
+        apart(v);round_(v,egg,54,52,9,0,0);
+        line(v,(pt){c.x-10,c.y},(pt){c.x+8,c.y},0);line(v,(pt){c.x-10,c.y+PX},(pt){c.x+8,c.y+PX},0);
+        line(v,c,(pt){c.x+rc(32,turn),c.y+rs(32,turn)},0);       /* curled up, and now and then it turns over */
     }
 }
 static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey */
@@ -1201,7 +1228,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->plain=in->plain;u->beat=in->beat;
     if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<5u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
-        u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
+        u->grown=0;u->flock=0;u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
         if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
@@ -1224,9 +1251,13 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
     const int32_t strained=(in->shift?0:in->effort)-u->effort;
     u->effort+=strained/3?strained/3:strained;
-    u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
+    if(in->model==BG_TRANSVERSE_FLUTE)u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
     const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
+    if(in->model==BG_TRANSVERSE_FLUTE&&!in->shift){ /* loudness makes them grow up, MORPH and its cable push them on or hold them back */
+        const int32_t aim=lim((u->energy+lim(u->effort,0,32767)/8)*2+(u->energy>600?u->knob[2]/3:0),0,32767),step=(int32_t)lim((int32_t)ms,0,100)*5/2;
+        u->grown=(uint16_t)(u->grown+lim(aim-u->grown,-step,step));             /* thirteen seconds for a whole life, either way */
+    }
     u->time+=ms;
     /* Louder playing turns the scene faster, as far as its kind can go. */
     {
