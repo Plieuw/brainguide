@@ -517,7 +517,7 @@ it banks, the fish beats its tail towards you and away, the lamprey turns its fu
 mouth about, the jellyfish tips over and shows its underside, Stentor turns about its
 length and shrinks from a stroke, the earthworm goes over and under, tortoise and beetle
 rock with every step, Beetle walks backwards on six stepping legs and rolls its ball with the hind ones one time in three, and otherwise walks after its head without a ball, an arm of the amoeba lifts, the heart wrings itself out,
-Paramecium goes in a corkscrew, and the tadpoles come up for air.
+Paramecium goes in a corkscrew, and the tadpoles spread out across a pond seen from a fixed height.
 
 Stentor is a drop of pond water seen close by. It has taken hold, as it does to eat, and you
 look down into its funnel. The crown of cilia makes two whirls that bring bacteria and small
@@ -561,7 +561,9 @@ wet skin has a glint (anemone, heart, manta, liberty caps), what is clear is bri
 its edge (jellyfish, diatom, paramecium, amoeba, cell), a moth is furry, an earthworm has
 rings, a tortoise plates, a beetle is polished, and the fish shows its flesh as an x-ray
 does. Pipes and stalks are round. Soil and ground are the only greys that do not answer to
-loudness. Near tadpoles are pale with two dark eyes, those further down are dim.
+loudness. The pond has 52 tadpoles. Thirteen start as frogspawn in two clutches and hatch
+one by one. The larger heads have a dark eye. Playing harder spreads the school
+without changing head size.
 
 ### Everybody's own pace
 
@@ -576,7 +578,7 @@ slow until something touches it.
 ### Who goes along
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,
-three eighths the size. The tadpoles are a heap already, and what is rooted or part of
+three eighths the size. The tadpoles already swim in a school, and what is rooted or part of
 somebody stands alone. There are hardly any visitors: about once in two
 minutes one passes, small and far away behind whoever lives here, and then comes back large
 and in front, some fifteen seconds in all. It is somebody who lives there

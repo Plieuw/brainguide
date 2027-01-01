@@ -494,62 +494,74 @@ static void paramecium(const view *v){ /* Clarinet */
     #undef MID
     #undef WIDE
 }
-/* Where one of them is at a moment: round its own place in the heap, and the heap
- * as a whole drifts about. The first ones are the big ones, all over the pond. */
-#define BIG 2
-#define NEAR 10 /* these you see well; the rest is further down, dim in the water */
-static pt wander(const view *v,int32_t k,uint32_t way){
-    const int32_t a=(int32_t)((way*(3u+(uint32_t)k%3u)/4u+(uint32_t)k*23431u)&65535u),b=(int32_t)((way*(5u-(uint32_t)k%2u*2u)/4u+(uint32_t)k*40503u)&65535u),drift=(int32_t)(v->time*3u&65535u);
-    const int32_t apart=lim(36+v->u->flock*80/16384+v->hit/3+v->h/12,30,122),room=40+apart/2; /* quiet: one lump; loud: all over the pond */
-    if(k<BIG)return (pt){CX+(k*2-1)*430*apart/100+rs(210*room/100,a)+rs(60,b*2),CY+(k*2-1)*110*apart/100+rs(190*room/100,b)};
-    const int32_t n=k-BIG+1,far=n<4?80*n:170+n*16,turn=n*25033; /* like the seeds of a sunflower */
-    return (pt){CX+rs(170,drift)+rc(far*3/2*apart/100,turn)+rs(90*room/100,a),CY+rs(70,drift*2)+rs(far*4/5*apart/100,turn)+rs(70*room/100,b)};
+/* A fixed overhead view. Spread the centres, never scale the animals.
+ * Golden-angle territories let the swimmers cross without forming rows. */
+static pt pond(const view *v,int32_t k,int32_t phase,int32_t spread){
+    /* Neighbours peel off on different arcs as the pond gets louder. */
+    const int32_t angle=k*25033+(100-spread)*(k*71%181-90);
+    const int32_t rad=100-(52-k)*(52-k)/31;
+    const int32_t r=rad*spread/100;
+    return (pt){CX+rc(8*r,angle)+rs(96+v->t/3,phase)+rs(48,angle+(int32_t)(v->time*3u&65535u)),
+                CY+rs(4*r,angle)+rc(53+v->t/5,phase*2+k*3100)};
 }
-static void tadpoles(const view *v){ /* Transverse flute: a heap of tadpoles in a puddle */
-    for(int32_t k=BIG+21-lim(v->h+v->m,0,200)/14;k-->0;){ /* the bigger, the fewer: there is only so much ink */
-        /* A few strokes of the tail, then it drifts and rests, each in its own time;
-         * a loud note scares them apart. */
-        const int big=k<BIG,near_=k<NEAR;
-        const uint32_t beat=(big?1700u:1100u)+(uint32_t)(k*170%900),now=v->time+(uint32_t)k*911u,in=now%beat*256u/beat;
-        const int32_t go=in<120u?(int32_t)(in*in*(360u-2u*in)/6750u):256,tail=in<120u?100:in<170u?(int32_t)(170u-in)*2:0; /* k counts down: the big ones on top */
-        const uint32_t way=((now/beat)*256u+(uint32_t)go)*(big?20u:34u)+v->a/6u;
-        const pt at=wander(v,k,way),to=wander(v,k,way+500u);
-        int32_t dx=to.x-at.x,dy=to.y-at.y;const int32_t ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;int32_t far=ax>ay?ax+ay*3/8:ay+ax*3/8;
-        if(far<1){far=1;dx=1;}
-        dx=dx*256/far;dy=dy*256/far;           /* the way it looks */
-        const int32_t L=(big?112-k*11:near_?64+k*5%13:38+k*5%13)*(100+v->h/3)/100*(100+rs(24,(int32_t)(way*(3u+(uint32_t)k%2u)/3u&65535u)+k*7000))/100, /* up for air, and down again */
-            w=L*(74+v->t/5)/100,swish=(tail*(30+v->b/8)/100+9+v->e/12+v->g/12)*L/(big?95:near_?80:60);
-        #define AT(f,g) (pt){at.x+(dx*(f)-dy*(g))/256,at.y+(dy*(f)+dx*(g))/256}
-        const int32_t len=L*(250+v->m/2)/100,n=big?8:near_?6:4;pt up[8],dn[8],spine[8];
-        for(int32_t i=0;i<n;++i){ /* the tail waves from the root to the tip; round the muscle is a fin */
-            const int32_t f=-L*8/10-len*i/(n-1),g=rs(swish*i*7/(n-1)/3,(int32_t)(v->time*(big?35u:60u)&65535u)-i*(big?38000:50000)/(n-1)+k*9000),fin=i<n-1?L*(40-i*30/(n-1))/100:0;
-            spine[i]=AT(f,g);up[i]=AT(f,g-fin);dn[i]=AT(f,g+fin);
-        }
+static void tadpoles(const view *v){
+    bg_ui *const u=v->u;
+    const int32_t spread=lim(70+u->flock/500+v->h/7,55,104);
+    for(int32_t n=0;n<52;++n){
+        /* Draw the clutches last to keep their outlines clear. */
+        const int32_t k=n<39?n+n/3:(n-39)*4+3;
+        const int32_t beat=900+k*137%710;
+        const uint32_t now=v->time+(uint32_t)k*911u;
+        const int32_t part=(int32_t)(now%(unsigned)beat)*256/beat;
+        /* A burst of strokes and a coast. Integrate the same distance each cycle. */
+        const int32_t push=lim(part,0,144);
+        const int32_t phase=(int32_t)(((now/(unsigned)beat)*8192u+(unsigned)(part*14+push*32))&65535u)+k*9241;
+        pt at=pond(v,k,phase,spread),to=pond(v,k,phase+900,spread);
+        int32_t age=2000;
         apart(v);
-        if(near_){
-            pt all[16];for(int32_t i=0;i<n;++i){all[i]=up[i];all[2*n-1-i]=dn[i];}
-            if(big)inside(v,all,2*n,ROUND);
-            curve(v,all,2*n,0,0);
-        }
-        if(!near_)curve(v,spine,n,0,0);else if(big)curve(v,spine,n,0,1);
-        pt p[14];const int32_t round=big?14:near_?9:7;
-        for(int32_t i=0;i<round;++i){const int32_t a=i*TURN/round;p[i]=AT(rc(L*(C(a)<0?115:100)/100,a),rs(w*(C(a)>12000?90:100)/100,a));}
-        if(near_){ /* a dark edge keeps them apart in the heap */
-            pt edge[14];for(int32_t i=0;i<round;++i)edge[i]=mid(at,p[i],C(i*TURN/round)<-4000?100:100+1900/L);
-            hide(v,edge,round);
-        }
-        inside(v,p,round,near_&&!big?0:ROUND);
-        if(near_){
-            if(big){ /* a pale head; the belly behind it you can almost look into */
-                curve(v,p,round,1,0);for(int32_t i=0;i<10;++i)p[i]=AT(L*42/100+rc(L*56/100,i*6553),rs(w*84/100,i*6553));
-                inside(v,p,10,0);
+        if(k%4==3){
+            /* Two clutches. Each embryo leaves its own cell on a different beat. */
+            const int32_t j=k/4,col=j==12?0:j%3,row=j==12?2:j/3%2;
+            const pt egg={CX+(j<6?-564:526)+(col-1)*106+row*52,CY+(j<6?128:-226)+row*94+(col&1)*15};
+            age=lim((int32_t)u->hatch_ms-1600-(j*7%13)*640,0,2000);
+            if(!age){
+                pt prev={egg.x+49,egg.y};
+                for(int i=1;i<=8;++i){
+                    const pt p=oval(egg,49,49,i*8192);
+                    add(u,BG_UI_SEGMENTS,prev,p,0);prev=p;
+                }
+                const int32_t x=egg.x+rs(9,phase);
+                add(u,BG_UI_SEGMENTS,(pt){x-12,egg.y},(pt){x+12,egg.y},0);
+                add(u,BG_UI_SEGMENTS,(pt){x,egg.y},(pt){x,egg.y+PX},0);
+                continue;
             }
-            for(int32_t q=-1;q<2;q+=2){ /* two eyes on top */
-                const pt e=AT(L*44/100,q*w*48/100);const int32_t r=big?14:8;
-                for(int32_t y=-r;y<=r;y+=PX)add(v->u,BG_UI_SEGMENTS,pulled(v,(pt){e.x-r,e.y+y}),pulled(v,(pt){e.x+r,e.y+y}),ERASE);
+            if(age<2000){
+                const int32_t t=age/10,f=t*t*(300-t)/40000;
+                at=mid(egg,at,f);
             }
         }
-        #undef AT
+        int32_t dx=to.x-at.x,dy=to.y-at.y;
+        const int32_t ax=mag(dx),ay=mag(dy),norm=ax>ay?ax+ay*3/8:ay+ax*3/8;
+        if(!norm)dx=256;
+        else{dx=dx*256/norm;dy=dy*256/norm;}
+        const int32_t length=(107+k*13%56+v->m/3)*lim(age,0,600)/600;
+        const int32_t swing=lim(23+v->b/7+v->g/10+v->e/9+v->hit/5+(part<144?19:0),6,70);
+        pt last=at;
+        for(int i=1;i<=5;++i){
+            const int32_t f=length*i/5,g=rs(swing*i/5*lim(age,0,600)/600,(int32_t)(now*48u&65535u)-i*9100);
+            const pt tip={at.x-(dx*f+dy*g)/256,at.y+(dx*g-dy*f)/256};
+            add(u,BG_UI_SEGMENTS,last,tip,0);last=tip;
+        }
+        /* Fixed three- and five-pixel heads, a single dark eye on the larger ones. */
+        const int32_t size=k%3?1:2;
+        for(int y=-size;y<=size;++y){
+            const int32_t half=PX*size-(mag(y)==size?10:0);
+            add(u,BG_UI_SEGMENTS,(pt){at.x-half,at.y+y*PX},(pt){at.x+half,at.y+y*PX},0);
+        }
+        if(size==2){
+            const pt eye={at.x+(dx-dy)/20,at.y+(dy+dx)/20};
+            add(u,BG_UI_SEGMENTS,eye,eye,ERASE);
+        }
     }
 }
 static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey */
@@ -1201,7 +1213,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->plain=in->plain;u->beat=in->beat;
     if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<5u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
-        u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
+        u->hatch_ms=0;u->flock=0;u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
         for(unsigned i=0;i<7u;++i)u->shown[i]=in->dial[i];
         if(!u->ready)for(unsigned i=0;i<4u;++i)u->knob[i]=in->knob[i];
         u->ready=1;
@@ -1224,9 +1236,11 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     u->energy+=(level-u->energy)/(level>u->energy?2:8);
     const int32_t strained=(in->shift?0:in->effort)-u->effort;
     u->effort+=strained/3?strained/3:strained;
-    u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
+    if(in->model==BG_TRANSVERSE_FLUTE)u->flock+=(lim(u->energy+u->effort/4,0,16384)-u->flock)/24;  /* they take their time */
     const int32_t gone=in->gill-u->gill;u->gill+=gone/2?gone/2:gone;
     u->hit-=u->hit*(int32_t)ms/180;if(u->hit<0)u->hit=0;
+    if(in->model==BG_TRANSVERSE_FLUTE&&!in->shift&&u->hatch_ms<12000u)
+        u->hatch_ms=(uint16_t)(u->hatch_ms+ms);
     u->time+=ms;
     /* Louder playing turns the scene faster, as far as its kind can go. */
     {

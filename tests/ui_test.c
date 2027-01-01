@@ -69,7 +69,27 @@ static void pace_(void){
     }
     for(unsigned m=0;m<BG_ALL_MODELS;++m)assert(lived(m,16384)>=lived(m,0)&&(!patient(m)||lived(m,16384)<3000u));
 }
+static void pond_test(void){
+    bg_ui_input in={0};in.model=BG_TRANSVERSE_FLUTE;
+    int width[2];
+    for(unsigned loud=0;loud<2;++loud){
+        bg_ui_init(&u);in.energy=loud?16384:0;
+        for(unsigned i=0;i<380;++i){
+            frames(&in,1);
+            unsigned groups=0;
+            for(unsigned j=0;j<u.scene;++j)groups+=u.line[j].gap==254u;
+            assert(groups==52&&u.scene<BG_UI_SEGMENTS);
+        }
+        assert(u.hatch_ms>=12000);
+        width[loud]=u.reach[1]-u.reach[0];
+    }
+    assert(width[1]>width[0]);
+    in.model=BG_PANFLUTE;frames(&in,1);
+    in.model=BG_TRANSVERSE_FLUTE;frames(&in,1);assert(u.hatch_ms==33);
+    in.shift=1;frames(&in,60);assert(u.hatch_ms==33);
+}
 int main(void){
+    pond_test();
     solid_();pace_();
     unsigned most=0,least=9999,moved=9999,turned=9999;
     for(unsigned m=0;m<BG_ALL_MODELS;++m){
