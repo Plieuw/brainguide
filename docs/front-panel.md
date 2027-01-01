@@ -309,7 +309,7 @@ drawing of ten of them shows how far it is open.
 | Earthworm | Comb that creeps over the partials | MORPH | a swelling along the body |
 | Jellyfish | Loop length sways, as under water | TIMBRE | the bell pumps |
 | Anemone | Low-pass on a slow swell | MORPH | |
-| Diatom | Band-pass, two to four octaves up | TIMBRE | |
+| Diatom | Low-pass gate that stays ajar, see below | MORPH | the light in the middle |
 | Xylem | Bucket brigade, 310 ms, see below | MORPH | small drops follow each drop |
 | Paramecium | Low-pass | TIMBRE | the groove to its mouth |
 | Tadpoles | Quick, thin comb | TIMBRE | the tails |
@@ -337,6 +337,14 @@ Sunflower has a low-pass gate: a lamp and a cell that sees it. A stroke lights t
 loudness and highs fall together as the cell forgets the light, fast at first and then slower.
 The whole gong goes through it, not only the way back, and it resonates: 12 dB where it cuts
 off, so every stroke sweeps down over the partials. MORPH (Swell) leaves the lamp glowing.
+
+Diatom, which lives on light as well, has the same gate around a flute. Every breath lights the
+lamp; while the note is held it dims to a glow, so a long note goes on, darker and softer. MORPH
+(Chiff) sets that glow: left it is nearly out and the flute is plucked, right it stays bright.
+It resonates less, 6 dB, and what rings does not go round again, or it would whistle for ever.
+
+Earthworm folds its wave in the way back (`CREASE` in `core/models.h`): FM (Rasp) opens the network
+and the fold in it together.
 
 At noon the network is silent, and so is the gill. `make gill-test` measures each.
 
@@ -505,8 +513,7 @@ Paramecium goes in a corkscrew, and the tadpoles come up for air.
 
 Stentor is a drop of pond water seen close by. It has taken hold, as it does to eat, and you
 look down into its funnel. The crown of cilia makes two whirls that bring bacteria and small
-algae to its mouth. Behind it lies a thread of Spirogyra with its green ribbon, a second Stentor
-stands further off, a Closterium hangs about and a slipper animalcule swims by.
+algae to its mouth. A second Stentor stands further off, a Closterium hangs about and a slipper animalcule swims by.
 
 Cochlea walks away from you: it comes in large at the front, crawls slantwise into the distance,
 turns right round there and comes back past you, along its own shining trail. A minute and a half at

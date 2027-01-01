@@ -329,16 +329,6 @@ static pt trumpet(const view *v,pt foot,int32_t size,int32_t *w,int near_){
  * eat, and its crown draws in whatever floats by: down in the middle, out along the rim, and round. */
 static void stentor(const view *v){
     const int32_t a=(int32_t)v->a;int32_t w;
-    { /* a thread of Spirogyra: cells end to end, a green ribbon wound in each */
-        enum{N=6};const int32_t R=58;pt at[N+1],all[2*N+2];
-        for(int32_t i=0;i<=N;++i)at[i]=(pt){i*370-80,660+i*48+rs(20,i*8000+a)};
-        for(int32_t i=0;i<=N;++i){all[i]=(pt){at[i].x,at[i].y-R};all[2*N+1-i]=(pt){at[i].x,at[i].y+R};}
-        hide(v,all,2*N+2);curve(v,all,2*N+2,1,0);
-        for(int32_t i=0;i<N;++i){
-            const pt p=at[i],q=at[i+1];line(v,all[i],all[2*N+1-i],0);
-            pt was={p.x+10,p.y};for(int32_t k=1;k<7;++k){const pt m=mid(p,q,k*16),now={m.x,m.y+rs(R-22,k*16384)};line(v,was,now,k&1?0:1);was=now;}
-        }
-    }
     (void)trumpet(v,(pt){1790,1090},46,&w,0);                                       /* another, further off */
     { /* a slipper animalcule passes, screwing itself along */
         const int32_t x=(int32_t)(v->a*2u/3u&65535u)*2700/65536-320,y=500+rs(50,a*3);pt p[14];
@@ -438,7 +428,7 @@ static void diatom(const view *v){ /* Recorder: a diatom with its slit */
         line(v,u,mid(u,d,50-open*(i==n/2||i==n/2+1?16:8)/10),i&1?1:0);line(v,d,mid(d,u,50-open*(i==n/2||i==n/2+1?16:8)/10),i&1?1:0);
     }
     line(v,mid(q[0],q[18],8),mid(q[0],q[18],42),0);line(v,mid(q[18],q[0],8),mid(q[18],q[0],42),0);
-    round_(v,(pt){CX,CY},30+v->e/3,24,10,0,0);
+    round_(v,(pt){CX,CY},30+v->e/3+lim(v->g,0,100)*2/3,24+lim(v->g,0,100)/3,10,0,0); /* the light goes in here */
 }
 static void xylem(const view *v){ /* Panflute: sap rising through a stem */
     for(int32_t n=0;n<9;++n){ /* the ones at the sides first, they stand further away */

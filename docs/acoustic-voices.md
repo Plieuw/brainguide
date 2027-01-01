@@ -1,4 +1,4 @@
-# Acoustic voices (GUIDE-0.37-96K)
+# Acoustic voices (GUIDE-0.38-96K)
 
 Names below are the instruments the models take their physics from. On the
 module each has the name of what the display draws; [front panel](front-panel.md)
@@ -62,13 +62,14 @@ Overblowing is not modelled. Materials, stiffness, overlap and knobs are in
 
 ## Folds inside one cycle
 
-Fourteen models fold their wave (`dsp/fold.c`). The shaper keeps track of how high the last
+Fifteen models fold their wave (`dsp/fold.c`). The shaper keeps track of how high the last
 cycle came and how long it lasted, and only works within that. A held note therefore
 stays exactly periodic: its own partials change, nothing else is added, soft and loud
 fold alike, and it does not get higher than it was.
 
 | Model | Fold | Where | Knob |
 | --- | --- | --- | --- |
+| Earthworm | turns back at its own height | in the feedback | FM |
 | Jellyfish | the wave points out which part of its own cycle is heard | in front | FM |
 | Anemone | turns back at its own height | in the feedback | FM |
 | Diatom | turns back at its own height | in front | HARMONICS |

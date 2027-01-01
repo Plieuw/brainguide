@@ -3,6 +3,8 @@
 #include "../core/sine.h"
 #include "fixed.h"
 #define MASK (BG_WARP_LINE-1u)
+#define AJAR 8192
+#define HELD 16384                   /* resonance of a gate that a held note keeps ajar: 6 dB */
 static int32_t mq(int32_t a,int32_t b){return (int32_t)(((int64_t)a*b)>>15);}
 static int32_t fast(int32_t a,int32_t q){return bg_scale(a,q);} /* q within +-32767 */
 void bg_warp_clear(bg_warp *w){
@@ -131,7 +133,7 @@ __attribute__((noinline)) static int32_t key(bg_warp *w,int32_t x){
 }
 /* A state variable filter: low and band are kept 64 times as large. */
 __attribute__((noinline)) static int32_t sieve(bg_warp *w,int32_t x){
-    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:kind==BG_GILL_GATE?8200:32767+13500;
+    const unsigned kind=w->gill->kind;const int32_t q=kind==BG_GILL_BAND?13000:kind==BG_GILL_GATE?(w->gill->rest>AJAR?HELD:8200):32767+13500;
     w->near+=fast(w->band,w->cut);
     const int32_t damp=(int32_t)(((int64_t)w->band*q)>>15),high=x*64-w->near-damp;
     w->band=lim(w->band+fast(high,w->cut),-8000000,8000000);w->near=lim(w->near,-4000000,4000000);
@@ -181,7 +183,9 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     if(!(w->at&15u)){
         /* Whatever the knobs do to the sound, it stays about as loud. Only while
          * the instrument plays: what rings on afterwards may fade. */
-        const int32_t want=w->gill->kind==BG_GILL_GATE?fast(w->heard,w->apart):w->heard>aim?w->heard:aim; /* a gate may close */
+        const int gate=w->gill->kind==BG_GILL_GATE;int32_t want=w->heard;
+        if(want<aim&&(!gate||w->gill->rest>AJAR))want=aim;
+        if(gate)want=fast(want,w->apart);                   /* a gate may close */
         if(want>1200&&w->made>50){
             const int32_t goal=lim((int32_t)((int64_t)want*4096/w->made),1500,32000);
             w->lift+=(goal-w->lift)/(goal>w->lift?256:32);
@@ -220,6 +224,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     const int32_t now=mag(a)>mag(b)?mag(a):mag(b);
     w->size+=now>w->size?(now-w->size)/8:-(w->size/2048+(w->size>0));
     int32_t g=fast(w->feed,lim(32767-(w->size-13000)*3,9000,32767));
+    if(organ==BG_GILL_GATE&&w->gill->rest>AJAR)g=fast(g,HELD*7/8);  /* a gate that stays ajar: what it rings is not fed again */
     int32_t in=organ==BG_GILL_GATE?0:fast(dry,32767-mag(w->feed)*3/5);
     if(organ>=BG_GILL_ECHO){ /* the echo takes its share of what comes back, so the sum is the same */
         const int32_t old=organ==BG_GILL_BUCKET?handed(w):again(w),part=fast(g,w->echo);g-=part;in+=fast(old,part);
