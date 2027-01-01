@@ -28,7 +28,7 @@ instrument its physics comes from.
 | Stentor | trumpet | Mute | Lip | Growl | Blare | yellow brass | yellow brass |
 | Earthworm | trombone | Bell | Lip | Plunger | Rasp | nickel silver | yellow brass |
 | Jellyfish | flugelhorn | Velvet | Air | Bloom | Duet | gold brass | gold brass |
-| Anemone | didgeridoo | Tree | Mouth | Stream | Voice | eucalyptus | eucalyptus |
+| Anemone | didgeridoo | Tree | Mouth | Wow | Squelch | eucalyptus | eucalyptus |
 | Diatom | recorder flute | Window | Drift | Chiff | Split | pearwood | pearwood |
 | Xylem | panflute | Pipe | Air | Puff | Hollow | bamboo | bamboo |
 | Paramecium | clarinet | Register | Reed | Flutter | Squawk | grenadilla | grenadilla |
@@ -144,14 +144,20 @@ at Moth and bowls at Mitosis. Fully left it plays alone; see [sections](sections
 models a knob that moves does more than a knob that stands: see
 [playing with motion](gesture-response.md).
 
-### Anemone as a didgeridoo
+### Anemone as an acid didgeridoo
 
-A tube closed at the lips, so mostly odd partials over a low drone. Every slap of the lips
-rings the mouth: a hard-synced oscillator whose pitch, with the four mouth formants after
-it, makes the vowel. Mouth goes from a dark oo to a sharp ee, and the arms of the anemone
-do the same slowly by themselves. Tree is how hollow the trunk is, Breath a slow swell or
-a flutter, Voice a second voice sung into the tube. TIMBRE without a cable says wa-wa,
-MORPH adds a sung fifth or a growl an octave below. Played too hard it toots.
+A tube closed at the lips, so mostly odd partials over a low drone, with the four formants of
+a mouth. Behind it stands a silver box (`dsp/acid.h`): a saw as deep as the drone, a soft
+four-pole low-pass that squelches, and an envelope that throws it open. The filter follows the
+note, so it squelches as well high as low.
+
+It keeps no time of its own. Every trigger at TRIG opens the filter, so your clock is the
+rhythm; a trigger well above 5 V is an accent, which opens it further, falls twice as fast and
+squelches more. Without a cable the drone just lies there, and the filter is moved by hand or
+by a voltage.
+
+Tree is how hollow the trunk is, Mouth where the filter stands, Wow how far and how long a
+trigger opens it, Squelch the resonance. With MODEL held, FREQ sets the slide between notes.
 
 ### Feather as a mandolin
 

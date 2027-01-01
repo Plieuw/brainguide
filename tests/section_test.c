@@ -14,7 +14,7 @@ static void play(unsigned ticks){
     }
 }
 static void interactions(void){
-    static const unsigned models[]={BG_TRUMPET,BG_FLUGELHORN,BG_TUBA,BG_CONTRABASS,
+    static const unsigned models[]={BG_TRUMPET,BG_FLUGELHORN,BG_CONTRABASS,
         BG_VIOLIN,BG_VIOLA,BG_RECORDER,BG_PANFLUTE,BG_TAM_TAM,BG_SITAR,BG_MANDOLIN,BG_GRAVITY_HARP};
     for(unsigned i=0;i<sizeof models/sizeof *models;i++){
         const unsigned m=models[i];
@@ -29,7 +29,7 @@ static void interactions(void){
         for(unsigned j=0;j<320;j++){
             play(1);
             assert(w.step==step);
-            if(i<6)moved|=w.pull!=0;
+            if(i<5)moved|=w.pull!=0;
             else moved|=w.exchange!=0;
         }
         if(!moved)fprintf(stderr,"No interaction on %s\n",bg_wind_info(m)->name);
@@ -54,7 +54,6 @@ int main(void){
         p.knob[BG_KNOB_MORPH]=32767;play(240);
         assert(w.step==lead);
         if(m==BG_TUBA){
-            assert(w.throat);
             /* a1^2 / a2 is proportional to cos^2(theta), independent of
              * bandwidth. The two lowest formants must move in opposite directions. */
             p.knob[BG_KNOB_TIMBRE]=0;play(420);

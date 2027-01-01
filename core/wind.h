@@ -9,6 +9,7 @@
 #include "../dsp/string_tail.h"
 #include "critter.h"
 #include "../dsp/solid.h"
+#include "../dsp/acid.h"
 #include "../dsp/space.h"
 #include "../dsp/warp.h"
 #include "../dsp/twist.h"
@@ -120,11 +121,11 @@ typedef struct {
     uint32_t link_phase,link_step;
     int32_t link_depth;
     bg_section section;
-    uint32_t throat,gust,tremolo;
+    uint32_t gust,tremolo;
     int32_t flex[2];
     int32_t pull,exchange;
     int32_t strike,stroke;
-    union {bg_lip lip;bg_grip grip;bg_jet jet;bg_resonator bridge;int32_t was;} own_way; /* what moves by itself, see dsp/lively.h; one per model */
+    union {bg_lip lip;bg_grip grip;bg_jet jet;bg_resonator bridge;int32_t was;bg_acid acid;} own_way; /* what moves by itself, see dsp/lively.h; one per model */
     int32_t touch;            /* how far off the bridge the string of Cochlea hangs */
     int32_t woken;            /* how much of it is heard, Q15: 0 for the plain instrument */
     bg_motion motion;

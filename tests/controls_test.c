@@ -218,6 +218,29 @@ int main(void){
             run(60);assert(energy>200);assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
         }
     }
+    /* Anemone is an acid didgeridoo: every trigger opens the filter and lets it fall, an accent opens it
+     * further, and without a trigger nothing keeps time: it just lies there. */
+    {
+        double edge[3][2]={{0}};
+        for(unsigned how=0;how<3;++how){           /* no cable, 5 V, an accent */
+            fresh(BG_TUBA);jacks=how?BG_JACK_TRIG:0;in[BG_IN_VOCT]=voct(-11);in[BG_IN_TIMBRE_AMOUNT]=32768;run(1500);int was=0;
+            for(unsigned i=0;i<1500*6;++i){
+                const unsigned at=i%375u;if(how)in[BG_IN_TRIG]=at<300?(how==2?height(.95):trig(1)):trig(0);
+                (void)bg_controls_update(&c,&w,in,jacks);
+                for(unsigned k=0;k<64;++k){const int v=bg_wind_tick(&w).out1,d=v-was;was=v;assert(abs(v)<=16383);if(at>=15&&at<75)edge[how][0]+=(double)d*d;else if(at>=225&&at<285)edge[how][1]+=(double)d*d;}
+            }
+        }
+        printf("Acid: edge after a beat over later: %.2f without a cable, %.2f at 5 V, %.2f accent; accent over plain %.2f\n",edge[0][0]/edge[0][1],edge[1][0]/edge[1][1],edge[2][0]/edge[2][1],edge[2][0]/edge[1][0]);
+        assert(edge[0][0]/edge[0][1]<1.3&&edge[0][0]/edge[0][1]>.77&&edge[1][0]>2*edge[1][1]&&edge[2][0]/edge[2][1]>1.3*edge[1][0]/edge[1][1]&&edge[2][0]>1.3*edge[1][0]);
+        /* Any knob, any note, any stroke: it stays inside and falls silent. */
+        fresh(BG_TUBA);jacks=BG_JACK_TRIG;
+        for(unsigned i=0;i<400;++i){
+            in[BG_IN_TIMBRE]=(uint16_t)(rand()&1?65535:0);in[BG_IN_MORPH]=(uint16_t)(rand()&1?65535:0);in[BG_IN_FM_AMOUNT]=(uint16_t)(rand()&1?65535:0);
+            in[BG_IN_VOCT]=voct(rand()%90-30);in[BG_IN_TRIG]=i&1?trig(0):height(rand()%100/100.);run(1+(unsigned)rand()%40u);
+        }
+        in[BG_IN_TRIG]=trig(0);run(4500);int low=99,high=-99;for(unsigned i=0;i<9600;++i){const int v=bg_wind_tick(&w).out1;low=v<low?v:low;high=v>high?v:high;}
+        assert(high-low<=2&&low>-8&&high<8);jacks=0; /* rounding may leave a few steps standing still */
+    }
     /* Noise on MODEL and a clock on TRIG: whatever is there at the beat, without waiting for it to settle. */
     {
         unsigned other=0;fresh(BG_CELLO);jacks=BG_JACK_TRIG;double y=0;

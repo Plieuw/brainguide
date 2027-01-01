@@ -16,6 +16,7 @@ SECTIONS {
              *(.text.bg_wind_run .text.bg_wind_run.*)
              *(.text.model_tick .text.model_tick.*)
              *(.text.panel_tick .text.panel_tick.*)
+             *(.text.acid .text.acid.*)
              *(.text.bg_solid_tick .text.bg_solid_tick.*)
              *(.text.slow_sources .text.slow_sources.*)
              *(.text.pipe_tick .text.pipe_tick.*)

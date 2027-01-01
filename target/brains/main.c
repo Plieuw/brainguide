@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.27-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.28-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -13,6 +13,9 @@
 #include "../../ui/keep.h"
 #include "../../ui/splash.h"
 #include "../../ui/guests.h"
+#include "../../dsp/fixed.h"
+#else
+#define BG_SELDOM
 #endif
 
 #ifdef HOST
@@ -123,7 +126,7 @@ static unsigned clock_step;              /* which wait gave up, for the error sc
 #else
 #define NO_CLOCK(n) 0
 #endif
-static int clocks(void)
+static BG_SELDOM int clocks(void)
 {
     WR(RCC, RD(RCC) | 1u);
     if (!until(RCC, 1u << 2, 1u << 2)) return NO_CLOCK(1);
@@ -306,7 +309,7 @@ static void jack_read(void){
 #define DEEP 6u
 static unsigned knob_turn;
 static void knobs_ahead(void){launch(ADC1,slow_channel[knob_turn],DEEP);launch(ADC3,0,DEEP);}
-static void knobs_first(void){
+static BG_SELDOM void knobs_first(void){
     for(knob_turn=0;knob_turn<6u;++knob_turn){launch(ADC1,slow_channel[knob_turn],DEEP);collect(ADC1,&reading[knob_turn]);}
     knob_turn=0;launch(ADC3,0,DEEP);collect(ADC3,&reading[BG_IN_HARMONICS]);
     knobs_ahead();
@@ -347,7 +350,7 @@ static void wind_half(uint32_t *to){
     }
     clean_region(to,HALF_FRAMES*2u);
 }
-static int fill(void){
+static BG_SELDOM int fill(void){
     if(!bg_wind_init(&wind,BG_WIND_RATE))return 0;
     bg_space_init(&space);wind.space=&space;busy=0;eased=0;held_for=0;show_load=0;
     WR(0xE000EDFCu,RD(0xE000EDFCu)|(1u<<24));WR(0xE0001FB0u,0xC5ACCE55u);WR(0xE0001000u,RD(0xE0001000u)|1u); /* cycle counter */
@@ -400,7 +403,7 @@ static int converter_on(uint32_t adc,uint32_t channels){
     WR(adc+0x14u,0x24924924u);WR(adc+0x18u,0x24924924u);           /* 32.5 clocks to settle */
     return 1;
 }
-static int inputs_start(void){
+static BG_SELDOM int inputs_start(void){
     uint32_t channels=0;
     WR(RCC+0x4Cu,RD(RCC+0x4Cu)&~(3u<<28));                         /* "per" clock: internal 64 MHz */
     WR(RCC+0x58u,(RD(RCC+0x58u)&~(3u<<16))|(2u<<16));              /* .. for the converters */
@@ -732,7 +735,7 @@ void bg_audio_irq(void){(void)bg_wind_service();}
 #else
 #define AUDIO_IRQ 0u
 #endif
-static void audio(void)
+static BG_SELDOM void audio(void)
 {
     WR(RCC + 0xE0, RD(RCC + 0xE0) | 5u);
     WR(RCC + 0xD8, RD(RCC + 0xD8) | (1u << 1));
