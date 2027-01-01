@@ -42,21 +42,21 @@ void render(unsigned n){
     }
 }
 float *out(int c){return c?right:left;}
-static const uint8_t *draw(bg_ui *u,const bg_ui_input *in,unsigned ms){bg_ui_begin(u,in,ms);while(bg_ui_raster(u,64)){}return u->frame;}
+static const uint8_t *draw(bg_ui *u,const bg_ui_input *in,unsigned ms){bg_ui_begin(u,in,ms);while(bg_ui_raster(u,64)){}bg_ui_sign(u);return u->frame;}
 const uint8_t *display(unsigned ms){
     bg_ui_input in;for(unsigned k=0;k<BG_KNOBS;++k){
         in.knob[k]=(int16_t)bg_wind_knob_alive(&w,k);
         const int d=k==BG_KNOB_BITE?turned[2]:2*(p.knob[k]-16384);in.dial[k]=(int16_t)(d>32767?32767:d<-32767?-32767:d);
     }
     in.dial[4]=(int16_t)tuned;in.dial[5]=(int16_t)turned[0];in.dial[6]=(int16_t)turned[1];
-    static int8_t surface[81];in.effort=w.effort;in.gliss=0;in.space[4]=0;in.surface=0;in.gill=(int16_t)bg_wind_gill(&w);in.shift=(uint8_t)shifted;for(unsigned k=0;k<4u;++k)in.space[k]=(int16_t)room[k];
+    static int8_t surface[81];in.effort=w.effort;in.gliss=0;in.beat=0;in.space[4]=0;in.surface=0;in.gill=(int16_t)bg_wind_gill(&w);in.shift=(uint8_t)shifted;for(unsigned k=0;k<4u;++k)in.space[k]=(int16_t)room[k];
     if(w.model>=BG_MODEL_COUNT){bg_solid_shape(&w.solid,surface);in.surface=surface;}
     in.energy=(uint16_t)loudest;loudest=0;in.model=w.model;in.notes=(uint8_t)bg_wind_notes(&w);
     return draw(&ui,&in,ms);
 }
 const uint8_t *thumb(unsigned m,unsigned ms,unsigned energy){
     if(m>=BG_ALL_MODELS)m=0;
-    const bg_ui_input in={{0,0,0,0},{0,0,0,0,0,0,0},(uint16_t)energy,(uint8_t)m,2,0,{0,0,0,0},0,0,0,0,0};
+    const bg_ui_input in={{0,0,0,0},{0,0,0,0,0,0,0},(uint16_t)energy,(uint8_t)m,2,0,{0,0,0,0},0,0,0,0,0,0};
     const uint8_t *f=draw(&tile[m],&in,ms);tile[m].label_ms=0;return f;
 }
 const char *name(unsigned m){const bg_wind_preset *i=bg_wind_info(m);return i?i->name:"";}

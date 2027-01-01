@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * BrainGuide SINE-0 / GUIDE-0.36-96K BRAINS audio adapter.
+ * BrainGuide SINE-0 / GUIDE-0.37-96K BRAINS audio adapter.
  * Clock and I2S/DMA register sequence adapted from BRAINIAC tone_test,
  * Copyright (c) 2026 Nuno Zimas (MIT; see LICENSE-MIT and UPSTREAM.md).
  * Settings memory is only read. No USB or flash operations. */
@@ -628,7 +628,7 @@ int bg_display_service(void){
     for(unsigned i=0;i<BG_KNOBS;++i)in.knob[i]=(int16_t)bg_wind_knob_alive(&wind,i);
     in.effort=wind.effort;in.shift=controls.shift;in.surface=0;in.plain=(uint8_t)plain;in.gill=(int16_t)bg_wind_gill(&wind);
     for(unsigned i=0;i<BG_ROOM;++i)in.space[i]=controls.space[i];
-    in.gliss=(uint8_t)bg_controls_gliss(wind.model);
+    in.gliss=(uint8_t)bg_controls_gliss(wind.model);in.beat=controls.hold>1u;
     static int8_t surface[81];
     if(wind.model>=BG_MODEL_COUNT){bg_solid_shape(&wind.solid,surface);in.surface=surface;}
     static char load[]="CPU 00";
@@ -647,6 +647,7 @@ int bg_display_service(void){
         bg_guests_draw(ui.frame,in.model,ui.time,(uint8_t *)ui.line); /* those lines are drawn by now */
         if(ui.label_ms)for(unsigned i=0;i<256u;++i)ui.frame[768u+i]=words[i];
     }
+    bg_ui_sign(&ui);
     oled_send();
     return 1;
 }

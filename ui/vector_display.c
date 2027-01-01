@@ -1189,7 +1189,7 @@ void bg_ui_notice(bg_ui *u,const char *s){u->notice=s;}
 void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
     if(in->model>=BG_ALL_MODELS)return;
     if(ms>100u)ms=100u;
-    u->plain=in->plain;
+    u->plain=in->plain;u->beat=in->beat;
     if(u->shift!=in->shift){u->shift=in->shift;u->label=in->shift?7:5;u->label_ms=1600;for(unsigned i=0;i<5u;++i)u->room[i]=in->space[i];}
     if(!u->ready||u->model!=in->model){
         u->model=in->model;u->label=5;u->label_ms=1600;u->path=u->spin=0;u->lap=0; /* starts in the middle */
@@ -1401,6 +1401,11 @@ static int taken(bg_ui *u){
 static int seen(const bg_ui *u,int32_t along,int32_t under){
     const int16_t *const r=u->reach;
     return r[1]+along*PX>=-PX&&r[0]+along*PX<=129*PX&&r[3]+under*PX>=-PX&&r[2]+under*PX<=65*PX;
+}
+void bg_ui_sign(bg_ui *u){
+    static const uint8_t pulse[9]={0,0x40,0x40,0x7e,0x02,0x7e,0x40,0x40,0};
+    if(u->shift||!bg_wind_struck(u->model)||(u->label_ms&&u->label!=5u))return;
+    for(unsigned i=0;i<9u;++i)u->frame[7u*128u+119u+i]=(uint8_t)(i==4u&&u->beat?0x7e:pulse[i]);
 }
 int bg_ui_raster(bg_ui *u,unsigned n){
     const gait *const g=&gaits[u->model];

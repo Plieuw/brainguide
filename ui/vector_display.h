@@ -21,6 +21,7 @@ typedef struct {
     uint8_t plain;       /* no time to spare: no small one */
     int16_t gill;        /* the organ in the feedback, see bg_wind_gill */
     uint8_t gliss;       /* what this model does for a glissando: nothing, slide, half tones */
+    uint8_t beat;        /* a trigger came in, less than a tenth of a second ago */
 } bg_ui_input;
 typedef struct {int16_t x0,y0,x1,y1;uint8_t gap,wide;} bg_ui_segment; /* 1/16 pixel; gap: 1, 2 dotted, 3 clears, from 4 on a row of grey, with the height in the body for y1, 254 a thread begins, 255 clears between two lines */
 typedef struct {
@@ -37,7 +38,7 @@ typedef struct {
     int8_t surface[81];
     int32_t effort,gill,calm,flock; /* flock: how far the tadpoles have swum apart */
     uint16_t label_ms;
-    uint8_t model,label,ready,shift,plain,lap; /* lap: times it has come round */
+    uint8_t model,label,ready,shift,plain,beat,lap; /* lap: times it has come round */
 } bg_ui;
 void bg_ui_init(bg_ui *u);
 /* Advances the animation by ms and builds the line list; clears the frame. What is put
@@ -47,4 +48,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms);
 void bg_ui_notice(bg_ui *u,const char *text);
 /* Draws at most n segments. Returns nonzero while lines remain. */
 int bg_ui_raster(bg_ui *u,unsigned n);
+/* After everything else: a small pulse at the bottom right, for who only sounds when struck.
+ * It fills up at every trigger, and gives way to the knobs when they show themselves there. */
+void bg_ui_sign(bg_ui *u);
 #endif

@@ -259,7 +259,9 @@ first 1.3 ms, or up to 4 ms while it still rises. An ordinary gate near 5 V is a
 ordinary stroke, lower is softer, higher goes past what the instrument can take.
 A slow rise is a soft stroke. A sudden step up on top of a held gate strikes
 again. Blown and bowed models follow the voltage for as long as it is held;
-struck models keep the force of their stroke. LEVEL sets how hard the player
+struck models keep the force of their stroke and ring out, however short the pulse. Those
+sixteen carry a small pulse at the bottom right of the display, which fills up at every
+trigger: without a cable they only speak when the pitch steps. LEVEL sets how hard the player
 leans and multiplies with TRIG. It reaches natural playing near 3.6 V and the
 end near 8 V. These voltages assume an input full scale of 8 V, not measured.
 
