@@ -11,13 +11,13 @@ int main(void){
     for(uint32_t t=0;bg_splash_draw(f,t);++t){        /* every millisecond: no moment falls outside the picture */
         if(t%33u==0u){
             const unsigned n=lit();if(n>most)most=n;
-            assert(t<200||t>=17900||n>20);
-            if(t>200&&t<17900&&!memcmp(before,f,1024))++still;
+            assert(t<200||t>=4800||n>20);
+            if(t>200&&t<4800&&!memcmp(before,f,1024))++still;
             memcpy(before,f,1024);
         }
         length=t+1;
     }
-    assert(length==18200&&!lit()&&!bg_splash_draw(f,4000000000u)&&still<12&&most<4000);
+    assert(length==5000&&!lit()&&!bg_splash_draw(f,4000000000u)&&still<12&&most<4000);
     /* One visitor for every model, now and then. */
     static uint8_t work[2048];
     for(unsigned m=0;m<32u;++m){

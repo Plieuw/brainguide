@@ -176,14 +176,14 @@ int main(void){
             blocks(60);pixels=0;assert(bg_display_service()==1);at+=40;
             if(!bg_splash_draw(film,at))break;
         }
-        printf("Opening film over the wire: %u frames\n",frames);assert(at>=18200);
+        printf("Opening film over the wire: %u frames\n",frames);assert(at>=5000);
     }
     unsigned lit=0;for(unsigned i=0;i<1024;++i)for(unsigned k=0;k<8;++k)lit+=(screen[i]>>k)&1u;
     assert(lit>150&&lit<5000&&!bg_display_service());
     printf("Display: full frame over the wire, %u pixels lit\n",lit);
-    int peak=0,different=0;
-    for(unsigned b=0;b<40;++b){blocks(2);for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}}
-    assert(peak>15000&&different>0);
+    int peak=0,different=0;                 /* a whole second: it breathes */
+    for(unsigned b=0;b<750;++b){blocks(2);for(unsigned i=0;i<WORDS;i+=2){int x=abs((int)(int16_t)bg_dma[i]);if(x>peak)peak=x;different+=bg_dma[i]!=bg_dma[i+1];}}
+    printf("Peak in a second: %d\n",peak);assert(peak>15000&&different>0);
     #define PRESS(bits,n) do{*cell(GPIOD+0x10u)=((1u<<9)|(1u<<10))&~(bits);blocks(n);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);blocks(110);}while(0)
     for(unsigned bank=0;bank<3u;++bank){
         for(unsigned slot=1;slot<=BG_WIND_MODELS;++slot){
@@ -323,7 +323,7 @@ int main(void){
         cost=2u*262000u;blocks(1000);*cell(GPIOD+0x10u)=(1u<<9)|(1u<<10);unsigned seen=0;
         for(unsigned i=0;i<60;++i){
             blocks(50);pixels=0;(void)bg_display_service();
-            for(uint32_t at=1;at<18000u&&pixels==1024;++at)if(bg_splash_draw(film,at)&&!memcmp(film,screen,1024)){++seen;break;}
+            for(uint32_t at=1;at<5000u&&pixels==1024;++at)if(bg_splash_draw(film,at)&&!memcmp(film,screen,1024)){++seen;break;}
         }
         cost=0;printf("Opening film after a busy start%s: %u of 60 frames.\n",hands?", buttons held":"",seen);assert(seen>=59);}
     }

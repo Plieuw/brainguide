@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The little film at power on: gnats make a brain, ants carry the name in, a
- * bumblebee brings the maker, and the rest of the garden comes to look.
+ * The little film at power on: what floats in the water makes a brain, which swims
+ * like a jellyfish, and the name comes up below it. Five seconds, in the same greys
+ * and with the same visitors as the models.
  * A pure function of time; it keeps nothing and owns nothing. */
 #ifndef BG_SPLASH_H
 #define BG_SPLASH_H

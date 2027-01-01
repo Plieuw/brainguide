@@ -38,7 +38,7 @@ PAGES = {
         "LISTEN": f"""<h2>4. Spelen</h2>
 <p><strong>Dit is veel harder dan de testtoon:</strong> tot negen keer de spanning. Zonder kabels begint het eerste model, Stentor, meteen te blazen. Draai de mixer heel langzaam open.</p>
 <ul>
-<li>Eerst speelt er een filmpje van 18 seconden met insecten. Het geluid is er dan al. Een knop indrukken of ergens aan draaien slaat het over.</li>
+<li>Eerst speelt er een filmpje van 5 seconden. Het geluid is er dan al. Een knop indrukken of ergens aan draaien slaat het over.</li>
 <li>Daarna beweegt er een beestje op het scherm. Zie je dat, dan loopt de firmware.</li>
 <li>MODEL kiest het volgende model, BANK de volgende bank van tien. Allebei tegelijk speelt de noot opnieuw.</li>
 <li>FREQ en V/OCT maken de toonhoogte. De snaren en slagmodellen wachten op een trigger, of op een nieuwe noot als TRIG leeg is.</li>

@@ -577,9 +577,10 @@ visitor and fewer frames, but the greys stay, long before anything of the sound 
 
 ### Opening film
 
-At power on the display plays a film of 18 seconds: gnats gather into a
-brain that swims off with its nerves, ants
-carry the name in, a bumblebee tows the maker's banner, and the garden looks on. The
+At power on the display plays a film of 5 seconds in the same greys as the models: what floats
+in the water gathers into a brain, which swims like a jellyfish, while the name rises below it
+and the maker appears where the name of a model stands later on. A volvox and a copepod pass
+behind (`ui/guests.c`). Then it gets dark from the outside in and the model appears. The
 module makes sound from the start. Any button or turned knob ends the film (the
 button also does its own work), and an error screen goes before it.
 
