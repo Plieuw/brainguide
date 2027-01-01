@@ -62,7 +62,7 @@ static void coefficients(bg_vector_edge *e,int16_t angle){
     }
     e->cosine=c*65536;e->sine=s*65536;e->angle=angle;
 }
-int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigned count){
+BG_SELDOM int bg_vector_set_edges(bg_vector_mesh *m,const bg_vector_edge_config *e,unsigned count){
     if(!m||!m->count||count>BG_VECTOR_EDGES||(count&&!e))return 0;
     for(unsigned i=0;i<count;++i)
         if(e[i].a>=m->count||e[i].b>=m->count||e[i].a==e[i].b||e[i].angle_q15==INT16_MIN)return 0;

@@ -87,17 +87,18 @@ typedef struct {
 typedef struct {
     uint32_t phase,step,drift;
     int32_t level;
-    /* Ringing: a turning pair and its next push. Sustained: x and y are the lip, the air or
+    /* Ringing: a turning pair and its next push. Sustained: x and y hold the air or
      * the hair, impulse is this player's own breath, cosine the way of the bow. */
     int32_t x,y,cosine,sine,delay,impulse,beat;
     uint32_t noise;
+    bg_lip lip; /* coefficients change at control rate, state at half rate */
 } bg_player;
 typedef struct {
     bg_player player[3];
     uint32_t pitch,active;
     int32_t mix,colour,link,next[2],out[2];
     int32_t held,share;                     /* how loud the lead was while it played */
-    uint8_t gate;
+    uint8_t gate,count;
 } bg_section;
 typedef struct {
     bg_vector_mesh mesh;
@@ -140,7 +141,7 @@ typedef struct {
     bg_panel panel;
     int16_t mod[BG_MODS];
     int32_t envelope;
-    uint32_t flutter_phase,hum_phase;
+    uint32_t flutter_phase,flutter_unit,hum_phase;
     bg_critter critter;int32_t sway;  /* what the creature does, and what that does to the gain, Q12 */
     bg_organism life;         /* ties all parameters and the sound together */
     int32_t sum_level,sum_edge,last_out;

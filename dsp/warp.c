@@ -22,12 +22,17 @@ static int32_t fit(uint64_t q12){ /* octaves that do not fit fold back */
     while(q12<12u<<12)q12*=2u;
     return (int32_t)q12;
 }
+/* The knob and cutoff have separate clocks. Refresh at either change. */
+static void set_key_gain(bg_warp *w){
+    w->key_gain=lim(9200+w->turn/13,6600,12000-w->cut/8);
+}
 void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT],const bg_gill *gill,int32_t turn){
     const int32_t feed=amount[BG_W_FEED],x=mag(feed);
     const int32_t wet=lim(x*(gill->kind==BG_GILL_GATE?12:3)/2,0,gill->kind==BG_GILL_GATE?32767:29500);
     if(!wet&&!w->running)return;
     if(!w->running){bg_warp_clear(w);w->running=1;w->open=gill->rest;if(gill->kind>=BG_GILL_ECHO)bg_silence(w->late_line,w->late_line+BG_WARP_ECHO);}
     w->gill=gill;w->note=step;w->turn=turn;
+    if(gill->kind==BG_GILL_KEY)set_key_gain(w);
     w->wet_goal=wet;
     w->kind=(uint8_t)kind;w->stretch=(uint8_t)lim((int32_t)stretch,1,15);
     const int32_t left=32767-x,g=32560-mq(mq(mq(left,left),left),32560); /* quickly strong, never quite one */
@@ -101,6 +106,7 @@ static BG_SELDOM void breathe(bg_warp *w){
         const uint64_t cut=(at*25736u)>>28;     /* 2 pi, Q12, of a turn in 2^32 to Q15 */
         w->cut=cut>27000u?27000:(int32_t)cut;
         if(g->kind==BG_GILL_GATE)w->apart=32767-fast(32767-w->open,32767-w->open);
+        if(g->kind==BG_GILL_KEY)set_key_gain(w);
     }else if(g->kind>=BG_GILL_ECHO){
         if(g->kind==BG_GILL_BUCKET){ /* buckets a step, Q16: four octaves from shut to open */
             w->cut=(int32_t)((65536u*BG_WARP_BUCKETS/48u/(uint32_t)g->low*(uint32_t)pow2(shown/4))>>12);w->echo_goal=g->high;
@@ -116,7 +122,7 @@ static BG_SELDOM void breathe(bg_warp *w){
  * louder it is, the less it rings: it screams when soft and growls when loud. */
 __attribute__((noinline)) static int32_t key(bg_warp *w,int32_t x){
     /* Q12: 1.6 to 2.9, 2.2 at noon. One step late, it would already sing at less the further it opens. */
-    const int32_t k=lim(9200+w->turn/13,6600,12000-w->cut/8),v=fast(w->near,k*2)*4;
+    const int32_t k=w->key_gain,v=fast(w->near,k*2)*4;
     const int32_t u=lim(v/128,-5793,5793),back=lim(v,-5793*128,5793*128)-((u*((u*u)>>13))>>12)/3*128;
     const int32_t node=w->band+back,on=fast(node-w->near,w->cut);
     w->near=lim(w->near+on,-4000000,4000000);

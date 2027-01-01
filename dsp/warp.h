@@ -55,7 +55,7 @@ typedef struct {
     uint8_t kind,stretch,running,half;
     const bg_gill *gill;
     uint32_t note,swing;
-    int32_t open,turn,cut,near,band,apart,echo,echo_goal,quarter,heard_echo;
+    int32_t open,turn,cut,key_gain,near,band,apart,echo,echo_goal,quarter,heard_echo;
     int32_t shown;                            /* what the drawing may do with it, 0 at rest, +-32767 */
     const bg_crease *crease;bg_crest crest;    /* a fold in the way back; 0 for none */
     int32_t ring[BG_WARP_STAGES][16];

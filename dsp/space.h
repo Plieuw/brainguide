@@ -26,8 +26,8 @@ void bg_space_init(bg_space *s);
  * of a second to endless; the last tenth of the range grows by itself. tone: dark
  * to open. mix: 0 is a bypass, the middle keeps the dry sound whole. */
 void bg_space_set(bg_space *s,int32_t size,int32_t decay,int32_t tone,int32_t mix);
-/* In place, 96 kHz, two channels. However it is cut up, it sounds the same; on the
- * module n has to be a multiple of 16. */
+/* In place, 96 kHz, two channels. Any length is valid on a computer. On the
+ * module n is a multiple of 16; what is left over stays dry. */
 void bg_space_run(bg_space *s,int32_t (*io)[2],unsigned n);
 static inline void bg_space_tick(bg_space *s,int32_t io[2]){int32_t (*const one)[2]=(int32_t (*)[2])(void *)io;bg_space_run(s,one,1);}
 #endif

@@ -21,7 +21,7 @@ static int32_t fall(int64_t e){
 #define BG_SMALL
 #endif
 static void aim(bg_space_way *w,uint32_t q8){w->weights=bg_weights(q8&255u,256u);w->reach=q8>>8;}
-void bg_space_init(bg_space *s){
+BG_SELDOM void bg_space_init(bg_space *s){
     uint8_t *p=(uint8_t *)s;for(unsigned long i=0;i<sizeof *s;++i)p[i]=0;
     uint32_t at=0;
     for(unsigned i=0;i<BG_SPACE_LINES;++i){
@@ -189,7 +189,7 @@ static inline void land(bg_space *s,const int32_t next[2],unsigned steps){
     s->keep=lim(65534-2*s->mix,0,32767);
     for(unsigned c=0;c<2u;++c){s->wet[c]=bg_scale(s->next[c]*3,wet);s->rise[c]=(bg_scale(next[c]*3,wet)-s->wet[c])>>2;s->next[c]=next[c];}
 }
-#ifndef BRAIN_WIND /* the module only ever asks for whole blocks */
+#ifndef __arm__ /* the module always asks for 64 at a time; this takes almost a kilobyte */
 static BG_SMALL void loose(bg_space *s,int32_t io[2]){
     if(s->quarter&1u){const int32_t d=s->to_mix-s->mix;s->mix+=d/512+(d>0)-(d<0);}
     s->held+=lim((io[0]+io[1])/2,-60000,60000);
@@ -220,8 +220,10 @@ static __attribute__((noinline)) void whole(bg_space *s,int32_t (*io)[2]){ /* 16
 void bg_space_run(bg_space *s,int32_t (*io)[2],unsigned n){
     while(n){
         if(!s->mix&&!s->to_mix)return;
-#ifndef BRAIN_WIND
+#ifndef __arm__
         if(s->quarter||s->pace||n<16u){loose(s,*io++);--n;continue;}
+#else
+        if(n<16u)return;                            /* never past the end */
 #endif
         whole(s,io);io+=16;n-=16u;
     }
