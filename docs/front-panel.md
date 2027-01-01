@@ -515,6 +515,10 @@ Stentor is a drop of pond water seen close by. It has taken hold, as it does to 
 look down into its funnel. The crown of cilia makes two whirls that bring bacteria and small
 algae to its mouth. A second Stentor stands further off, a Closterium hangs about and a slipper animalcule swims by.
 
+Vocal Folds is a frog on the leaf of a water lily: frogs sing with vocal folds too. It calls with
+its mouth shut, so the louder it is, the more air goes from its flanks into the bag under its
+chin. A second one, further off, answers; MORPH (Choir) makes that one sing louder.
+
 Cochlea walks away from you: it comes in large at the front, crawls slantwise into the distance,
 turns right round there and comes back past you, along its own shining trail. A minute and a half at
 rest, faster when played loud.

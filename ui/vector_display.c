@@ -37,7 +37,7 @@ static pt bent(const bg_ui *u,pt p){
  * there: 1 on the floor, 2 hanging from the soil above, 3 on the stem at the left. */
 #define FLOOR (59*PX)
 static unsigned fixed(unsigned model){
-    return model==0u||model==3u||model==5u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
+    return model==0u||model==3u||model==5u||model==9u||model==10u||model==23u||model==24u||model==25u?1u:model==13u?2u:model==29u?3u:0u;
 }
 /* Animals have depth, and move in it the way their kind does. Every point of the picture
  * gets its distance from what the body is: a hinged wing, a tail that beats, a domed
@@ -60,7 +60,7 @@ static posture stance(unsigned model){
         /* What stays where it is does not go anywhere, but sways, and shows that it is round. */
         case 3:return (posture){1,1,1500,1300,1500};             /* anemone */
         case 5:return (posture){1,1,2400,500,0};                 /* a bundle of vessels */
-        case 9:return (posture){1,2,1500,1500,0};                /* down a throat */
+        case 9:return (posture){1,1,1500,300,0};                 /* frog: sits, and looks round */
         case 10:return (posture){1,1,3600,900,0};                /* fern */
         case 11:return (posture){1,1,3600,2600,0};               /* nerve cell */
         case 13:return (posture){1,1,3800,700,0};                /* roots */
@@ -111,7 +111,7 @@ static pt deep(const view *v,pt p){
         case 27:z=rs((230+v->e*3)*(out*out/900)/900,a*4-out*22);break;
         case 28:z=dome(x/2,y,330,240);break;
         case 5:z=dome(x,0,1000,420);break;                       /* they stand in a ring, the middle ones in front */
-        case 9:z=-2*dome(x*2/3,y,500,300);break;                 /* the windpipe goes away from you */
+        case 9:z=dome(x/2,y-60,440,200);break;
         case 10:z=mag(x+164)/2-lim(400-y,0,900)/3;break;         /* leaflets fold back, the top leans over */
         case 11:z=rs(260,x*22+y*31);break;                       /* dendrites go every way */
         case 13:z=rs(lim(y+360,0,900)/3,x*40);break;
@@ -565,22 +565,42 @@ static void lamprey(const view *v){ /* Brass Reed: the round mouth of a lamprey 
     }
     round_(v,(pt){CX,CY},in,in*2/3,16,2,0);
 }
-static void glottis(const view *v){ /* Breath Prism: vocal folds that sing */
-    const int32_t open=70+v->t/2+v->e+S((int32_t)v->a*3)*40/16384;pt l[11],r[11],slit[22];
-    round_(v,(pt){CX,CY-20},760+v->h,500,30,3,0);round_(v,(pt){CX,CY-20},690+v->h,446,30,0,1);
-    for(int32_t s=-1;s<2;s+=2){
-        for(int32_t i=0;i<11;++i){
-            const int32_t y=170+i*66,sing=rs(20+v->e/2+v->hit/3,i*(6000+v->m*30)-(int32_t)v->a*22),gape=rs(open,i*3277)*(4+i)/9;
-            l[i]=slit[s<0?i:21-i]=(pt){CX+s*(gape+14+(i>0&&i<10?sing:0)),y};r[i]=(pt){CX+s*(gape+190+v->h/2+rs(40,i*3277)),y+10};
-        }
-        pt all[22];for(int32_t i=0;i<11;++i){all[i]=l[i];all[21-i]=r[i];}
-        shade(v,all,22);
-        curve(v,l,11,0,0);curve(v,r,11,0,0);
-        for(int32_t i=0;i<10;++i)for(int32_t k=1;k<4;++k)line(v,mid(l[i],r[i],k*25),mid(l[i+1],r[i+1],k*25),k==1?1:2);
-        round_(v,(pt){CX+s*(open/2+130),880},90+v->b/3,62,12,1,0); /* the cartilages that part them */
+/* One frog on its haunches, seen from the side, looking left, or right when way is -1; size
+ * in percent. It calls with its mouth shut: the air goes past the vocal folds, out of the
+ * flanks into the bag under the chin and back again, so one grows while the other shrinks. */
+static void frog(const view *v,pt seat,int32_t size,int32_t way,int32_t full){
+    #define AT(X,Y) (pt){seat.x+way*((X)-1040)*size/100,seat.y+((Y)-930)*size/100}
+    const int near_=size>60;const int32_t up=v->t/3,thin=full/4,hum=v->e/5+v->b/12;
+    {   const pt leg[12]={AT(1330,650),AT(1450,690),AT(1590,790),AT(1640,880),AT(1590,930),AT(1380,930),AT(1170,930),AT(1110,905),AT(1190,880),AT(1330,870),AT(1300,800),AT(1290,720)};body(v,leg,12,0);} /* shin and foot, under it */
+    const pt back[18]={AT(478,392-up),AT(510,340-up),AT(590,290-up),AT(655,262-up),AT(690,205-up),AT(750,180-up),AT(815,200-up),AT(870,262-up),AT(980,292-up*3/4),AT(1130,345-up/2+thin/2),AT(1290,420+thin/2),AT(1420,560),AT(1500,740),AT(1420,870),AT(1180,870-thin),AT(930,800-thin/2),AT(740,610-up/2),AT(560,470-up)};
+    body(v,back,18,0);
+    if(near_){
+        hide(v,(const pt[8]){AT(480,402-up),AT(610,396-up),AT(760,372-up),AT(858,392-up),AT(856,424-up),AT(764,402-up),AT(612,426-up),AT(486,430-up)},8); /* a wide mouth, shut */
+        round_(v,AT(560,345-up),18,14,7,4,ERASE);round_(v,AT(925,372-up),46,50,12,2,0);                        /* a nostril, and the eardrum behind the eye */
+        for(int32_t i=0;i<9;++i)round_(v,AT(1010+i*50,400+i*26+(i%3)*58-up/3),30+i%2*14,22+i%2*9,8,4,ERASE); /* spots */
+        curve(v,(const pt[4]){AT(900,312-up),AT(1060,372-up/2),AT(1220,440),AT(1370,580)},4,0,0);  /* the fold along its back */
     }
-    hide(v,slit,22);curve(v,slit,11,0,0);curve(v,slit+11,11,0,0); /* dark between them */
-    for(int32_t i=0;i<3+v->e/20;++i){const int32_t z=(int32_t)((v->a*5u+(uint32_t)i*17000u)&65535u);grain(v,(pt){CX+rs(open/2,i*20000+z),840-z*620/65536});}
+    round_(v,AT(752,240-up),46*size/100,40*size/100,10,2,0);                                 /* the eye: a bar across, as frogs have */
+    line(v,AT(726,242-up),AT(780,242-up),0);if(near_)line(v,AT(726,258-up),AT(780,258-up),0);
+    {   const pt thigh[11]={AT(1480,820),AT(1380,850),AT(1230,800),AT(1100,715),AT(1050,655),AT(1080,610),AT(1170,605),AT(1300,640),AT(1430,690),AT(1510,750),AT(1520,800)};body(v,thigh,11,0);}
+    {   /* the bag: thin skin, drawn tight, that shivers with the voice */
+        pt q[20];const int32_t rx=(74+full*3/2+v->h/5)*size/100,ry=(58+full*13/10+v->h/6)*size/100;const pt c=AT(690-full/2,520-up*3/4+full*3/4);
+        for(int32_t i=0;i<20;++i){const int32_t a=i*TURN/20,k=100+(near_?rs(hum/2+2,a*3+(int32_t)v->a*22):0);q[i]=(pt){c.x+rc(rx,a)*k/100*way,c.y+rs(ry,a)*k/100};}
+        inside(v,q,20,GLASS);curve(v,q,20,1,0);
+        if(near_)for(int32_t i=0;i<3;++i){pt r[6];for(int32_t k=0;k<6;++k){const int32_t a=(k+2)*4300-17000+rs(hum*60,(int32_t)v->a*22+i*9000);r[k]=(pt){c.x-rc(rx*(45+i*20)/100,a),c.y+rs(ry*(70+i*9)/100,a)};}curve(v,r,6,0,1);}
+    }
+    {   const pt arm_[12]={AT(890,660-up/2),AT(990,680-up/2),AT(1010,770),AT(960,850),AT(975,905),AT(930,930),AT(800,934),AT(760,920),AT(850,900),AT(890,880),AT(880,800),AT(860,730)};body(v,arm_,12,0);}
+    if(near_)for(int32_t i=0;i<3;++i){line(v,AT(850-i*6,908+i*10),AT(740+i*24,912+i*14),0);line(v,AT(1180,900+i*10),AT(1080+i*22,908+i*13),0);} /* fingers, and toes */
+    #undef AT
+}
+static void chorus(const view *v){ /* Breath Prism: frogs sing with vocal folds too, and never alone */
+    const int32_t a=(int32_t)v->a,full=lim(v->e+v->hit*2/3+rs(12+v->e/5,a*3)+14,0,170),other=lim(v->e*2/3+v->m+rs(40,a*3+30000)+50,0,170);
+    round_(v,(pt){1800,806},250,26,18,2,0);frog(v,(pt){1810,800},34+v->m/16,-1,other);
+    for(int32_t i=0;i<2;++i){ /* the voice goes round in the water */
+        const int32_t k=(int32_t)((v->a*2u+(uint32_t)i*32768u)&65535u);round_(v,(pt){CX-60,965},800+k/90,40+k/900,26,0,k>40000?2:1);
+    }
+    round_(v,(pt){CX-60,965},790,40,26,2,0);                                                  /* each on the leaf of a water lily */
+    frog(v,(pt){960,944},100,1,full);
 }
 /* ---------------------------------------------------------- what is strung --- */
 static void fern(const view *v){ /* Guitar: a frond that uncurls */
@@ -1144,7 +1164,7 @@ static void doze(uint8_t *f){
     }
 }
 static void (*const scenes[BG_ALL_MODELS])(const view *)={
-    stentor,worm,medusa,anemone,diatom,xylem,paramecium,tadpoles,lamprey,glottis,
+    stentor,worm,medusa,anemone,diatom,xylem,paramecium,tadpoles,lamprey,chorus,
     fern,neuron,rings_of_age,roots,cochlea,feather,moth,amoeba,mitosis,mycelium,
     heart,fishbone,tortoise,flytrap,dandelion,toadstool,sunflower,manta,beetle,tendril
 };
