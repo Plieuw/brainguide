@@ -34,8 +34,8 @@ static void solid_(void){
         const unsigned n=leaks(alone,over);if(n>lit(alone)/12)fprintf(stderr,"%s: %u of %u leak\n",bg_wind_info(m)->name,n,lit(alone));
         assert(n<=lit(alone)/12);
         if(m==7u)continue;                       /* the tadpoles are enough by themselves */
-        const uint32_t ms=40000u+(m==24u?2500u:10700u)+(uint32_t)i*1000u; /* the visitor, in front */
-        memset(alone,0,1024);bg_guests_draw(alone,m,ms,work);memset(over,255,1024);bg_guests_draw(over,m,ms,work);
+        const uint32_t ms=3000u+(uint32_t)i*1000u;const unsigned luck=(unsigned)i%3u*4u+3u-(unsigned)i%2u*2u; /* the visitor, in front */
+        memset(alone,0,1024);bg_guests_pass(alone,m,luck,(int32_t)ms,work);memset(over,255,1024);bg_guests_pass(over,m,luck,(int32_t)ms,work);
         if(lit(alone)<6||leaks(alone,over))fprintf(stderr,"visitor of %s at %u: %u lit, %u leak\n",bg_wind_info(m)->name,ms,lit(alone),leaks(alone,over));
         assert(lit(alone)>5&&!leaks(alone,over));
     }
@@ -82,6 +82,12 @@ static void pond_test(void){
     in.shift=1;in.energy=0;live(&in,60);assert(u.grown>32000);in.shift=0;
     live(&in,600);assert(u.grown<100);
     in.energy=16384;live(&in,60);assert(u.grown>0);
+    /* The dandelion goes round, faster when played, and lets go of all its seeds. */
+    in.model=BG_CRASH;in.energy=0;frames(&in,1);live(&in,300);const unsigned rest=u.grown;assert(rest>1000&&rest<8000);
+    in.energy=9000;live(&in,300);assert(u.grown-rest>rest*2);
+    unsigned least=999,most=0,laps=0,was=u.grown;
+    for(int i=0;i<2400;++i){live(&in,1);if(u.scene<least)least=u.scene;if(u.scene>most)most=u.scene;laps+=u.grown<was;was=u.grown;}
+    assert(laps>0&&least<80&&most>250);
     in.model=BG_PANFLUTE;frames(&in,1);in.model=BG_TRANSVERSE_FLUTE;frames(&in,1);assert(u.grown<200);
 }
 int main(void){

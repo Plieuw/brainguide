@@ -502,7 +502,9 @@ group of liberty caps) rise from the edge of the picture without any ground, Roo
 from the soil and Tendril holds on to its stem. They bend more the further they are from there.
 
 Dandelion is a flower that the knobs grow (FREQ leaves it alone). MORPH ripens it: a bud,
-a flower at noon, then it shuts and comes back as a seed head that lets go. TIMBRE shuts the
+a flower at noon, then it shuts and comes back as a seed head. From wherever MORPH puts it it
+lives on: the seeds let go one by one and blow away, the bald stalk sinks, and a new bud comes up.
+Two and a half minutes for that in silence, half a minute when played; a stroke blows. TIMBRE shuts the
 florets for the night or curls them right back, and folds the wave in the same way; on a
 seed head it folds the little umbrellas. HARMONICS is the size, FM the wind.
 
@@ -527,13 +529,16 @@ Vocal Folds is a frog on the leaf of a water lily: frogs sing with vocal folds t
 its mouth shut, so the louder it is, the more air goes from its flanks into the bag under its
 chin. A second one, further off, answers; MORPH (Choir) makes that one sing louder.
 
+Feather is a pelican on the water, in more feathers than one. The bag under its bill fills with
+the sound, a stroke makes the bill clap, and loud playing lifts its wing. HARMONICS fills the
+bag, TIMBRE opens the bill, MORPH raises the wing and FM ruffles its feathers.
+
 Cochlea walks away from you: it comes in large at the front, crawls slantwise into the distance,
 turns right round there and comes back past you, along its own shining trail. A minute and a half at
 rest, faster when played loud.
 
 What stays in its place sways, and shows that it is round: the cochlea is a cone of two
-and a half turns, the feather has two vanes on a
-bent quill, the windpipe goes away from you, roots, dendrites and threads go every way, the
+and a half turns, roots, dendrites and threads go every way, the
 seed head is a globe, and the sunflower is domed with petals that bend back. What is rooted
 keeps its foot where it is. The lungs have three lobes on their right and two on their left,
 with room for the heart.
@@ -584,17 +589,15 @@ slow until something touches it.
 
 Whoever goes round has one small copy of itself, half a round behind: the same picture,
 three eighths the size. The tadpoles already swim in a school, and what is rooted or part of
-somebody stands alone. There are hardly any visitors: about once in two
-minutes one passes, small and far away behind whoever lives here, and then comes back large
-and in front, some fifteen seconds in all. It is somebody who lives there
-(`ui/guests.c`): a volvox at Stentor and Amoeba, a woodlouse at Earthworm and Cochlea, a copepod
-at Jellyfish, Diatom and Fishbone, a fish at Anemone, Lamprey and Manta, an aphid at Xylem,
-Didinium, who eats them, at Paramecium, a snail at Tortoise and Toadstool, a grain
-of pollen in the throat, an astrocyte at Neuron, a bark beetle at Tree Rings, a worm at
-Roots, a mite at Feather, a caterpillar at Moth, a
-chromosome at Mitosis, red blood cells at Heart, a fly at Flytrap, Fern and Mycelium, a grasshopper at
-Dandelion, a bee at Sunflower, a second dung beetle at Beetle and a ladybird at
-Tendril. When the processor is busy the picture gives way first: no small copy, no
+somebody stands alone. There are hardly any visitors: about once
+in a minute and a half one passes, and nobody knows when, who, or from which side. It is either small
+and far away behind whoever lives here, or large and in front, never one right after the other.
+Each model has up to three who belong there (`lives` in `ui/guests.c`): in the same pond or sea
+(volvox, Didinium, copepod, fish), on the same plant (aphid, ladybird, bee, fly, bark beetle), on
+the same ground (worm, woodlouse, mite, snail, dung beetle) or in the same body (red blood cells,
+an astrocyte at Neuron, a chromosome at Mitosis). Dandelion has a grasshopper, the only one that does
+both: it leaps from behind to the front. They are shaded in the same greys as the models.
+When the processor is busy the picture gives way first: no small copy, no
 visitor and fewer frames, but the greys stay, long before anything of the sound does. They stay away from the settings pages and never cover a word.
 
 ### Opening film

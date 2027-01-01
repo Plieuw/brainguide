@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops") /* room for the sound */
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops","no-tree-loop-im","no-move-loop-invariants","no-schedule-insns2") /* room for the sound */
 #include "splash.h"
 #include "canvas.h"
 #include "guests.h"
@@ -124,8 +124,8 @@ int bg_splash_draw(uint8_t frame[1024],uint32_t ms){
     for(unsigned i=0;i<1024u;++i)frame[i]=0;
     if(ms>=OVER)return 0;
     const int32_t t=(int32_t)ms;
-    bg_guests_draw(frame,0,40000u+ms*2u,0);                    /* a volvox rolls by, and a copepod after it */
-    if(ms>1500u)bg_guests_draw(frame,2,40000u+(ms-1500u)*2u,0);
+    bg_guests_pass(frame,0,130,t*2,0);                         /* a volvox rolls by, and a copepod after it */
+    bg_guests_pass(frame,2,130,(t-1500)*2,0);
     swarm(frame,t);name(frame,t);maker(frame,t);dusk(frame,t);
     return 1;
 }

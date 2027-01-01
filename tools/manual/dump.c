@@ -38,7 +38,7 @@ static void walk(FILE *f,unsigned m,unsigned pixels,unsigned spin,int gill){
 static void visit(FILE *f,unsigned m,unsigned when){
     bg_ui_input in={{0},{0},5000,(uint8_t)m,2,0,{0},0,0,0,0,0};bg_ui_init(&ui);
     for(unsigned i=0;i<62u;++i){ui.path=ui.spin=0;bg_ui_begin(&ui,&in,33);while(bg_ui_raster(&ui,64)){}}
-    bg_guests_draw(ui.frame,m,40000u+when,(uint8_t *)ui.line);
+    bg_guests_pass(ui.frame,m,1,(int32_t)when-(m==24u?0:8000),(uint8_t *)ui.line);
     fwrite(ui.frame,1,1024,f);
 }
 int main(int argc,char **argv){

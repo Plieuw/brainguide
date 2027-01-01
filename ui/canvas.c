@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifdef __arm__
-#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops","no-tree-loop-im","no-move-loop-invariants","no-schedule-insns2")
 #endif
 #include "canvas.h"
 uint8_t *bg_cover;

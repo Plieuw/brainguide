@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifdef __arm__ /* a third of the firmware otherwise */
-#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops")
+#pragma GCC optimize("Os","no-unroll-loops","no-peel-loops","no-tree-loop-im","no-move-loop-invariants","no-schedule-insns2")
 #endif
 #include "vector_display.h"
 #include "canvas.h"
@@ -64,7 +64,7 @@ static posture stance(unsigned model){
         case 10:return (posture){1,1,3600,900,0};                /* fern */
         case 11:return (posture){1,1,3600,2600,0};               /* nerve cell */
         case 13:return (posture){1,1,3800,700,0};                /* roots */
-        case 15:return (posture){1,2,3000,2600,0};               /* feather */
+        case 15:return (posture){1,1,1700,300,0};                /* pelican: turns in the swell */
         case 18:return (posture){1,1,2600,1700,0};               /* cell */
         case 19:return (posture){1,1,3400,2400,0};               /* threads through the soil */
         case 23:return (posture){1,1,3000,700,0};                /* flytrap */
@@ -116,7 +116,7 @@ static pt deep(const view *v,pt p){
         case 11:z=rs(260,x*22+y*31);break;                       /* dendrites go every way */
         case 13:z=rs(lim(y+360,0,900)/3,x*40);break;
         case 14:z=dome((x+264)*9/10,y+82,440,300);break;   /* two turns and a half, up to the top */
-        case 15:{const int32_t d=(x*414+y*937)/1024+22,u=(x*937-y*414)/1024;z=mag(d)*2/5+u*u/2800;break;} /* two vanes on a bent quill */
+        case 15:z=dome((x-100)*3/5,y-100,420,200);break;
         case 18:z=dome(x*3/5,y,480,330);break;
         case 19:z=rs(300,x*19+y*27);break;
         case 23:z=rs(240,x*16);break;
@@ -176,7 +176,7 @@ enum {GREY=4,ROUND=GREY,HOLLOW /* lit on the other side */,WET,GLASS /* you look
 /* What the skin of each is. */
 static const uint8_t skins[BG_ALL_MODELS+1u]={
     ROUND,RINGED,GLASS,WET,GLASS,ROUND,GLASS,WET,HOLLOW,WET,
-    ROUND,WET,WOOD,ROUND,GHOST,GHOST,FUR,GLASS,GLASS,ROUND,
+    ROUND,WET,WOOD,ROUND,GHOST,ROUND,FUR,GLASS,GLASS,ROUND,
     WET,ROUND,SCALES,ROUND,ROUND,WET,FUR,WET,CHITIN,ROUND,WET};
 static int printed(const bg_ui_segment *s){return s->gap>=GREY&&s->gap<LAST_GREY;}
 static void curve(const view *v,const pt *p,int32_t n,int closed,unsigned gap){
@@ -240,6 +240,15 @@ static void round_(const view *v,pt c,int32_t rx,int32_t ry,int32_t n,int fill,u
 static void grain(const view *v,pt p){line(v,p,p,0);}
 static void bead(const view *v,pt p){line(v,(pt){p.x-PX,p.y},(pt){p.x+PX,p.y},0);line(v,(pt){p.x,p.y-PX},(pt){p.x,p.y+PX},0);}
 static pt mid(pt a,pt b,int32_t k){return (pt){a.x+(b.x-a.x)*k/100,a.y+(b.y-a.y)*k/100};}
+/* A shape from a table, in half pixels round o: k percent of the way from t to t1, size in percent,
+ * the other way round for sx below zero. Filled, and with a line round it; q keeps the points. */
+#define OPEN 250u
+typedef int8_t dots[][2];
+static void form(const view *v,pt *q,const dots t,const dots t1,int32_t k,int32_t n,pt o,int32_t sx,int32_t sy,unsigned fill){
+    for(int32_t i=0;i<n;++i)q[i]=(pt){o.x+(t[i][0]*100+(t1[i][0]-t[i][0])*k)*sx/1250,o.y+(t[i][1]*100+(t1[i][1]-t[i][1])*k)*sy/1250};
+    if(fill==OPEN)return;
+    inside(v,q,n,fill);if(fill!=ERASE)curve(v,q,n,1,0);
+}
 /* A soft skin: a ring whose radius wanders. */
 static void skin(const view *v,pt c,int32_t rx,int32_t ry,int32_t wild,int32_t seed,int32_t n,pt *p){
     const int32_t a=(int32_t)v->a;
@@ -739,24 +748,43 @@ static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ea
     for(int32_t i=0;i<7;++i){const pt q=mid(in,lip,i*100/6);const int32_t out=rs(46+v->m/8,i*32768/6);edge[i]=(pt){q.x+out/3,q.y+out};}
     curve(v,edge,7,0,0);for(int32_t i=0;i<7;++i)edge[i].y+=14;curve(v,edge+1,5,0,0);
 }
-static void feather(const view *v){ /* Mandolin: a feather, its barbs in pairs */
-    pt p={90,900};int32_t a=61200+rs(500,(int32_t)v->a*2);
-    for(int32_t s=-1;s<2;s+=2){ /* what the barbs make together */
-        pt all[30],r=p;int32_t b=a;for(int32_t i=0;i<30;++i){
-            b-=24-v->m/5;r=(pt){r.x+rc(66,b),r.y+rs(66,b)};if(i&1)continue;
-            const int32_t len=i>3?rs(330+v->h,(i-3)*32768/29)*(s<0?96:74)/100:0,d=b+s*(8200+v->t*25);
-            all[i/2]=r;all[29-i/2]=(pt){r.x+rc(len,d),r.y+rs(len,d)};
-        }
-        shade(v,all,30);
+static void pelican(const view *v){ /* Mandolin: a pelican on the water, in more feathers than one */
+    /* It comes towards you, past you on the left. The bag under its bill fills with the sound, a
+     * stroke makes it clap, and loud playing spreads its wings. */
+    static const dots trunk={{-28,-6},{-37,-24},{-28,-41},{-8,-49},{18,-49},{44,-46},{70,-45},{86,-43},{76,-30},{58,-14},{34,-2},{2,4},{-18,2}},
+        neck={{-31,-22},{-33,-44},{-24,-56},{-16,-66},{-20,-74},{-27,-78},{-14,-90},{-4,-81},{-1,-66},{-6,-54},{-11,-42},{0,-22}},
+        skull={{-37,-84},{-34,-93},{-24,-98},{-13,-95},{-8,-87},{-12,-78},{-24,-74},{-34,-77}},
+        beak={{-35,-91},{-62,-67},{-86,-45},{-90,-37},{-85,-28},{-76,-30},{-69,-36},{-46,-58},{-26,-78}},
+        wing={{-8,-32},{4,-44},{24,-47},{48,-45},{72,-41},{90,-34},{68,-23},{42,-13},{18,-10},{0,-18}},wide={{-8,-32},{6,-52},{26,-72},{50,-88},{78,-98},{98,-96},{88,-74},{66,-48},{38,-24},{4,-16}},
+        far_={{-20,-34},{-16,-46},{0,-52},{16,-53},{40,-48},{20,-42},{0,-38},{-10,-32}},away={{-24,-32},{-34,-50},{-50,-68},{-70,-86},{-88,-99},{-82,-76},{-62,-50},{-34,-30}};
+    const int32_t a=(int32_t)v->a,bob=rs(14+v->e/5,a*2),nod=rs(12+v->e/8,a*2+14000)-v->h/8,full=lim(70+v->e*2+v->hit/2+v->h/2+rs(12+v->e/6,a*6),24,270),
+        gape=lim(10+v->t/3+v->hit/2,0,90),spread=lim(v->e*5/4+v->hit-14+v->m/4+rs(v->e/8,a*5),0,104),ruff=v->b/3+v->hit/5;
+    const pt o={CX,826+bob},h={CX+nod/2,826+bob+nod};pt q[13];
+    form(v,q,far_,away,spread,8,o,100,100,HOLLOW);
+    for(int32_t i=1;i<4;++i)line(v,mid(q[i+1],q[7-i],45),q[7-i],i&1);
+    form(v,q,trunk,trunk,0,13,o,100,100,ROUND);
+    for(int32_t i=0;i<3;++i)line(v,mid(q[6],q[8],20+i*28),mid(q[7],q[8],i*26),1);                     /* a short tail */
+    form(v,q,neck,neck,0,12,h,100,100,OPEN);inside(v,q,12,ROUND);curve(v,q,6,0,0);curve(v,q+6,6,0,0);
+    for(int32_t i=0;i<4;++i){const pt c={h.x-90+i*22,h.y-760+i*34};line(v,c,(pt){c.x+64+ruff,c.y-26+i*16-ruff+rs(8,a*7+i*9000)},0);} /* a tuft at the back of its head */
+    {   /* the bag: bare skin between the two thin bones of the lower jaw and the throat */
+        const pt from={h.x-170,h.y-620},to={h.x-610,h.y-262+gape*3/2};
+        for(int32_t i=0;i<12;++i){const pt m=mid(from,to,i*100/11);const int32_t sag=rs(full,i<6?i*2730:16384+(i-6)*3277);q[i]=(pt){m.x+sag/2,m.y+sag};}
+        inside(v,q,12,WET);curve(v,q,12,1,0);
+        for(int32_t k=1;k<3;++k){pt r[7];for(int32_t i=0;i<7;++i)r[i]=mid(mid(from,to,8+i*13),q[1+i*3/2],k*33+rs(6+v->b/12,i*16000-a*18));curve(v,r,7,0,1);} /* folds in it, that shiver */
     }
-    for(int32_t i=0;i<31;++i){
-        a-=24-v->m/5;const pt q={p.x+rc(66,a),p.y+rs(66,a)};line(v,p,q,0);
-        if(i>4)for(int32_t s=-1;s<2;s+=2){
-            const int32_t shape=rs(330+v->h,(i-3)*32768/29),len=shape*(s<0?100:78)/100+(i%7==3?v->b:0),b=a+s*(8200+v->t*25)+rs(400+v->e*6+v->hit*6,(int32_t)v->a*9+i*3600);
-            const pt t={q.x+rc(len,b),q.y+rs(len,b)},e={t.x+rc(60,b-s*4000),t.y+rs(60,b-s*4000)};
-            line(v,q,t,i%2?1:0);line(v,t,e,0);
-        }
-        p=q;
+    form(v,q,beak,beak,0,9,h,100,100,0);                                                               /* long, flat, and wider where it is near, with a hook at the end */
+    {const pt under[6]={mid(q[0],q[8],45),mid(q[3],q[5],45),q[5],q[6],q[7],q[8]};hide(v,under,6);inside(v,under,6,HOLLOW);curve(v,under,6,1,0);} /* the side that is in the shade */
+    form(v,q,skull,skull,0,8,h,100,100,0);
+    for(int32_t i=0;i<2;++i)for(int32_t y=0;y<2;++y){const pt e={h.x-(i?158:262),h.y-(i?700:712)+y*PX};add(v->u,BG_UI_SEGMENTS,pulled(v,(pt){e.x-8-i*4,e.y}),pulled(v,(pt){e.x+8,e.y}),ERASE);}
+    form(v,q,wing,wide,spread,10,o,100,100,HOLLOW);
+    for(int32_t i=1;i<9;++i){ /* rows of feathers, that open */
+        const pt up=mid(q[1+i/2],q[2+i/2],i%2*50),dn=mid(q[9-i/2],q[8-i/2],i%2*50),m=mid(up,dn,46+rs(3+ruff/4,i*9000+a*6));
+        line(v,m,(pt){dn.x+ruff/2,dn.y-4},i&1);if(i<8)line(v,m,mid(mid(q[1+(i+1)/2],q[2+(i+1)/2],(i+1)%2*50),mid(q[9-(i+1)/2],q[8-(i+1)/2],(i+1)%2*50),46),0);
+    }
+    hide(v,(const pt[4]){{640,836},{1800,836},{1800,1040},{640,1040}},4);
+    for(int32_t i=0;i<7;++i){ /* it lies in the water, and the rings run away from it */
+        const int32_t k=(int32_t)((v->a*2u+(uint32_t)i*9362u)&65535u),y=838+k/420,w=330+k/60+v->m/3,x=1080+rs(40,i*21000);const unsigned gap=k>44000?2:k>20000;
+        line(v,(pt){x-w,y},(pt){x-w/9,y+rs(8,k*3)},gap);line(v,(pt){x+w/9-60,y+4},(pt){x+w,y},gap);
     }
 }
 static void moth(const view *v){ /* Viola: a moth, seen from above */
@@ -950,12 +978,15 @@ static void florets(const view *v,pt c,int32_t half,int32_t n,int32_t foot,int32
     curve(v,edge,2*n+1,0,0);
     for(int32_t i=0;i<=n;i+=n){line(v,base[i],bend[i],0);line(v,bend[i],tip[i],0);}
 }
-static void dandelion(const view *v){ /* Crash: a bud, a flower, and a seed head that lets go */
-    const int32_t sway=rs(30+v->e/3,(int32_t)v->a*2)+v->b*2,ripe=v->m-36;const pt c={CX+sway,ripe>0?CY-100:CY+30};
-    /* MORPH ripens it. The flower shuts before it comes back as a clock. */
-    const int32_t wide=v->m<0?100+v->m*9/10:ripe<0?100-v->m*5/2:100;
+static void dandelion(const view *v){ /* Crash: a bud, a flower, and a seed head that lets go, over and over */
+    /* How old it is: -100 a bud, 0 in flower, 36 shut again, 100 a clock, until 180 the seeds
+     * leave, 215 bald, and from there the stalk sinks and the next bud comes up. */
+    const int32_t old=(v->m+100+v->u->grown*360/65536)%360-100,m=old>232?-100:old,
+        down=old>232?(260-old)*23:lim((old-215)*38,0,650);
+    const int32_t sway=rs(30+v->e/3,(int32_t)v->a*2)+v->b*2,ripe=m-36;const pt c={CX+sway,CY+30-lim((m-10)*5,0,130)+down};
+    const int32_t wide=m<0?100+m*9/10:lim(100-m*5/2,0,100);
     {   /* a hollow stem, up from the edge of the picture: it bends, its foot stays */
-        pt q[14];for(int32_t i=0;i<7;++i)for(int32_t k=0;k<2;++k)q[k?13-i:i]=(pt){CX+(i<5?sway*(5-i)*(5-i)/25:0)+(i<6?rs(30+v->h/4,i*6553):0)+(k*2-1)*(17+i*3),i<6?c.y+40+(FLOOR-8-c.y-40)*i/5:64*PX};
+        pt q[14];for(int32_t i=0;i<7;++i)for(int32_t k=0;k<2;++k)q[k?13-i:i]=(pt){CX+(i<5?sway*(5-i)*(5-i)/25:0)+(i<6?rs(30+v->h/4,i*6553):0)+(k*2-1)*(17+i*3),i<6?c.y+40+lim(FLOOR-48-c.y,0,2000)*i/5:64*PX};
         inside(v,q,14,ROUND);curve(v,q,7,0,0);curve(v,q+7,7,0,0);
     }
     if(ripe<=0){
@@ -971,19 +1002,20 @@ static void dandelion(const view *v){ /* Crash: a bud, a flower, and a seed head
                 florets(v,(pt){c.x,c.y-20},half,12-ring*3,72-ring*18,lim((14600-ring*5000)*wide/100+fold*(3-ring)/6-flinch,300,23000),fold*(4-ring)/5,l*(20-ring*4)/20+height(v,4,ring*4)/2);
             }
         }
-        
         return;
     }
-    const int32_t size=lim(35+ripe*2,0,100);
-    round_(v,c,(300+v->h/2)*size/100,(300+v->h/2)*size/100,24,4,GLASS);
+    const int32_t size=lim(20+ripe*2,0,100),haze=(300+v->h/2)*size/100*lim(190-m,0,90)/90,wind=lim(80+v->b*3/2,-100,100);
+    if(haze>60)round_(v,c,haze,haze,24,4,GLASS);
     for(int32_t i=0;i<46;++i){
-        const int32_t a=i*TURN/46,far=(i*11)%17,h=rim(v,a,380);
-        int32_t go=(v->e/2+v->hit*2)*(far>5?far:3)/9+(ripe>24)*(ripe*2+lim(v->b,0,100))*(far>13)*2;go=lim(go,0,700);
-        const int32_t r=60,L=(190+far*7+v->h/2+h)*size/100,w=(62+v->h/4)*size/100;
-        const pt p={c.x+rc(r+go,a)+go/3,c.y+rs(r+go,a)-go/5},q={c.x+rc(L+go,a)+go/3,c.y+rs(L+go,a)-go/5};
+        const int32_t far=(i*11)%17,r=60,fly=m-100-(i*19)%46*80/46,w=(62+v->h/4)*size/100;        /* each goes in its own time */
+        if(fly>24)continue;
+        const int32_t L=(190+far*7+v->h/2+rim(v,i*TURN/46,380)+(v->e+v->hit)/3*(far>5))*size/100,go=fly>0?fly*(60+far*2):0;
+        int32_t a=i*TURN/46;if(fly>0)a+=((int32_t)((uint32_t)(49152-a)&65535u)-(a<16384||a>49152?65536:0))*lim(fly,0,8)/9+rs(1500,fly*5000+i*9000); /* and hangs from its umbrella */
+        const pt o={c.x+go*wind/100,c.y-go*(112-mag(wind))/200+rs(go/12,fly*4000)},p={o.x+rc(r,a),o.y+rs(r,a)},q={o.x+rc(L,a),o.y+rs(L,a)};
         line(v,p,q,far&1?1:0); /* damp folds the little umbrellas, a dry wind spreads them */
         for(int32_t k=-1;k<2;++k)line(v,q,(pt){q.x+rc(w,a+k*(5600+v->t*24)),q.y+rs(w,a+k*(5600+v->t*24))},k?0:1);
     }
+    for(int32_t i=-2;i<3;++i)line(v,(pt){c.x+i*16,c.y+40},(pt){c.x+i*38,c.y+104-mag(i)*12},0);          /* the leaves of the cup, bent right back */
     round_(v,c,58,50,12,1,0);for(int32_t i=0;i<5;++i)grain(v,(pt){c.x+rc(26,i*13107),c.y+rs(26,i*13107)});
 }
 /* One liberty cap: a tall soft hat with a crooked tip on a stem that goes its own way.
@@ -1191,7 +1223,7 @@ static void doze(uint8_t *f){
 }
 static void (*const scenes[BG_ALL_MODELS])(const view *)={
     stentor,worm,medusa,anemone,diatom,xylem,paramecium,tadpoles,lamprey,chorus,
-    fern,neuron,rings_of_age,roots,cochlea,feather,moth,amoeba,mitosis,mycelium,
+    fern,neuron,rings_of_age,roots,cochlea,pelican,moth,amoeba,mitosis,mycelium,
     heart,fishbone,tortoise,flytrap,dandelion,toadstool,sunflower,manta,beetle,tendril
 };
 /* ------------------------------------------------------------ lettering --- */
@@ -1258,6 +1290,7 @@ void bg_ui_begin(bg_ui *u,const bg_ui_input *in,unsigned ms){
         const int32_t aim=lim((u->energy+lim(u->effort,0,32767)/8)*2+(u->energy>600?u->knob[2]/3:0),0,32767),step=(int32_t)lim((int32_t)ms,0,100)*5/2;
         u->grown=(uint16_t)(u->grown+lim(aim-u->grown,-step,step));             /* thirteen seconds for a whole life, either way */
     }
+    if(in->model==BG_CRASH&&!in->shift)u->grown=(uint16_t)(u->grown+(int32_t)ms*(7+u->energy*35/16384+u->hit/340)/16); /* playing makes it live faster, a stroke blows */
     u->time+=ms;
     /* Louder playing turns the scene faster, as far as its kind can go. */
     {
