@@ -645,6 +645,11 @@ The moth rests in the middle when nothing sounds, its wings hardly trembling; th
 then it flies. HARMONICS makes them long, TIMBRE paints the bands across them broad or narrow, FM sweeps them back as a
 moth does that sits, or forward. It has bands and a kidney mark, and no spots that stare.
 
+The snail in the cochlea glides away from you and comes back, three times as slowly as it did. HARMONICS is its age: a
+small shell with few turns or a large one with more. TIMBRE paints none to four bands on it, as on a grove snail. MORPH draws it
+into its shell or stretches it far out, FM lifts or lowers its head, and a stroke makes it pull in its feelers.
+The diatom has more or fewer ribs by TIMBRE, FM wrings the heart out, and TIMBRE opens the pelican's bill.
+
 | Model | Its life |
 |---|---|
 | Fern | in a pot, a crown from one root: young fronds come up rolled in the middle, uncurl, lean out and wither at the outside |

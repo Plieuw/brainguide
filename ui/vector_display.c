@@ -97,10 +97,10 @@ static void look_round(view *v){
 #define SKY 380
 static pt afar(const view *v,pt p){return (pt){CX+(p.x-CX)*v->near_/1024+v->aside,SKY+(p.y-SKY)*v->near_/1024};}
 static void where(view *v,int32_t far){ /* far: 0..32767 */
-    v->near_=1180*4096/(4096+far*5/16);v->aside=(far*5/64-1330)*v->near_/1024;
+    v->near_=1180*4096/(4096+far*5/16);v->aside=(far*5/64-880)*v->near_/1024;
 }
 static void walk(view *v){
-    const int32_t t=(int32_t)(v->a/4u+5500u)&65535,back=lim((t-31000)*8,0,28672);
+    const int32_t t=(int32_t)(v->a/12u+5500u)&65535,back=lim((t-31000)*8,0,28672);
     where(v,t<32768?t:65535-t);
     const int32_t to=2048+back+(v->b+v->m/2)*30;v->turn[0]=C(to);v->turn[1]=-S(to);v->turn[2]=16384;v->turn[3]=0;
 }
@@ -115,7 +115,7 @@ static pt deep(const view *v,pt p){
         case 8:z=-2*dome(x*2/3,y,470,280);break;                 /* the throat is far away */
         case 16:{const int32_t q=1500+rs(900+v->e*90+v->hit*25,a*9);x=x<0?-rc(out,q):rc(out,q);z=-rs(out,q);break;}
         case 17:z=-rs(230+v->e*3,(x+y)*24+a*3);break;            /* an arm lifts, and comes down */
-        case 20:{z=dome(x,0,520,420);const int32_t q=(v->hit*26+v->e*12+S(a*4)/12)*lim(y,-400,600)/300;c=C(q);s=S(q);break;} /* it wrings itself out */
+        case 20:{z=dome(x,0,520,420);const int32_t q=(v->hit*26+v->e*12+S(a*4)/12+v->b*24)*lim(y,-400,600)/300;c=C(q);s=S(q);break;} /* it wrings itself out */
         case 21:{const int32_t u=lim(x+750,0,1800);z=rs((50+u/4)*(80+v->e)/100,u*30-a*8);break;} /* the tail does the work */
         case 22:z=dome(x*3/5,y,440,330);break;
         case 27:z=rs((230+v->e*3)*(out*out/900)/900,a*4-out*22);break;
@@ -448,7 +448,7 @@ static void diatom(const view *v){ /* Recorder: a diatom with its slit */
     body(v,p,36,0);
     pt q[36];for(int32_t i=0;i<36;++i)q[i]=mid(p[i],(pt){CX,CY},10);
     curve(v,q,36,1,2);
-    const int32_t n=17; /* ribs, evenly spaced, that leave room for the slit */
+    const int32_t n=17+(v->u->knob[1]-v->u->sway[1])/8192*2; /* ribs, evenly spaced, that leave room for the slit: every kind has its own number */
     for(int32_t i=1;i<n;++i){
         const int32_t k=i*18*256/n,j=k>>8,f=(k&255)*100/256;const pt u=mid(q[j],q[j+1],f),d=mid(q[(36-j)%36],q[(35-j)%36],f);
         const int32_t open=22+v->t/8+v->hit/8+(S(i*6000-(int32_t)v->a*8)*(v->e/8+4))/16384;
@@ -761,51 +761,52 @@ static void roots(const view *v){ /* Contrabass: roots that look for depth */
     for(int32_t i=0;i<9;++i)grain(v,(pt){100+(i*463)%1900,300+(i*271)%680});
 }
 static void cochlea(const view *v){ /* Sitar: the snail whose shell is in the ear */
-    enum{N=84,OX=760,OY=440};
-    static const int16_t shape[18][2]={{120,946},{300,898},{450,820},{600,748},{880,716},{1090,706},{1240,690},{1370,636},{1475,560},{1570,516},{1665,522},{1738,580},{1748,656},{1690,722},{1600,780},{1552,860},{1600,944},{1490,956}};
-    const int32_t a0=(int32_t)v->a,dx=rs(26+v->e/5,a0*2)+v->h/4,dy=rs(18,a0*3)-v->m/4-v->e/6,shy=v->hit;
-    pt p[26];
-    for(int32_t i=0;i<26;++i){
-        if(i<18){const int32_t far=lim(shape[i][0]-1200,0,340)*lim(960-shape[i][1],0,300)/300;p[i]=(pt){shape[i][0]+(dx-shy/2)*far/340,shape[i][1]+dy*far/340};}
-        else p[i]=(pt){1490-(i-17)*150,950+rs(9+v->e/12,a0*8+i*21000)};     /* waves run along its foot: that is how it walks */
+    /* HARMONICS is its age: more turns. TIMBRE gives the shell none to five bands, as a grove snail has. With MORPH
+     * it comes out of its shell or goes in, FM lifts its head. */
+    enum{N=84,OX=760};
+    static const int16_t back[13][2]={{110,944},{320,916},{560,880},{800,850},{1060,806},{1240,764},{1400,742},{1520,748},{1612,784},{1656,838},{1646,892},{1590,930},{1500,946}};
+    const int32_t a0=(int32_t)v->a,shy=lim(v->hit*2/3,0,60),out=lim((v->m>0?v->m*3/10:v->m*8/10)-shy/3,-80,30),up=v->b*6/5+rs(16,a0);
+    pt p[22];
+    for(int32_t i=0;i<22;++i){ /* the sole lies flat; what it pulls in gets thicker, what it stretches thinner */
+        const int32_t x0=i<13?back[i][0]:1500-(i-12)*139,y0=i<13?back[i][1]:946,far=lim(x0-1200,0,460);
+        p[i]=(pt){1000+(x0-1000)*(100+(x0>1000?out:out/2))/100+(i>6&&i<12?rs(12,a0*2)*far/460:0),lim(y0-(i<12?up*far/460+(946-y0)*-out/300:0),0,946)};
     }
-    const pt top=p[9],snout=p[12];
-    {   view w=*v;pt from={0,0};const int32_t t=(int32_t)(v->a/4u+5500u)&65535,end=t<32768?t:32768; /* the trail shines */
+    const pt top=p[7],snout=p[9];
+    {   view w=*v;pt from={0,0};const int32_t t=(int32_t)(v->a/12u+5500u)&65535,end=t<32768?t:32768; /* the trail shines */
         for(int32_t i=0;i<=8;++i){where(&w,end*i/8);const pt q=afar(&w,(pt){CX,940});if(i)add(v->u,BG_UI_SEGMENTS,from,q,1);from=q;}
     }
-    for(int32_t k=0;k<2;++k){                                              /* long feelers, that see, and short ones, that taste */
-        pt t=limb(v,(pt){top.x-50+k*80,top.y+16},51000+k*4200,(270-k*20)*(100-lim(shy/3,0,60))/100,1500+v->b*20,900+v->t*12,a0*3+k*9000,5,0);
-        round_(v,t,22,22,8,1,0);
-        limb(v,(pt){snout.x-14-k*34,snout.y+24+k*24},7500+k*3500,90-lim(shy/6,0,40),-2500,900,a0*4+k*7000,3,0);
+    const int32_t reach=lim(100+out*5/4-shy,0,140);                        /* touched, it draws them in from the tip */
+    if(reach>12)for(int32_t k=0;k<2;++k){                                  /* long feelers, that see, and short ones, that taste */
+        const pt t=limb(v,(pt){top.x-20+k*64,top.y+10+k*10},53600+k*3000-v->b*18,(330-k*30)*reach/100,1100+v->b*14,500,a0+k*16000,5,0);
+        bead(v,t);
+        limb(v,(pt){snout.x-8-k*26,snout.y+k*22},5200+k*3600,84*reach/100,-1800,500,a0*2+k*9000,3,0);
     }
-    inside(v,p,26,WET);curve(v,p,26,1,0);
-    for(int32_t i=0;i<10;++i)line(v,(pt){300+i*135,934},(pt){318+i*135,900-i%2*12},i&1?1:0); /* the fringe of the foot */
-    for(int32_t i=0;i<18;++i){const pt q=mid(p[5+i%5],p[16-i%4],18+i*37%60);line(v,q,(pt){q.x+22,q.y+10},1);} /* a skin of warts, in rows */
+    inside(v,p,22,WET);curve(v,p,22,1,0);
+    for(int32_t i=0;i<9;++i){const pt q=mid(p[3+i*5/9],p[21-i*7/9],76);line(v,q,(pt){q.x+44,q.y+2},1);}        /* the edge of its foot */
+    for(int32_t i=0;i<20;++i){const pt q=mid(p[4+i%5],p[15-i%4],14+i*37%56);line(v,q,(pt){q.x+18,q.y+12},1);} /* a skin of warts, in rows */
     /* The shell. Every turn is wider than the one before by the same factor. The last one
      * comes over the top and down in front, and opens on the back: it winds to the right. */
-    const int32_t turns=196000+v->h*200,once=(int32_t)((int64_t)TURN*N/turns),a1=6200+rs(250,a0);
-    pt wall[N+1];int32_t r=475*256;
-    for(int32_t i=0;i<=N;++i){const int32_t a=a1-(int32_t)((int64_t)turns*i/N);wall[i]=(pt){OX+rc(r/256*11/10,a),OY+rs(r/256,a)};r-=r/44;}
+    const int32_t turns=196000+v->h*450,once=(int32_t)((int64_t)TURN*N/turns),a1=6200,R=455+v->h/3,OY=912-R;
+    pt wall[N+1];int32_t r=R*256;
+    for(int32_t i=0;i<=N;++i){const int32_t a=a1-(int32_t)((int64_t)turns*i/N);const int32_t in_=R-r/256;wall[i]=(pt){OX-in_/5+rc(r/256*11/10,a),OY-in_/7+rs(r/256,a)};r-=r/44;}
     const pt in=wall[once],lip=wall[0];
     {   const pt c=mid(in,lip,56);round_(v,(pt){c.x+34,c.y+40},150,74,16,1,0);} /* the mantle: a soft collar that fills the opening */
     for(int32_t i=0;i+8<N;i+=once){ /* every turn lies on top of the one before */
         pt all[40];int32_t k=0;for(;k<40&&k<=once&&i+k<=N;++k)all[k]=wall[i+k];
         inside(v,all,k,i?ROUND:FUR);
     }
-    curve(v,wall,N+1,0,0);
-    pt was={0,0};
-    for(int32_t i=0;i+once<=N;++i){
-        const pt out=wall[i],suture=wall[i+once],back=wall[i+2<=N?i+2:N];
-        if(i%3==0&&i){ /* lines of growth, each once the edge of the opening */
-            const pt m=mid(mid(out,suture,50),mid(back,wall[i+2+once<=N?i+2+once:N],50),70);const int32_t far=30+v->t/8;
-            line(v,mid(out,m,8),mid(out,m,lim(far*2,20,100)),1);
-            if(far>34)line(v,m,mid(m,suture,80),2);
-        }
-        int32_t here=0;for(int32_t k=0;k<5;++k){const int32_t far=mag(i-43+k*9);if(far<5)here+=swing(v,k,34*(5-far)/5,i*9000);}
-        const pt band=mid(out,suture,38+here+rs((v->e+10+v->b/4)/14,i*13000-a0*20)); /* a dark band goes round with it, and trembles */
-        if(i)line(v,was,band,3);
-        was=band;
+    for(int32_t i=3;i+once+2<=N;i+=3){ /* lines of growth, each once the edge of the opening */
+        const pt m=mid(mid(wall[i],wall[i+once],50),mid(wall[i+2],wall[i+2+once],50),70);
+        line(v,mid(wall[i],m,8),mid(wall[i],m,90),2);
     }
+    const int32_t bands=(v->t+110)/50;
+    for(int32_t k=0;k<bands;++k){pt was={0,0};for(int32_t i=0;i+once<=N;i+=2){
+        const int32_t own=mag(i-43+k*9),at=(k*2+1)*50/bands+(own<5?swing(v,k,34*(5-own)/5,i*9000):0);
+        const pt q=pulled(v,mid(wall[i],wall[i+once],at));
+        if(i){add(v->u,BG_UI_SEGMENTS,was,q,ERASE);if(i<once)add(v->u,BG_UI_SEGMENTS,(pt){was.x,was.y+PX},(pt){q.x,q.y+PX},ERASE);}
+        was=q;
+    }}
+    curve(v,wall,N+1,0,0);
     /* Every note has its own place along the spiral, as in the ear: the low ones near the top. There it
      * opens up, and the hairs that hear it stand in a row. */
     for(int32_t k=0;k<5;++k){
@@ -835,7 +836,7 @@ static void pelican(const view *v){ /* Mandolin: a pelican on the water, in more
     /* Now and then it dips its bill, comes up with a fish in the bag, and swallows that. */
     const int32_t life_=life(v->u,0),dip=during(life_,560,640)*(100-during(life_,700,790))/100,got=during(life_,690,710)*(100-during(life_,900,990))/100,gulp=during(life_,890,990);
     const int32_t a=(int32_t)v->a,bob=rs(14+v->e/5,a*2),nod=rs(12+v->e/8,a*2+14000)-v->h/8,full=lim(70+v->e*2+v->hit/2+v->h/2+rs(12+v->e/6,a*6)+got,24,290),
-        gape=lim(10+v->t/3+v->hit/2+dip*2/3,0,90),spread=lim(v->e*5/4+v->hit-14+v->m/4+rs(v->e/8,a*5),0,104),ruff=v->b/3+v->hit/5;
+        gape=lim(22+v->t*2/3+v->hit/2+dip*2/3,0,90),spread=lim(v->e*5/4+v->hit-14+v->m/4+rs(v->e/8,a*5),0,104),ruff=v->b/3+v->hit/5;
     const pt o={CX,826+bob},h={CX+nod/2-dip/2,826+bob+nod+dip*3};pt q[13];
     form(v,q,far_,away,spread,8,o,100,100,HOLLOW);
     for(int32_t i=1;i<4;++i)line(v,mid(q[i+1],q[7-i],45),q[7-i],i&1);
