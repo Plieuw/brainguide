@@ -203,7 +203,7 @@ int main(void){
             in[BG_IN_MODEL_CV]=(uint16_t)(32768+(up?-7500:0));unsigned took=0;
             while(w.model==old&&took<20){run(1);++took;}
             assert(took<=12&&w.model==(up?moved:BG_CELLO));
-            run(60);assert(energy>200);assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
+            run(60);{const double own=energy*268435456./w.trim;if(own<=200)printf("%u: %.0f\n",w.model,own);assert(own>200);}assert(!c.queued);in[BG_IN_TRIG]=trig(0);run(400);
         }
     }
     /* Anemone is a didgeridoo. Only with a cable in TRIG there is a silver box behind it: every trigger

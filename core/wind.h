@@ -157,6 +157,7 @@ typedef struct {
     uint16_t hush;uint8_t leaving;           /* on its way to another model: how much of it is gone, Q15 */
     bg_space *space;          /* optional reverb, owned by the caller; may be zero */
     int32_t gain,gain_goal,gain_note; /* measured loudness correction, Q12 */
+    int32_t trim,trim_goal;   /* and what is left of it when it is played, after all feedback, Q28 */
     /* Effort: -32767 barely touched, 0 natural, 32767 far past the limit. */
     int16_t effort,strain[BG_MODS];
     int16_t split,split_goal,hit;     /* overblown partial; force of the last stroke */

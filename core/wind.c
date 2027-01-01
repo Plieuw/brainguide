@@ -637,7 +637,7 @@ static BG_COMPACT void fresh(bg_wind *w){
     sources_clear(w);bg_critter_clear(&w->critter);w->sway=4096;
     w->split=w->split_goal=w->hit=w->effort=0;w->partial=w->partial_goal=w->step_up=w->cycle=0;
     w->howl_step=0;w->howl_level=0;bg_resonator_clear(&w->howl);bg_warp_clear(&w->warp);
-    w->gain_note=w->gain_goal=0;bg_organism_grow(&w->life,w->model);w->sum_level=w->sum_edge=w->last_out=w->overtone=0;for(unsigned i=0;i<3u;++i)w->band[i]=w->under[i/2u]=0;w->todo=0;w->beat=0;
+    w->gain_note=w->gain_goal=w->trim=0;bg_organism_grow(&w->life,w->model);w->sum_level=w->sum_edge=w->last_out=w->overtone=0;for(unsigned i=0;i<3u;++i)w->band[i]=w->under[i/2u]=0;w->todo=0;w->beat=0;
     for(unsigned i=0;i<BG_MODS;++i)w->strain[i]=0;
     if(w->panel_on)strain(w,1);
 }
@@ -894,6 +894,13 @@ static const int8_t loudness[BG_ALL_MODELS][7]={
 #define LOUDNESS(...) {__VA_ARGS__},
 #include "models.h"
 };
+/* As it is played, with its own life, knobs and triggers, some are still louder than others: one more
+ * table like that one, where nothing feeds back any more, so that it changes no
+ * sound. Also from tools/level_models.py. */
+static const int8_t evened[BG_ALL_MODELS][7]={
+#define TRIM(...) {__VA_ARGS__},
+#include "models.h"
+};
 static BG_SELDOM void level_for(bg_wind *w,uint32_t pitch){
     uint32_t octave=0,low=32703u;
     while(octave<6u&&pitch>=low*2u){low*=2u;++octave;}
@@ -901,6 +908,13 @@ static BG_SELDOM void level_for(bg_wind *w,uint32_t pitch){
     const int32_t f=octave==6u?0:(int32_t)(((uint64_t)(pitch-low)<<12)/low),a=loudness[w->model][octave],b=loudness[w->model][octave<6u?octave+1u:6u];
     /* 1/8 dB is 0.02076 octaves of gain; 85 in Q12. */
     const int32_t before=w->gain_note;
+#ifdef BG_UNTRIMMED
+    w->trim_goal=1<<28;
+#else
+    const int32_t c=evened[w->model][octave],d=evened[w->model][octave<6u?octave+1u:6u];
+    w->trim_goal=exp2_q12((c*4096+(d-c)*f)/4096*85)*65536;
+#endif
+    if(!w->trim)w->trim=w->trim_goal;
     w->gain_note=exp2_q12((a*4096+(b-a)*f)/4096*85);
     w->gain_goal=before&&w->gain_goal&&before!=w->gain_goal?(int32_t)((int64_t)w->gain_goal*w->gain_note/before):w->gain_note;
 }
@@ -1060,7 +1074,7 @@ BG_SELDOM int bg_wind_note(bg_wind *w,uint32_t pitch){
     if(!bg_wind_pitch(w,pitch))return 0;
     /* The level correction belongs to a pitch: older notes keep their own. */
     for(unsigned n=0;n<BG_STRING_NOTES-1u;++n)
-        w->tail[n].scale=lim((int32_t)((int64_t)w->tail[n].scale*w->gain/(w->gain_goal?w->gain_goal:1)),0,65536);
+        w->tail[n].scale=lim((int32_t)((int64_t)w->tail[n].scale*w->gain/(w->gain_goal?w->gain_goal:1)*(w->trim/4096)/(w->trim_goal/4096)),0,65536);
     /* Fill the interpolation with the new set of ringing notes, so that declick
      * sees the whole step at once. */
     if(w->model>=BG_WIND_MODELS)for(unsigned i=0;i<4u;++i)slow_sources(w);
@@ -2144,6 +2158,13 @@ void bg_wind_run(bg_wind *w,bg_frame *out,unsigned n){
             if(w->open.count)for(unsigned i=from;i<done&&(w->open.goal|w->open.depth>>5);++i)bg_sympathy_tick(&w->open,wide[i]);
             if(w->section.active)section_run(w,wide+from,done-from,odd);
         }
+        int32_t trim=w->trim;const int32_t goal=w->trim_goal;
+#pragma GCC unroll 2
+        for(unsigned i=0;i<most;++i){
+            trim+=(goal-trim)>>9;                                 /* 5 ms to what the next note needs; of strings each note keeps its own */
+            wide[i][0]=bg_hi(wide[i][0]*16,trim);wide[i][1]=bg_hi(wide[i][1]*16,trim);
+        }
+        w->trim=trim;
         if(w->leaving||w->hush)leave(w,wide,most);
         if(w->space){
             w->space->room=(uint8_t)bg_wind_room(w->model);

@@ -45,7 +45,7 @@ int main(void){
         if(m==BG_HOLLYWOOD_BOOMBASS)assert(amplitude(f/2)>500);
         if(m==BG_GRAVITY_HARP)assert(amplitude(f*2/3)>200);
         if(bowed(m)){
-            assert(tail>2500&&tail<7500);
+            {const double own=tail*268435456./w.trim;assert(own>2500&&own<7500);} /* before the last gain, that evens the models */
             bg_wind_controls(&w,23500,16384,0);
             (void)window(96000);assert(window(48000)<(w.open.count?300:100)); /* those ring on for a while */
         }else{

@@ -441,8 +441,11 @@ If the processor load passes 90 percent the reverb switches off and says so.
 ## Loudness
 
 `tools/level_models.py` measures every model at seven octaves (BS.1770 weighting,
-loudest 200 ms) and writes one correction table. Model means differ by about 4 dB
-at most, mainly at the ends of the range. One soft ceiling follows, after the
+loudest 200 ms) and writes one correction table. Then it plays them as the module does, with their own life, the
+reverb, triggers and turned knobs (`tools/level_play.c`), and writes a second
+table (`TRIM`): one last gain per octave, after all feedback, which changes how loud a model is and not how it
+sounds. Of strings every ringing note keeps its own. Averaged over that, all models are within 0.2 dB of each other;
+struck at noon or with the knobs in other places within about 5 dB. One soft ceiling follows, after the
 reverb. The converter then gets 27000 of 32767: about 5 V peak if full scale is
 the published 6.2 V. Not measured on a module.
 
