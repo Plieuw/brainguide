@@ -14,6 +14,7 @@ typedef struct {
     uint8_t kind,inside;                /* inside the feedback network, or in front of it */
     uint8_t knob,times;                 /* what opens it; REWIND: turns in a cycle */
     int16_t left,right;                 /* how far at both ends of the knob, Q15; closed at noon */
+    int8_t turn;                        /* where the all-pass stands, times the note; below zero the wave pushes itself back */
 } bg_crease;
 /* The height and the course of the cycle, for one signal. */
 typedef struct {
@@ -22,15 +23,23 @@ typedef struct {
     int32_t in,out,lift;                /* average size before and after, and what makes them equal (Q12) */
     int32_t depth,goal,wet,drive;       /* Q15, Q15, Q15, Q12 */
     int32_t point;                      /* the wave as a place, +-32767 */
+    int32_t feed,rest,sway;             /* how far it pushes itself; the all-pass, and how far it turns that */
+    int32_t was,cell;                   /* what came out last, and what the all-pass holds */
 } bg_crest;
 void bg_crest_clear(bg_crest *c);
 /* Every sample first; then either fold or place. */
 void bg_crest_step(bg_crest *c,uint32_t note,int32_t x);
 /* Every 16 samples. */
-void bg_crest_slow(bg_crest *c);
+void bg_crest_slow(bg_crest *c,uint32_t note,int32_t turn);
 int32_t bg_crest_fold(bg_crest *c,int32_t x);
+/* The heart of it, at its own height of 32768: fold, tanh, all-pass and feedback as one
+ * curve. What comes out is pushed back into the place where the next sample is folded,
+ * and turns the all-pass it just went through. The all-pass stands at a multiple of
+ * the note, so the shape is the same over the whole keyboard; and less comes back than went
+ * in, so it always settles on the one cycle. */
+int32_t bg_crest_knit(bg_crest *c,int32_t at);
 /* Where to read, +-32767 of the largest stroke, already times the depth. */
-int32_t bg_crest_place(const bg_crest *c,const bg_crease *how);
+int32_t bg_crest_place(bg_crest *c,const bg_crease *how);
 #define BG_FOLD_LINE 1024u
 typedef struct {
     const bg_crease *how;uint8_t running;

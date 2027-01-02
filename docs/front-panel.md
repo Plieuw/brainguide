@@ -376,8 +376,20 @@ lamp; while the note is held it dims to a glow, so a long note goes on, darker a
 (Chiff) sets that glow: left it is nearly out and the flute is plucked, right it stays bright.
 It resonates less, 6 dB, and what rings does not go round again, or it would whistle for ever.
 
-Earthworm folds its wave in the way back (`CREASE` in `core/models.h`): FM (Rasp) opens the network
-and the fold in it together.
+Twenty creatures also fold their wave (`CREASE` in `core/models.h`). Folding, the soft tanh curve,
+an all-pass and feedback are not four effects in a row there but one curve inside one single cycle:
+what comes out pushes the place where the very next sample is folded, and turns the all-pass it just
+went through. So the knob that opens it changes all four at once, and a held note still repeats
+exactly. Each creature has its own: where the all-pass stands, and whether the wave pushes itself on
+or back. In Stentor, Earthworm, Anemone, Xylem, Paramecium, Tadpoles, Heart, Fishbone and Tendril it
+sits inside the network, so every echo is folded again; the others fold before it.
+
+| Opened by | Creatures |
+| --- | --- |
+| HARMONICS | Diatom, Neuron, Manta |
+| TIMBRE | Fishbone, Dandelion |
+| MORPH | Stentor, Paramecium, Amoeba, Flytrap, Toadstool |
+| FM | Earthworm, Jellyfish, Anemone, Xylem, Tadpoles, Lamprey, Vocal Folds, Fern, Heart, Tendril |
 
 At noon the network is silent, and so is the gill. `make gill-test` measures each.
 

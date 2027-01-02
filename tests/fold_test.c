@@ -31,14 +31,15 @@ static void put(const bg_crease *how,double size,int depth,double *more,double *
     *more=sqrt(d/e);*astray=sqrt(s/e);*height=top/in;
 }
 int main(void){
-    for(unsigned kind=BG_FOLD_CREASE;kind<=BG_FOLD_SELF;++kind){
-        const bg_crease how={(uint8_t)kind,0,0,2,0,0};double more,astray,height,first=0;
+    static const int8_t turns[4]={-7,-1,2,9};
+    for(unsigned t=0;t<4u;++t)for(unsigned kind=BG_FOLD_CREASE;kind<=BG_FOLD_SELF;++kind){
+        const bg_crease how={(uint8_t)kind,0,0,2,0,0,turns[t]};double more,astray,height,first=0;
         put(&how,12000,0,&more,&astray,&height);assert(more==0&&!f.running);
         for(double size=2500;size<200000;size*=3){
             if(kind!=BG_FOLD_CREASE&&size>60000)break;           /* its line holds 17 bits */
             put(&how,size,24000,&more,&astray,&height);
             if(first==0)first=more;
-            fflush(stdout);printf("kind %u, height %6.0f: changed %.2f, astray %.4f, highest %.2f\n",kind,size,more,astray,height);
+            fflush(stdout);printf("kind %u, turn %d, height %6.0f: changed %.2f, astray %.4f, highest %.2f\n",kind,turns[t],size,more,astray,height);
             assert(more>.3&&fabs(more-first)<.1&&astray<.01&&height<1.6);  /* the same shape, soft or loud */
         }
         put(&how,40,32767,&more,&astray,&height);assert(more<.05);          /* silence is left alone */
@@ -62,5 +63,5 @@ int main(void){
         }
         if(most){printf("%s %d%%  ",bg_wind_info(m)->name,most*100/32767);if(w.own.fold.how)++front;else ++inside;}
     }
-    printf("\n%u in front of the network, %u inside it. Fold tests passed.\n",front,inside);assert(front==11u&&inside==4u);
+    printf("\n%u in front of the network, %u inside it. Fold tests passed.\n",front,inside);assert(front==11u&&inside==9u);
 }

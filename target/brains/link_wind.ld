@@ -38,6 +38,8 @@ SECTIONS {
              *(.text.bg_crest_step .text.bg_crest_step.*)
              *(.text.bg_crest_slow .text.bg_crest_slow.*)
              *(.text.bg_crest_fold .text.bg_crest_fold.*)
+             *(.text.bg_crest_knit .text.bg_crest_knit.*)
+             *(.text.bg_crest_place .text.bg_crest_place.*)
              *(.text.bg_sine_q15 .text.bg_sine_q15.*)
              *(.text.pd_sine .text.pd_sine.*)
              *(.text.pd_odd .text.pd_odd.*)

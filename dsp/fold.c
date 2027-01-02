@@ -19,7 +19,7 @@ void bg_crest_step(bg_crest *c,uint32_t note,int32_t x){
     }
     c->in+=(a*4-c->in)/1024;                /* smooth over some cycles */
 }
-void bg_crest_slow(bg_crest *c){
+void bg_crest_slow(bg_crest *c,uint32_t note,int32_t turn){
     c->depth+=lim(c->goal-c->depth,-100,100);
     const int32_t to=c->peak>c->high?c->peak:c->high;
     c->level=lim(c->level+(to-c->level)/(to>c->level?2:8),300,4000000);
@@ -27,19 +27,29 @@ void bg_crest_slow(bg_crest *c){
     /* What is almost silent is left as it is: noise has no cycle to fold. */
     c->wet=bg_scale(lim(c->depth*6,0,32767),lim((c->level-600)*32,0,32767));
     c->drive=4096+c->depth*3/8;             /* up to four times its own height */
+    const int32_t w=lim((int32_t)(note/43690u)*mag(turn),1,20000);  /* pi f / 96 kHz in Q15, times that */
+    c->sway=w;c->rest=-(int32_t)((uint32_t)(32767-w)*32767u/(uint32_t)(32767+w));
+    c->feed=(turn<0?-c->depth:c->depth)*2/5;  /* 0.63 radians; with the slope of the curve, 1.5, still under one */
+}
+int32_t bg_crest_knit(bg_crest *c,int32_t at){
+    const int32_t s=bg_sine_q15((uint32_t)at*(uint32_t)c->drive*8u+(uint32_t)c->was*(uint32_t)c->feed);
+    const int32_t t=bg_scale(s,24575-(bg_scale(s,s)>>2))*2;             /* rounds off as tanh does */
+    const int32_t k=c->rest+bg_scale(c->sway,c->was),old=c->cell,v=lim(t-bg_scale(old,k),-900000,900000);
+    c->cell=v;
+    return c->was=lim(old+bg_scale(v,k),-32767,32767);
 }
 int32_t bg_crest_fold(bg_crest *c,int32_t x){
     x=lim(x,-4000000,4000000);
-    const int32_t at=bg_hi(x*256,c->inverse);      /* its own height is 32768 */
-    const int32_t y=bg_hi(c->level*256,bg_sine_q15((uint32_t)at*(uint32_t)c->drive*8u)*512);
+    const int32_t y=bg_hi(c->level*256,bg_crest_knit(c,bg_hi(x*256,c->inverse))*512);
     c->out+=(mag(y)*4-c->out)/1024;
     const int32_t made=bg_hi(y*128,c->lift*8192);
     return x+bg_scale(made-x,c->wet);
 }
-int32_t bg_crest_place(const bg_crest *c,const bg_crease *how){
-    if(how->kind==BG_FOLD_SELF)return bg_scale(c->point,c->depth);
-    const int32_t turn=(int32_t)(c->phase*how->times)>>16;             /* a triangle */
-    return bg_scale(lim((turn<0?-turn:turn)*2-32768,-32767,32767),c->depth);
+int32_t bg_crest_place(bg_crest *c,const bg_crease *how){
+    const int32_t own=bg_crest_knit(c,c->point/2);
+    if(how->kind==BG_FOLD_SELF)return bg_scale(own,c->depth);
+    const int32_t turn=(int32_t)(c->phase*how->times)>>16;             /* a triangle, that the wave leans on */
+    return bg_scale(lim((turn<0?-turn:turn)*2-32768+own/4,-32767,32767),c->depth);
 }
 void bg_fold_clear(bg_fold *f,const bg_crease *how){
     bg_wipe(f,sizeof *f);
@@ -52,7 +62,7 @@ void bg_fold_set(bg_fold *f,int32_t depth){
 __attribute__((noinline)) void bg_fold_tick(bg_fold *f,uint32_t note,int32_t io[2]){
     bg_crest *const c=&f->crest;
     if(!(f->at&15u)){
-        bg_crest_slow(c);
+        bg_crest_slow(c,note,f->how->turn);
         if(!c->depth&&!c->goal){f->running=0;return;}
         if(note!=f->note){ /* at most three tenths of a cycle either way */
             f->note=note;const uint32_t period=UINT32_MAX/(note?note:1u)+1u;
@@ -61,13 +71,12 @@ __attribute__((noinline)) void bg_fold_tick(bg_fold *f,uint32_t note,int32_t io[
         }
         f->stroke+=(f->goal-f->stroke)/64;
     }
-    const int32_t mono=lim((io[0]+io[1])/2,-4000000,4000000);
+    const int32_t mono=f->how->kind==BG_FOLD_CREASE?lim(io[0],-4000000,4000000):lim((io[0]+io[1])/2,-4000000,4000000);
     bg_crest_step(c,note,mono);
     if(f->how->kind==BG_FOLD_CREASE){
-        for(unsigned i=0;i<2u;++i){
-            const int32_t y=bg_crest_fold(c,io[i]);
-            f->dc[i]+=(lim(y,-4000000,4000000)*256-f->dc[i])/4096;io[i]=y-f->dc[i]/256;
-        }
+        const int32_t more=bg_crest_fold(c,mono)-mono;     /* the first side folds and the other goes along: the width stays */
+        f->dc[0]+=(lim(more,-4000000,4000000)*256-f->dc[0])/4096;
+        io[0]+=more-f->dc[0]/256;io[1]+=more-f->dc[0]/256;
         ++f->at;return;
     }
     const uint32_t to=(0u-f->at)&MASK;

@@ -61,7 +61,7 @@ void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth){
 /* The first line again, folded inside one cycle of the note. */
 __attribute__((noinline)) static int32_t folded(bg_warp *w,int32_t dry){
     bg_crest *const c=&w->crest;
-    if(!(w->at&15u)){bg_crest_slow(c);if(!c->depth&&!c->goal){w->crease=0;return 0;}}
+    if(!(w->at&15u)){bg_crest_slow(c,w->note,w->crease->turn);if(!c->depth&&!c->goal){w->crease=0;return 0;}}
     bg_crest_step(c,w->note,dry);
     if(w->crease->kind==BG_FOLD_CREASE)return 0;
     c->point+=(lim(bg_hi(dry*256,c->inverse),-32767,32767)-c->point)/4;
