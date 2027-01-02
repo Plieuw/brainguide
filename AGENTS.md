@@ -1,5 +1,7 @@
 # BrainGuide: hand-over for agents
 
+How to connect to the module over USB, and what differs on a Behringer Victor: [VICTOR.md](VICTOR.md).
+
 For oscillator and control work, see the [GUIDE-0.29 audio path review](docs/optimization-029.md), [implemented physical models](docs/lively.md) and [earlier DSP handoff](docs/oscillator-handoff.md). The handoff describes `7c9b8ff`.
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
