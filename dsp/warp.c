@@ -53,17 +53,17 @@ void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32
     w->goal[0]=fit(span);if(w->goal[0]>held*2)w->goal[0]-=held;
     w->goal[1]=fit((span*ratio)>>12);
 }
-void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth){
+void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth,int32_t side){
     if(!w->running)return;
     if(!w->crease){if(!depth)return;bg_crest_clear(&w->crest);w->crease=how;}
-    w->crest.goal=lim(depth,0,32767);
+    w->crest.side=side<0?-1:1;w->crest.goal=lim(depth,0,32767);
 }
 /* The first line again, folded inside one cycle of the note. */
 __attribute__((noinline)) static int32_t folded(bg_warp *w,int32_t dry){
     bg_crest *const c=&w->crest;
-    if(!(w->at&15u)){bg_crest_slow(c,w->note,w->crease->turn);if(!c->depth&&!c->goal){w->crease=0;return 0;}}
+    if(!(w->at&15u)){bg_crest_slow(c,w->note,w->crease);if(!c->depth&&!c->goal){w->crease=0;return 0;}}
     bg_crest_step(c,w->note,dry);
-    if(w->crease->kind==BG_FOLD_CREASE)return 0;
+    if(w->crease->kind<=BG_FOLD_PULSE)return 0;
     c->point+=(lim(bg_hi(dry*256,c->inverse),-32767,32767)-c->point)/4;
     const uint32_t period=(UINT32_MAX/(w->note?w->note:1u))*1024u;                      /* Q12 of a quarter of it */
     return bg_scale((int32_t)(period>4000000u?4000000u:period),bg_crest_place(c,w->crease));
@@ -205,6 +205,8 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
         w->wet+=(w->wet_goal-w->wet)/16+(w->wet_goal>w->wet)-(w->wet_goal<w->wet);
         if(!w->wet&&!w->wet_goal){w->running=0;w->returned=0;w->shown=0;return;}
         if(w->gill->kind)breathe(w);
+        /* Who has a strong tanh there, as set by its drive, gets a block wave from it; this moves its edge. */
+        w->edge=w->drive>=14u?-fast(fast(fast(w->size*2,mag(w->back)),w->back),29000):0;
         w->stay=32767-(w->gill->kind==BG_GILL_GATE?w->wet:w->wet*7/8);w->raise=4096+fast(w->lift-4096,w->wet);
     }
     /* A small change glides. For a larger one the new length fades in, or the loops
@@ -220,7 +222,7 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     w->grain-=(uint32_t)(w->glide*873);                  /* 2^32 / (1200 * 4096) */
     dry=lim(dry,-32767,32767);
     const unsigned organ=w->gill->kind,moved=organ==BG_GILL_SPLIT||organ==BG_GILL_WOW;
-    const int creased=w->crease&&w->crease->kind==BG_FOLD_CREASE;
+    const int creased=w->crease&&w->crease->kind<=BG_FOLD_PULSE;
     const int32_t move=w->crease&&!creased?folded(w,dry):0;
     #define PLACE(x) (move?lim((x)+move,4<<12,(int32_t)(BG_WARP_LINE-2u)<<12):(x))
     int32_t a=moved?elsewhere(w,PLACE(w->length[0])):heads(w,w->a,PLACE(w->length[0])),b=tap(w->b,w->at,w->length[1]);
@@ -276,7 +278,13 @@ static void net(bg_warp *w,int32_t dry,int32_t aim){
     const int32_t room=lim(36000-w->size*2,0,32767);
     const int32_t back=lim(fast(fast(left,w->back),room),-32767,32767);
     /* Let the existing back slew and energy follower withdraw the boost. */
-    w->returned=w->drive?shape_return(back,fast(mag(w->back),room)*w->drive/32,w->soft):back;
+    int32_t out=w->drive?shape_return(back+w->edge,fast(mag(w->back),room)*w->drive/32,w->soft):back;
+    if(w->edge|w->still){ /* only what moves goes back */
+        w->still+=(out*64-w->still)/512;
+        if(!w->edge&&mag(w->still)<512)w->still=0;
+        out-=w->still/64;
+    }
+    w->returned=out;
 }
 void bg_warp_tick(bg_warp *w,int32_t io[2],int32_t aim){
     if(!w->running)return;

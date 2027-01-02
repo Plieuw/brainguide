@@ -4,7 +4,7 @@ For oscillator and control work, see the [GUIDE-0.29 audio path review](docs/opt
 
 State of 30 December 2026. Branch `feature/native-96khz`: GUIDE-0.6
 (`feature/acoustic-voices`, PR #1) at 96 kHz. Not to be merged into `main` unless
-the owner says so. Version string `GUIDE-0.43-96K`.
+the owner says so. Version string `GUIDE-0.44-96K`.
 
 **SINE-0.1 and GUIDE-0.10-96K (commit 87a972c) run on the owner's module**, installed
 with our pages on 30 December 2026. The owner reports that it works, with
@@ -129,7 +129,8 @@ FORCED (`strain_level`), and further CROSS, LINK, SYNC, SECOND, GESTURE, OVERTON
   follows it through `bg_wind_gill`.
 - `creases[model]`: fold, tanh curve, all-pass and feedback as one curve inside one cycle
   of the wave (`bg_crest_knit`), in front of the network or in it, the knob that opens it,
-  and where the all-pass stands (below zero the wave pushes itself back). Never as effects in
+  where the all-pass stands (below zero the wave pushes itself back), how many folds, how
+  symmetric, and what pushes it (sync, FM or PD). `BG_FOLD_PULSE` makes a block instead. Never as effects in
   a row: a held note stays periodic and hardly higher than it was. Strings fold before the older
   notes join. Chosen by measuring (`tools/bench/run.sh overlap`): Tree Rings, Tortoise,
   Sunflower and Beetle got less distinct or shrill by it and do without; Roots, Cochlea,

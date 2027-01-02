@@ -190,6 +190,7 @@ typedef struct {
     bg_solid solid;
     bg_string_tail tail[BG_STRING_NOTES-1u];
     int16_t arena[BG_VECTOR_POOL_DEFAULT];
+    bg_ear ear;               /* the all-pass of the second output, dsp/fold.h */
 } bg_wind;
 const bg_wind_preset *bg_wind_info(unsigned model);
 /* Name of the string or bore material (body = 0) or of the body (body = 1). */

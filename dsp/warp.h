@@ -55,6 +55,7 @@ typedef struct {
     uint16_t at,bucket;
     uint8_t kind,stretch,running,half;
     uint8_t drive,soft; /* extra return gain Q6, knee = 16384 >> soft */
+    int32_t edge,still; /* the tanh of the way back off its middle: a narrow pulse one way and a wide one the other; and what stands still of that */
     const bg_gill *gill;
     uint32_t note,swing;
     int32_t open,turn,cut,key_gain,near,band,apart,echo,echo_goal,quarter,heard_echo;
@@ -70,7 +71,7 @@ void bg_warp_clear(bg_warp *w);
  * where the knob of the gill stands, +-32767. */
 void bg_warp_set(bg_warp *w,unsigned kind,unsigned stretch,uint32_t ratio,uint32_t step,const int16_t amount[BG_W_COUNT],const bg_gill *gill,int32_t turn);
 /* A fold on every round trip; depth 0..32767. */
-void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth);
+void bg_warp_fold(bg_warp *w,const bg_crease *how,int32_t depth,int32_t side);
 /* Mixes in place. Costs nothing while all amounts are zero. returned is what
  * the instrument should take in with its next sample, about 16 bits. aim is the
  * peak level a held note ought to have, zero for sounds that fade by themselves. */

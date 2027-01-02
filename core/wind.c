@@ -254,6 +254,14 @@ static const synced syncs[BG_WIND_MODELS+BG_STRING_MODELS]={
 #define SYNC(id,...) [id]={__VA_ARGS__},
 #include "models.h"
 };
+/* Who has a source that is frequency modulated where the others bend a phase: how often
+ * the modulator goes round in a cycle. It starts with every cycle, too. Of once to six
+ * times, and one to three radians, these keep them furthest from their neighbours with the note itself
+ * still on top. Even ratios give a closed pipe only its odd partials; an open one needs an odd ratio. */
+static const struct {uint8_t ratio,index;} modulators[BG_WIND_MODELS]={ /* index: 20 is one radian, all the way open */
+#define FM(id,...) [id]={__VA_ARGS__},
+#include "models.h"
+};
 unsigned bg_wind_room(unsigned model){
     static const uint8_t room[]={BG_AIR,BG_WOOD,BG_TIDE,BG_AIR,BG_CHOIR};
     return room[bg_wind_home(model)];
@@ -765,6 +773,10 @@ static int32_t sync_ramp(const bg_wind *w,uint32_t bend,int32_t ratio){
         return s+mul(bg_blep(w->phase,w->step),jump/2);
     }
     return s-bg_blep(phase,(uint32_t)(((uint64_t)w->step*(uint32_t)ratio)>>12));
+}
+/* Depth as of the phase distortion. */
+static int32_t fm_sine(const bg_wind *w,uint32_t phase,int32_t depth){
+    return bg_sine_q15(phase+(uint32_t)(mul(bg_sine_q15(w->phase*modulators[w->model].ratio),lim(depth,0,31000))*modulators[w->model].index*1000));
 }
 /* Two-segment phase distortion of the sine. A smaller knee moves energy into
  * even and odd harmonics; it never gets shorter than three samples. */
@@ -1281,7 +1293,7 @@ static bg_frame pipe_tick(bg_wind *w){
     int32_t a=taps[0],b=p->secondary?taps[1]:0;
     const int32_t depth=mul(w->now.pd,breath)+mul(voice->pd_onset,onset)+(w->color-16384)/3;
     const uint32_t phase=bent_phase(w,a,onset,breath);
-    int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
+    int32_t s=bg_wind_synced(w->model)?mix(sync_sine(w,phase-w->phase,sync_ratio(w,depth)),bg_sine_q15(w->phase),syncs[w->model].note*327):modulators[w->model].ratio?fm_sine(w,phase,depth):p->closed?pd_odd(phase,w->step,depth):pd_sine(phase,w->step,depth);
     if(w->model==BG_TUBA&&w->panel_on&&w->panel.alive&&!w->thrift){
         /* Independently voiced throat, pulled by the bore return. */
         w->throat+=w->step/2u+(uint32_t)w->pull+(uint32_t)bg_scale((int32_t)w->step,w->mod[COLOR]/5);
@@ -2062,7 +2074,7 @@ static void panel_tick(bg_wind *w){
     const bg_crease *const crease=&creases[w->model];
     if(crease->kind){
         const int32_t x=bg_wind_knob_value(w,crease->knob),far=w->thrift>1u?0:x<0?mul(-x,crease->left):mul(x,crease->right);
-        if(crease->inside)bg_warp_fold(&w->warp,crease,far);else bg_fold_set(&w->own.fold,far);
+        if(crease->inside)bg_warp_fold(&w->warp,crease,far,x);else bg_fold_set(&w->own.fold,far,x);
     }
     if(crosses[w->model].ratio){ /* FM opens it to the right and closes it to the left */
         const int32_t rest=crosses[w->model].depth,x=bg_wind_knob_value(w,BG_KNOB_BITE);
@@ -2126,6 +2138,8 @@ static inline __attribute__((__always_inline__)) void inside(bg_wind *w,int32_t 
     }
     bg_twist_tick(&w->twist,wide);
     bg_warp_tick(&w->warp,wide,!is_solid(w)&&(w->model<BG_WIND_MODELS||presets[w->model].exciter==BOW)?w->breath_q8/600:0);
+    const bg_crest *const cycle=w->front?(w->own.fold.running?&w->own.fold.crest:0):w->warp.running&&w->warp.crease?&w->warp.crest:0;
+    if(cycle)wide[1]=bg_ear_tick(&w->ear,cycle,wide[1]);else w->ear.hold=0,w->ear.at=0;
     if(w->panel_on&&w->odd){ /* the model hears itself */
         const int32_t x=lim(wide[0],-32767,32767)/4,step=x-w->last_out;w->last_out=x;
         w->sum_level+=x<0?-x:x;w->sum_edge+=step<0?-step:step;

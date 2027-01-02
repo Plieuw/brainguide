@@ -380,9 +380,53 @@ Twenty creatures also fold their wave (`CREASE` in `core/models.h`). Folding, th
 an all-pass and feedback are not four effects in a row there but one curve inside one single cycle:
 what comes out pushes the place where the very next sample is folded, and turns the all-pass it just
 went through. So the knob that opens it changes all four at once, and a held note still repeats
-exactly. Each creature has its own: where the all-pass stands, and whether the wave pushes itself on
-or back. In Stentor, Earthworm, Anemone, Xylem, Paramecium, Tadpoles, Heart, Fishbone and Tendril it
+exactly. In Stentor, Earthworm, Anemone, Xylem, Paramecium, Tadpoles, Heart, Fishbone and Tendril it
 sits inside the network, so every echo is folded again; the others fold before it.
+
+Each creature folds as it is built. Symmetry 0 folds up and down alike and keeps the odd partials
+odd; the further from 0, the more one half folds before the other, which brings the even ones.
+
+| Creature | Folds | Symmetry | Also in the curve | Why |
+| --- | --- | --- | --- | --- |
+| Stentor | 2 | 35 | | a funnel, open on one side |
+| Earthworm | 4 | 0 | | many equal rings |
+| Jellyfish | 1 | 0 | FM 2 | one bell, round |
+| Anemone | pulse | | | a mouth that shuts and opens |
+| Diatom | 1 | 0 | PD 2 | two equal shells |
+| Xylem | 2 | -25 | sync 5 | sap goes one way |
+| Paramecium | pulse | | PD 3 | cilia that beat |
+| Tadpoles | 2 | 0 | sync 6 | a tail that swings both ways |
+| Lamprey | 1 | 50 | | bites and holds |
+| Vocal Folds | 1 | 60 | FM 3 | close faster than they open |
+| Fern | 3 | 45 | PD 1 | rolled up to one side |
+| Neuron | 3 | -50 | FM 4 | a spike goes one way |
+| Amoeba | 1 | 70 | PD 1 | no symmetry at all |
+| Heart | pulse | | FM 1 | the beat |
+| Fishbone | 3 | 0 | FM 5 | ribs on both sides |
+| Flytrap | 1 | 0 | sync 4 | two equal halves |
+| Dandelion | 4 | 0 | | many florets in a ring |
+| Toadstool | 3 | -35 | sync 7 | gills under one side |
+| Manta | pulse | | PD 2 | two wings, up and down |
+| Tendril | 2 | 40 | sync 8 | winds one way |
+
+*Sync* is an oscillator up to so many times as fast that starts again with every cycle and is silent
+when that ends, so nothing jumps. *FM* is a sine at a whole multiple of the note, *PD* the same with
+its phase distorted. All three push the place of the fold and grow as its knob opens.
+
+A **pulse** turns the wave into a block instead: knob to the left a narrow one, a quarter of the
+cycle, to the right a wide one, three quarters. What comes out moves the next edge.
+
+Where the way back has a strong tanh (Anemone, Lamprey, Roots, Cochlea, Moth, Mitosis, Mycelium,
+Manta and Tendril) the FM knob moves that off its middle too, so what it squares off also comes back
+narrower or wider.
+
+**OUT 2** is OUT 1 through an all-pass. In these twenty the same wave also turns a second one, only
+on OUT 2: within every cycle the sound goes round your head. It is a rotation, so OUT 2 stays as
+loud, and OUT 1 stays as it is for who patches one cable.
+
+The higher the note, the fewer folds: more would fold back as false tones. Everything that really
+jumps (saw, sync, bow, the box behind the didgeridoo, the choir) has a BLEP; the fold and the pulse
+have round edges and need none.
 
 | Opened by | Creatures |
 | --- | --- |
@@ -726,6 +770,12 @@ since start, and the seven knobs in hexadecimal: 00 left, 80 noon, FF right, in
 the order HARMONICS, TIMBRE, MORPH, FM, FREQ and the two attenuverters. Look P up
 with `arm-none-eabi-nm -n build/brains/sine0.elf`, built from the published commit
 with GCC 13.2, or the addresses will not match.
+
+### FM in the source
+
+Jellyfish, Paramecium and Vocal Folds have a source that is frequency modulated where the others bend
+a phase: by a sine at three, four and five times the note. Paramecium is a closed pipe, so its ratio
+is even and only odd partials come out. What opened the phase distortion now opens the FM.
 
 ### Oscillator sync
 
