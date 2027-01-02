@@ -19,14 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4bea09ca64cd0454dc613d3cfc43e4c86b4f6df8
+          ref: fd5218d2161d6fc4353da39aa82a2a7d8a95467f
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi binutils-arm-none-eabi
       - run: make guide-page
       - run: |
           mkdir site
-          cp build/BrainGuide_GUIDE-0.41-96K_install.html site/guide.html
+          cp build/BrainGuide_GUIDE-0.42-96K_install.html site/guide.html
           cp docs/manual.pdf site/manual.pdf
-          echo "4f60750a71a80d2d99eb0ee5ce638b32ee56ba56d0e910c499e63c76296cb8c6  site/guide.html" | sha256sum -c
+          echo "cf0656be7544225f7a4430c1e268276b7978ec3ffb70f44f9a5409ebf3af682c  site/guide.html" | sha256sum -c
       - uses: actions/upload-artifact@v4
         with:
           name: guide-page
